@@ -41,7 +41,7 @@ begin
     (v_priv,    'test-privato-b6@example.invalid', '{}'::jsonb);
   update public.profilo_utenti set ruolo = 'agenzia' where id = v_ag_user;
   insert into public.agenzie (id, user_id, nome, indirizzo, telefono, email)
-    values (v_ag, v_ag_user, 'Agenzia Test B6', 'Via Prova 1', '000', 'test-agenzia-b6@example.invalid');
+    values (v_ag, v_ag_user, 'Agenzia Test B6', 'Via Prova 1', '059 000000', 'test-agenzia-b6@example.invalid');
   insert into public.nucleo (user_id, nome, relazione, comune, contatto)
     values (v_priv, 'Zeffirino Testbloccosei', 'zio', 'Modena', 'x');
 

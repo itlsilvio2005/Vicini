@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Share2,
   Building2,
+  Archive,
 } from "lucide-react";
 import {
   COMUNI,
@@ -34,7 +35,8 @@ import {
 import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
-import { infoAgenzia, useManifesti } from "./lib/manifesti";
+import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
+import { hrefTelefono } from "./lib/profiloAgenzia";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { usePensieriDi } from "./lib/pensieri";
@@ -661,12 +663,29 @@ export function ManifestoDettaglio() {
   const [cordoglioOpen, setCordoglioOpen] = useState(false);
   // Anche i manifesti già usciti dalla bacheca (funerale passato) si aprono dal link.
   const { tutti, stato } = useManifesti();
+  // Se non è nell'elenco dei pubblicati si chiede quel solo manifesto: può essere archiviato
+  // (leggibile per 12 mesi dal funerale) oppure non più disponibile.
+  const [singolo, setSingolo] = useState<{ id: string; m: Manifesto | null | "errore" } | null>(null);
 
-  const m = tutti.find((x) => x.id === id);
+  const dallElenco = tutti.find((x) => x.id === id);
+  const daCercare = !dallElenco && stato !== "caricamento" && eUuid(id);
+  useEffect(() => {
+    if (!daCercare || !id || singolo?.id === id) return;
+    let annullato = false;
+    void caricaManifesto(id).then((m) => {
+      if (!annullato) setSingolo({ id, m });
+    });
+    return () => {
+      annullato = true;
+    };
+  }, [daCercare, id, singolo?.id]);
+
+  const trovato = singolo && singolo.id === id && singolo.m && singolo.m !== "errore" ? singolo.m : undefined;
+  const m = dallElenco ?? trovato;
   const pensieriM = usePensieriDi(m);
 
-  // Finché l'elenco si sta caricando non si manda via il visitatore (un link diretto non deve finire in bacheca).
-  if (!m && stato === "caricamento") {
+  // Finché l'elenco o il singolo manifesto si stanno caricando non si manda via il visitatore.
+  if (!m && (stato === "caricamento" || (daCercare && singolo?.id !== id))) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-24 text-center text-sm text-ink-faint" role="status">
         <Loader2 className="mx-auto mb-3 animate-spin" size={22} />
@@ -674,8 +693,10 @@ export function ManifestoDettaglio() {
       </div>
     );
   }
-  if (!m) return <Navigate to="/bacheca" replace />;
+  if (!m && !eUuid(id)) return <Navigate to="/bacheca" replace />;
+  if (!m) return <ManifestoNonDisponibile errore={singolo?.m === "errore"} />;
 
+  const archiviato = !!m.archiviato;
   const agenzia = infoAgenzia(m);
   const IconRito = m.rito === "Musulmano" ? MoonStar : Church;
 
@@ -684,6 +705,7 @@ export function ManifestoDettaglio() {
       {/* Meta tag Open Graph per condivisione social (WhatsApp, Facebook, ecc.) */}
       <Helmet>
         <title>{`${m.nome} · Manifesto Funebre · Vicini`}</title>
+        {archiviato && <meta name="robots" content="noindex" />}
         <meta name="description" content={`Manifesto funebre di ${m.nome} (${m.comune}). Funerale: ${m.funerale.giorno}, ore ${m.funerale.ora} - ${m.funerale.luogo}.`} />
         
         {/* Open Graph per Facebook, LinkedIn, WhatsApp */}
@@ -748,11 +770,26 @@ export function ManifestoDettaglio() {
                   <IconRito size={11} /> Rito {m.rito.toLowerCase()}
                 </Badge>
                 <Badge tone="neutral">Pubblicato {m.pubblicato.toLowerCase()}</Badge>
+                {archiviato && (
+                  <Badge tone="amber">
+                    <Archive size={11} /> Archiviato
+                  </Badge>
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {archiviato && (
+        <div className="border-b border-line bg-paper-deep/60">
+          <p className="mx-auto max-w-7xl px-4 py-3 text-[13px] leading-relaxed text-ink-soft sm:px-6" role="note">
+            <strong className="font-semibold text-ink">Manifesto archiviato.</strong> La cerimonia si è già svolta: la
+            pagina resta consultabile in sola lettura fino a un anno dal funerale. Non è più possibile lasciare pensieri o
+            omaggi.
+          </p>
+        </div>
+      )}
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr]">
         {/* colonna informazioni */}
@@ -785,8 +822,8 @@ export function ManifestoDettaglio() {
             />
           </div>
 
-          {/* Gruppo Pensieri (dietro flag) o elenco dei pensieri approvati */}
-          {GruppoChatPensieri && isSupabaseConfigured() ? (
+          {/* Gruppo Pensieri (dietro flag) o elenco dei pensieri approvati; niente nei manifesti archiviati */}
+          {archiviato ? null : GruppoChatPensieri && isSupabaseConfigured() ? (
             <div className="mt-10">
               <Suspense fallback={null}>
                 <GruppoChatPensieri manifestoId={m.id} manifestoNome={m.nome} />
@@ -819,6 +856,27 @@ export function ManifestoDettaglio() {
 
         {/* colonna azioni */}
         <div className="space-y-6 lg:sticky lg:top-32 lg:self-start">
+          {archiviato ? (
+            <div className="rounded-xl border border-line bg-card p-6">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Condividi il ricordo</p>
+              <div className="mt-3 flex gap-2">
+                <a
+                  href={waLink(m)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Condividi su WhatsApp"
+                  className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-[#3d6b4f] transition hover:border-[#3d6b4f] hover:bg-[#3d6b4f]/10"
+                >
+                  <WhatsAppIcon />
+                </a>
+                <CopiaLinkBtn
+                  m={m}
+                  className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
+                />
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="rounded-xl border border-line bg-card p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Partecipa al cordoglio</p>
             <div className="mt-3"><OmaggiVirtuali id={m.id} nome={m.nome} /></div>
@@ -856,31 +914,82 @@ export function ManifestoDettaglio() {
             </p>
             <p className="mt-1.5 font-mono text-[11px] text-ink-faint">{urlPubblico().replace(/^https?:\/\//, "")}/manifesto/{m.id}</p>
           </div>
+          </>
+          )}
 
-          {/* agenzia */}
+          {/* agenzia: nome e logo portano alla scheda pubblica dell'impresa */}
           <div className="rounded-xl border border-line bg-card p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Pratica curata da</p>
-            <p className="mt-2 font-display text-xl font-semibold text-ink">{agenzia.nome}</p>
+            {eUuid(m.agenzia) ? (
+              <Link to={`/agenzia/${m.agenzia}`} className="group mt-2 flex items-center gap-3">
+                {agenzia.logo && (
+                  <img src={agenzia.logo} alt="" className="h-12 w-12 shrink-0 rounded-md border border-line bg-white object-contain p-0.5" />
+                )}
+                <span className="font-display text-xl font-semibold text-ink group-hover:text-bronze-700 group-hover:underline">
+                  {agenzia.nome}
+                </span>
+              </Link>
+            ) : (
+              <p className="mt-2 font-display text-xl font-semibold text-ink">{agenzia.nome}</p>
+            )}
             <ul className="mt-3 space-y-1.5 text-[12.5px] text-ink-soft">
-              <li className="flex items-center gap-2">
-                <MapPin size={13} className="text-bronze-600" /> {agenzia.indirizzo}
-              </li>
-              <li>
-                <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="flex items-center gap-2 font-semibold text-ink-soft hover:text-bronze-600">
-                  <Phone size={13} className="text-bronze-600" /> {agenzia.telefono}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${agenzia.email}`} className="link-rule flex items-center gap-2 hover:text-bronze-600">
-                  <Mail size={13} className="text-bronze-600" /> {agenzia.email}
-                </a>
-              </li>
+              {agenzia.indirizzo && (
+                <li className="flex items-center gap-2">
+                  <MapPin size={13} className="text-bronze-600" /> {agenzia.indirizzo}
+                </li>
+              )}
+              {agenzia.telefono && (
+                <li>
+                  <a href={hrefTelefono(agenzia.telefono) || `tel:${agenzia.telefono.replace(/\s/g, "")}`} className="flex items-center gap-2 font-semibold text-ink-soft hover:text-bronze-600">
+                    <Phone size={13} className="text-bronze-600" /> {agenzia.telefono}
+                  </a>
+                </li>
+              )}
+              {agenzia.email && (
+                <li>
+                  <a href={`mailto:${agenzia.email}`} className="link-rule flex items-center gap-2 hover:text-bronze-600">
+                    <Mail size={13} className="text-bronze-600" /> {agenzia.email}
+                  </a>
+                </li>
+              )}
             </ul>
+            {eUuid(m.agenzia) && (
+              <Link to={`/agenzia/${m.agenzia}`} className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-bronze-700 hover:underline">
+                Scheda dell&apos;impresa <ArrowRight size={13} />
+              </Link>
+            )}
           </div>
         </div>
       </div>
 
-      <CordoglioModal manifesto={m} open={cordoglioOpen} onClose={() => setCordoglioOpen(false)} />
+      {!archiviato && <CordoglioModal manifesto={m} open={cordoglioOpen} onClose={() => setCordoglioOpen(false)} />}
+    </div>
+  );
+}
+
+/** Link a un manifesto non più consultabile (oltre 12 mesi, ritirato o inesistente). */
+function ManifestoNonDisponibile({ errore }: { errore: boolean }) {
+  return (
+    <div className="mx-auto max-w-xl px-4 py-24 text-center">
+      <Helmet>
+        <title>Manifesto non disponibile · Vicini</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <Archive className="mx-auto mb-4 text-bronze-600" size={28} />
+      <h1 className="font-display text-3xl font-semibold text-ink">
+        {errore ? "Manifesto momentaneamente non raggiungibile" : "Manifesto non più disponibile"}
+      </h1>
+      <p className="mt-3 text-[14px] leading-relaxed text-ink-soft">
+        {errore
+          ? "Non riusciamo a caricare la pagina in questo momento. Controlla la connessione e riprova tra poco."
+          : "Questo manifesto non è più consultabile: i manifesti restano visibili fino a un anno dalla cerimonia, oppure sono stati ritirati dall'impresa che li aveva pubblicati."}
+      </p>
+      <Link
+        to="/bacheca"
+        className="mt-6 inline-flex items-center gap-2 rounded-md border border-night-700 bg-night-800 px-4 py-2.5 text-[13px] font-semibold text-paper hover:border-bronze-500 hover:text-bronze-300"
+      >
+        Vai alla bacheca <ArrowRight size={14} />
+      </Link>
     </div>
   );
 }

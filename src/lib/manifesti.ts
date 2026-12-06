@@ -69,9 +69,11 @@ export function daRiga(m: any): Manifesto {
           indirizzo: ag.indirizzo ?? '',
           telefono: ag.telefono ?? '',
           email: ag.email ?? '',
+          logo: ag.logo_url ?? null,
         }
       : undefined,
     pubblicato: m.pubblicato_il ? new Date(m.pubblicato_il).toLocaleDateString('it-IT') : '',
+    archiviato: m.pubblicato === false && m.archiviato_il ? m.archiviato_il : null,
     pensieri: [],
   } as Manifesto;
 }
@@ -109,8 +111,30 @@ export async function ricaricaManifesti(): Promise<void> {
   imposta({ manifesti: data.map(daRiga), stato: 'ok' });
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const eUuid = (s: string | undefined | null): s is string => !!s && UUID.test(s);
+
+/**
+ * Un solo manifesto per id: serve per i link diretti a manifesti non più in elenco
+ * (archiviati dal job notturno, leggibili per 12 mesi dal funerale: Blocco 7).
+ * Restituisce null se non esiste o non è più consultabile; 'errore' se la rete fallisce.
+ */
+export async function caricaManifesto(id: string): Promise<Manifesto | null | 'errore'> {
+  if (!isSupabaseConfigured() || !eUuid(id)) return null;
+  const { data, error } = await supabase
+    .from('manifesti')
+    .select(`${COLONNE_PUBBLICHE}, archiviato_il, agenzie!inner(id, nome, indirizzo, telefono, email, logo_url)`)
+    .eq('id', id)
+    .maybeSingle();
+  if (error) {
+    segnalaErrore('manifesto', error.message, error.code);
+    return 'errore';
+  }
+  return data ? daRiga(data) : null;
+}
+
 /** Dati dell'agenzia da mostrare: quelli del database, altrimenti l'elenco statico. Mai un'agenzia "a caso". */
-export function infoAgenzia(m: Manifesto): { nome: string; indirizzo: string; telefono: string; email: string } {
+export function infoAgenzia(m: Manifesto): { nome: string; indirizzo: string; telefono: string; email: string; logo?: string | null } {
   if (m.agenziaInfo && m.agenziaInfo.nome) return m.agenziaInfo;
   const trovata = AGENZIE.find((a) => a.id === m.agenzia);
   if (trovata) return trovata;

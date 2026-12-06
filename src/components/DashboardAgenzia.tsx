@@ -8,11 +8,12 @@ import { ProfiloAgenzia } from './ProfiloAgenzia';
 import { ArchivioAgenzia } from './ArchivioAgenzia';
 import { BackofficeAgenzia } from './BackofficeAgenzia';
 import { ModerazionePensieri } from './ModerazionePensieri';
+import { emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
 
 type SezioneDashboard = 'bacheca' | 'pensieri' | 'profilo' | 'archivio' | 'backoffice';
 
 export function DashboardAgenzia() {
-  const { utente, logout } = useAuth();
+  const { utente, logout, caricamento: authInCorso } = useAuth();
   const navigate = useNavigate();
   const [sezioneAttiva, setSezioneAttiva] = useState<SezioneDashboard>('bacheca');
   const [sezioneDemo, setSezioneDemo] = useState<SezioneDashboard>('bacheca');
@@ -20,12 +21,14 @@ export function DashboardAgenzia() {
   const [caricamento, setCaricamento] = useState(true);
 
   useEffect(() => {
+    // Si aspetta che la sessione sia letta: ricaricando la pagina non si finisce al login.
+    if (authInCorso) return;
     if (!utente || utente.ruolo !== 'agenzia') {
       navigate('/login');
       return;
     }
     caricaAgenzia();
-  }, [utente, navigate]);
+  }, [utente, authInCorso, navigate]);
 
   const caricaAgenzia = async () => {
     if (!utente) return;
@@ -64,18 +67,21 @@ export function DashboardAgenzia() {
       {/* Header Dashboard */}
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4">
-              <h1 className="text-2xl font-bold text-gray-900">Dashboard Agenzia</h1>
-              <span className="px-3 py-1 bg-bronze-100 text-bronze-700 rounded-full text-sm font-medium">
+          <div className="flex flex-wrap justify-between items-center gap-2 py-3 sm:h-16 sm:py-0">
+            <div className="flex min-w-0 items-center gap-3">
+              {agenzia.logo_url && (
+                <img src={agenzia.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-md border border-gray-200 object-contain" />
+              )}
+              <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Dashboard Agenzia</h1>
+              <span className="truncate rounded-full bg-paper px-3 py-1 text-sm font-medium text-bronze-700">
                 {agenzia.nome}
               </span>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">{utente?.email}</span>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <span className="hidden text-sm text-gray-600 sm:inline">{utente?.email}</span>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="flex min-h-[44px] items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors"
               >
                 <LogOut className="w-5 h-5" />
                 Esci
@@ -104,6 +110,16 @@ function DashboardContent({
   onAggiornato: () => void;
 }) {
   const [pensieriInAttesa, setPensieriInAttesa] = useState(0);
+  const [profiloSporco, setProfiloSporco] = useState(false);
+
+  // Cambio scheda con il profilo modificato e non salvato: si chiede conferma.
+  const vaiA = (s: SezioneDashboard) => {
+    if (s === sezioneAttiva) return;
+    if (sezioneAttiva === 'profilo' && profiloSporco &&
+        !window.confirm('Hai modifiche al profilo non salvate. Uscire senza salvarle?')) return;
+    if (sezioneAttiva === 'profilo') setProfiloSporco(false);
+    setSezioneAttiva(s);
+  };
 
   // Numero di pensieri in coda di moderazione (solo manifesti di questa agenzia).
   useEffect(() => {
@@ -121,10 +137,10 @@ function DashboardContent({
       {/* Navigation Tabs */}
       <nav className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex gap-1">
+          <div className="nice-scroll -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <button
-              onClick={() => setSezioneAttiva('bacheca')}
-              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors border-b-2 ${
+              onClick={() => vaiA('bacheca')}
+              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
                 sezioneAttiva === 'bacheca'
                   ? 'border-bronze-500 text-bronze-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
@@ -134,8 +150,8 @@ function DashboardContent({
               Bacheca Manifesti
             </button>
             <button
-              onClick={() => setSezioneAttiva('pensieri')}
-              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors border-b-2 ${
+              onClick={() => vaiA('pensieri')}
+              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
                 sezioneAttiva === 'pensieri'
                   ? 'border-bronze-500 text-bronze-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
@@ -153,8 +169,8 @@ function DashboardContent({
               )}
             </button>
             <button
-              onClick={() => setSezioneAttiva('profilo')}
-              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors border-b-2 ${
+              onClick={() => vaiA('profilo')}
+              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
                 sezioneAttiva === 'profilo'
                   ? 'border-bronze-500 text-bronze-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
@@ -164,8 +180,8 @@ function DashboardContent({
               Profilo
             </button>
             <button
-              onClick={() => setSezioneAttiva('archivio')}
-              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors border-b-2 ${
+              onClick={() => vaiA('archivio')}
+              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
                 sezioneAttiva === 'archivio'
                   ? 'border-bronze-500 text-bronze-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
@@ -175,8 +191,8 @@ function DashboardContent({
               Archivio
             </button>
             <button
-              onClick={() => setSezioneAttiva('backoffice')}
-              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors border-b-2 ${
+              onClick={() => vaiA('backoffice')}
+              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
                 sezioneAttiva === 'backoffice'
                   ? 'border-bronze-500 text-bronze-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
@@ -190,13 +206,13 @@ function DashboardContent({
       </nav>
 
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {sezioneAttiva === 'bacheca' && (
           <BachecaManifestiAgenzia agenziaId={agenzia.id} />
         )}
         {sezioneAttiva === 'pensieri' && <ModerazionePensieri />}
         {sezioneAttiva === 'profilo' && (
-          <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} />
+          <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} onModificheNonSalvate={setProfiloSporco} />
         )}
         {sezioneAttiva === 'archivio' && (
           <ArchivioAgenzia agenziaId={agenzia.id} />
@@ -226,8 +242,8 @@ function PrimoProfiloAgenzia({
   const campi: { k: keyof typeof dati; etichetta: string; tipo: string; auto: string }[] = [
     { k: 'nome', etichetta: "Nome dell'agenzia", tipo: 'text', auto: 'organization' },
     { k: 'indirizzo', etichetta: 'Indirizzo della sede', tipo: 'text', auto: 'street-address' },
-    { k: 'telefono', etichetta: 'Telefono', tipo: 'tel', auto: 'tel' },
-    { k: 'email', etichetta: 'Email', tipo: 'email', auto: 'email' },
+    { k: 'telefono', etichetta: 'Telefono reperibilità H24', tipo: 'tel', auto: 'tel' },
+    { k: 'email', etichetta: 'Email pubblica di contatto', tipo: 'email', auto: 'email' },
   ];
 
   const salva = async (e: React.FormEvent) => {
@@ -238,6 +254,20 @@ function PrimoProfiloAgenzia({
       setErrore('Compila tutti i campi.');
       return;
     }
+    if (pulito.indirizzo.length < 5) {
+      setErrore("Inserisci l'indirizzo completo della sede (via e numero civico).");
+      return;
+    }
+    if (!telefonoValido(pulito.telefono)) {
+      setErrore('Numero di telefono non valido (es. 059 123 4567 o 333 123 4567).');
+      return;
+    }
+    if (!emailValida(pulito.email)) {
+      setErrore('Email non valida (es. info@agenzia.it).');
+      return;
+    }
+    pulito.telefono = formattaTelefono(pulito.telefono);
+    pulito.email = pulito.email.toLowerCase();
     setSalvataggio(true);
     setErrore(null);
     const { data, error } = await supabase

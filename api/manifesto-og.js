@@ -81,8 +81,9 @@ export default async function handler(req, res) {
   try {
     const q = new URLSearchParams({
       id: `eq.${id}`,
-      pubblicato: 'eq.true',
-      select: 'nome_defunto,anni,comune,funerale_giorno,funerale_ora,funerale_luogo,camera_ardente_luogo',
+      // Pubblicati, oppure archiviati (il database li mostra per 12 mesi dal funerale). Mai bozze.
+      or: '(pubblicato.eq.true,archiviato_il.not.is.null)',
+      select: 'nome_defunto,anni,comune,funerale_giorno,funerale_ora,funerale_luogo,camera_ardente_luogo,pubblicato,archiviato_il',
       limit: '1',
     });
     const r = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/manifesti?${q}`, {
@@ -97,7 +98,14 @@ export default async function handler(req, res) {
     const funerale = [pulisci(m.funerale_giorno), pulisci(m.funerale_ora) && `ore ${pulisci(m.funerale_ora)}`, pulisci(m.funerale_luogo)]
       .filter(Boolean)
       .join(', ');
-    const descrizione = [
+    const archiviato = m.pubblicato === false && !!m.archiviato_il;
+    const descrizione = archiviato
+      ? [
+          [m.anni ? `Di anni ${m.anni}` : '', pulisci(m.comune)].filter(Boolean).join(' · ').replace(/(.)$/, '$1.'),
+          funerale && `Funerale: ${funerale}.`,
+          'Manifesto archiviato, consultabile in sola lettura su Vicini.',
+        ].filter(Boolean).join(' ')
+      : [
       [m.anni ? `Di anni ${m.anni}` : '', pulisci(m.comune)].filter(Boolean).join(' · ').replace(/(.)$/, '$1.'),
       funerale && `Funerale: ${funerale}.`,
       pulisci(m.camera_ardente_luogo) && `Camera ardente: ${pulisci(m.camera_ardente_luogo)}.`,
