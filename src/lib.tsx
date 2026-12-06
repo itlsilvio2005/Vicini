@@ -9,6 +9,7 @@ import React, {
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { segnalaErrore } from "./lib/errori";
 
 /* ================= Reveal on scroll ================= */
 
@@ -323,39 +324,34 @@ export function Switch({
 
 /* ================= PageMast — banda istituzionale di apertura sezione ================= */
 
+/** Bagliore bronzo discreto al posto delle vecchie foto di copertina. */
+export const SFONDO_MAST =
+  "radial-gradient(ellipse 60% 90% at 88% 10%, rgba(199,162,98,0.22), transparent 62%), radial-gradient(ellipse 50% 70% at 70% 100%, rgba(44,70,116,0.45), transparent 70%)";
+
 export function PageMast({
   kicker,
   title,
   sub,
   meta,
-  bgImage,
 }: {
   kicker: React.ReactNode;
   title: React.ReactNode;
   sub: React.ReactNode;
   meta?: React.ReactNode;
-  bgImage?: string;
 }) {
   return (
     <div className="relative overflow-hidden bg-night-900 text-paper border-b border-night-800">
-      {bgImage && (
-        <>
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-luminosity"
-            style={{ backgroundImage: `url(${bgImage})` }}
-            aria-hidden="true"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(97deg, #0b1424 0%, rgba(11,20,36,0.92) 45%, rgba(11,20,36,0.65) 72%, rgba(16,29,51,0.8) 100%), linear-gradient(to top, #0b1424 6%, transparent 50%)",
-            }}
-            aria-hidden="true"
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
-        </>
-      )}
+      {/* Sfondo solo in CSS: nessuna foto da caricare (niente licenze, niente peso in 4G). */}
+      <div className="absolute inset-0" style={{ background: SFONDO_MAST }} aria-hidden="true" />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(97deg, #0b1424 0%, rgba(11,20,36,0.92) 45%, rgba(11,20,36,0.65) 72%, rgba(16,29,51,0.8) 100%), linear-gradient(to top, #0b1424 6%, transparent 50%)",
+        }}
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
       
       <div className="relative mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
         <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
@@ -387,6 +383,10 @@ export class ErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    segnalaErrore('react', error, info.componentStack ?? undefined);
   }
 
   render() {

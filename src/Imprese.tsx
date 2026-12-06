@@ -18,7 +18,6 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
           </>
         }
         sub="Imprese di onoranze funebri che operano nel territorio, con i recapiti pubblici, organizzate per comune. L'elenco è solo informativo: non indica un accordo con Vicini e non costituisce alcuna classifica o priorità. Ogni famiglia sceglie liberamente l'impresa di fiducia."
-        bgImage="/images/imprese.jpg"
         meta={
           <>
             <span>{AGENZIE.length} imprese in elenco</span>

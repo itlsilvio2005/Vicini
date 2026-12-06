@@ -48,3 +48,36 @@ jobs:
 
       - name: Audit dipendenze (solo high e critical)
         run: npm audit --audit-level=high
+
+      - name: Test (anteprime social, sitemap, date dell'assistente)
+        run: npm test
+
+  smoke:
+    name: smoke test (bacheca, manifesto, login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Installa Chromium per Playwright
+        run: npx playwright install --with-deps chromium
+
+      # Build con un Supabase finto: le risposte arrivano da tests/smoke.spec.ts.
+      - name: Smoke test su telefono emulato
+        run: npx playwright test --trace off
+
+      - name: Report in caso di errore
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7

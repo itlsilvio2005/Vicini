@@ -87,6 +87,61 @@ export function rigaManifesto(m: Record<string, unknown>): string {
     `Camera ardente: ${camera}. Funerale: giorno ${v(m.funerale_giorno)}, ora ${v(m.funerale_ora)}, luogo ${v(m.funerale_luogo)}.`;
 }
 
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+/** Data di oggi a Roma: { iso: '2026-12-06', testo: 'domenica 6 dicembre 2026' }. */
+export function oggiRoma(adesso = new Date()): { iso: string; testo: string } {
+  const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(adesso);
+  const testo = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(adesso);
+  return { iso, testo };
+}
+
+/**
+ * Legge la data del funerale dal testo libero scritto dall'agenzia
+ * ("Sabato 5 dicembre 2026", "5 dicembre", "05/12/2026", "5-12-26").
+ * Restituisce 'AAAA-MM-GG' oppure null se non si capisce. Senza anno: l'anno di
+ * oggi, o il precedente se la data cadrebbe a più di 6 mesi nel futuro.
+ */
+export function dataFunerale(testo: unknown, oggiIso: string): string | null {
+  const t = String(testo ?? '').toLowerCase();
+  const annoOggi = Number(oggiIso.slice(0, 4));
+  let g: number | null = null, m: number | null = null, a: number | null = null;
+  const num = t.match(/\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/);
+  const lett = t.match(new RegExp(`\\b(\\d{1,2})\\s*(?:°\\s*)?(${MESI.join('|')})(?:\\s+(\\d{4}))?`));
+  if (lett) {
+    g = Number(lett[1]); m = MESI.indexOf(lett[2]) + 1; a = lett[3] ? Number(lett[3]) : null;
+  } else if (num) {
+    g = Number(num[1]); m = Number(num[2]); a = num[3] ? Number(num[3]) : null;
+    if (a !== null && a < 100) a += 2000;
+  }
+  if (!g || !m || g > 31 || m > 12) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (a === null) {
+    a = annoOggi;
+    const ms = Date.parse(`${a}-${pad(m)}-${pad(g)}`) - Date.parse(oggiIso);
+    if (ms > 183 * 86400000) a -= 1;
+  }
+  const iso = `${a}-${pad(m)}-${pad(g)}`;
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.getUTCDate() !== g) return null;
+  return iso;
+}
+
+/**
+ * Manifesti da dare al modello: si scartano quelli con funerale già passato;
+ * quelli con data illeggibile restano, segnalati. Al massimo `max` righe.
+ */
+export function manifestiAttivi(righe: Record<string, unknown>[], oggiIso: string, max = 15): string[] {
+  const out: string[] = [];
+  for (const r of righe) {
+    const d = dataFunerale(r.funerale_giorno, oggiIso);
+    if (d && d < oggiIso) continue;
+    out.push(rigaManifesto(r) + (d ? '' : ' (Data del funerale da verificare con l’agenzia.)'));
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 export interface Dipendenze {
   fetch: typeof fetch;
   env: (k: string) => string | undefined;
@@ -149,7 +204,9 @@ export async function gestisci(req: Request, d: Dipendenze): Promise<Response> {
   }
 
   const extra = d.caricaManifesti ? await d.caricaManifesti().catch(() => '') : '';
-  const sys = extra ? `${SYSTEM}\n\nMANIFESTI ATTIVI IN BACHECA:\n${extra}` : SYSTEM;
+  const oggi = oggiRoma();
+  const dataOggi = `OGGI è ${oggi.testo} (ora italiana). Se un funerale risulta già avvenuto rispetto a oggi, dillo chiaramente e non presentarlo come futuro.`;
+  const sys = `${SYSTEM}\n\n${dataOggi}` + (extra ? `\n\nMANIFESTI ATTIVI IN BACHECA (funerali di oggi o futuri):\n${extra}` : '');
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
@@ -232,12 +289,12 @@ if (Deno_ && typeof Deno_.serve === 'function' && Deno_.env?.get('ASSISTENTE_TES
         const anon = Deno_.env.get('SUPABASE_ANON_KEY');
         if (!url || !anon) return '';
         try {
-          const q = `${url}/rest/v1/manifesti?pubblicato=eq.true&select=nome_defunto,anni,comune,data_morte,camera_ardente_luogo,camera_ardente_orari,funerale_giorno,funerale_ora,funerale_luogo&order=created_at.desc&limit=15`;
+          const q = `${url}/rest/v1/manifesti?pubblicato=eq.true&select=nome_defunto,anni,comune,data_morte,camera_ardente_luogo,camera_ardente_orari,funerale_giorno,funerale_ora,funerale_luogo&order=pubblicato_il.desc&limit=60`;
           const r = await fetch(q, { headers: { apikey: anon, authorization: `Bearer ${anon}` } });
           if (!r.ok) return '';
           const d = await r.json();
           if (!Array.isArray(d) || !d.length) return '';
-          return d.map(rigaManifesto).join('\n');
+          return manifestiAttivi(d, oggiRoma().iso).join('\n');
         } catch {
           return '';
         }

@@ -61,3 +61,6 @@ scripts/convert-svg-to-jpg.js
 
 # OCR: file copiati da node_modules durante il build (non vanno nel repo)
 /public/tesseract/
+dist-test/
+test-results/
+playwright-report/

@@ -645,11 +645,14 @@ export function FormManifesto({
 
           if (!uploadErr) {
             const { data: pubUrl } = supabase.storage.from('manifesti-foto').getPublicUrl(nomeFile);
-            setFormData((prev) => ({ ...prev, foto_url: pubUrl.publicUrl || dataUrl }));
+            setFormData((prev) => ({ ...prev, foto_url: pubUrl.publicUrl }));
           } else {
-            setFormData((prev) => ({ ...prev, foto_url: dataUrl }));
+            // Mai salvare l'immagine come base64 nel database: si segnala l'errore e la foto resta quella di prima.
+            console.error('Upload foto manifesto non riuscito:', uploadErr);
+            setErrore('Caricamento della foto non riuscito. Il manifesto si può salvare anche senza foto; riprova più tardi.');
           }
       } else {
+        // Solo modalità demo locale senza Supabase.
           setFormData((prev) => ({ ...prev, foto_url: dataUrl }));
       }
     } catch (e: any) {

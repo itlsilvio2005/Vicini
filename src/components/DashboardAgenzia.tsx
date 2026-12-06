@@ -29,42 +29,15 @@ export function DashboardAgenzia() {
 
   const caricaAgenzia = async () => {
     if (!utente) return;
-    
-    // Prova a caricare l'agenzia esistente
+    // L'agenzia non viene più creata in automatico con dati segnaposto:
+    // se manca, l'agenzia approvata compila il profilo (vedi PrimoProfiloAgenzia).
     const { data, error } = await supabase
       .from('agenzie')
       .select('*')
       .eq('user_id', utente.id)
-      .single();
-
-    if (error || !data) {
-      // Agenzia non trovata: creala automaticamente con dati di default
-      const { data: nuovaAgenzia, error: insertError } = await supabase
-        .from('agenzie')
-        .insert([{
-          user_id: utente.id,
-          nome: 'Nuova Agenzia',
-          indirizzo: 'Da configurare',
-          descrizione: 'Profilo agenzia da completare. Modifica queste informazioni dalla sezione Profilo.',
-          telefono: 'Da configurare',
-          email: utente.email,
-          logo_url: null,
-          foto_sede_url: null,
-          orari_apertura: 'Da configurare',
-          servizi_offerti: [],
-          aree_coperte: [],
-        }])
-        .select()
-        .single();
-
-      if (insertError) {
-        console.error('Errore creazione agenzia:', insertError);
-      } else if (nuovaAgenzia) {
-        setAgenzia(nuovaAgenzia);
-      }
-    } else {
-      setAgenzia(data);
-    }
+      .maybeSingle();
+    if (error) console.error('Errore caricamento agenzia:', error);
+    setAgenzia(data ?? null);
     setCaricamento(false);
   };
 
@@ -81,25 +54,9 @@ export function DashboardAgenzia() {
     );
   }
 
-  // Fallback nel caso in cui la creazione automatica fallisca
+  // Primo accesso dopo l'approvazione: profilo dell'agenzia da compilare con dati veri.
   if (!agenzia) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Errore di Configurazione</h2>
-          <p className="text-gray-600 mb-6">
-            Non è stato possibile creare automaticamente il profilo agenzia. 
-            Contatta l'amministratore di sistema.
-          </p>
-          <button
-            onClick={handleLogout}
-            className="px-6 py-3 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600"
-          >
-            Torna alla Home
-          </button>
-        </div>
-      </div>
-    );
+    return <PrimoProfiloAgenzia email={utente?.email ?? ''} onCreata={setAgenzia} onEsci={handleLogout} />;
   }
 
   return (
@@ -249,5 +206,92 @@ function DashboardContent({
         )}
       </main>
     </>
+  );
+}
+
+function PrimoProfiloAgenzia({
+  email,
+  onCreata,
+  onEsci,
+}: {
+  email: string;
+  onCreata: (a: Agenzia) => void;
+  onEsci: () => void;
+}) {
+  const { utente } = useAuth();
+  const [dati, setDati] = useState({ nome: '', indirizzo: '', telefono: '', email });
+  const [salvataggio, setSalvataggio] = useState(false);
+  const [errore, setErrore] = useState<string | null>(null);
+
+  const campi: { k: keyof typeof dati; etichetta: string; tipo: string; auto: string }[] = [
+    { k: 'nome', etichetta: "Nome dell'agenzia", tipo: 'text', auto: 'organization' },
+    { k: 'indirizzo', etichetta: 'Indirizzo della sede', tipo: 'text', auto: 'street-address' },
+    { k: 'telefono', etichetta: 'Telefono', tipo: 'tel', auto: 'tel' },
+    { k: 'email', etichetta: 'Email', tipo: 'email', auto: 'email' },
+  ];
+
+  const salva = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!utente) return;
+    const pulito = Object.fromEntries(Object.entries(dati).map(([k, v]) => [k, v.trim()])) as typeof dati;
+    if (Object.values(pulito).some((v) => v.length < 2)) {
+      setErrore('Compila tutti i campi.');
+      return;
+    }
+    setSalvataggio(true);
+    setErrore(null);
+    const { data, error } = await supabase
+      .from('agenzie')
+      .insert([{ user_id: utente.id, ...pulito, servizi_offerti: [], aree_coperte: [] }])
+      .select()
+      .single();
+    setSalvataggio(false);
+    if (error || !data) {
+      console.error('Errore creazione agenzia:', error);
+      setErrore(
+        error?.message?.includes('row-level security')
+          ? "L'account non risulta ancora approvato come agenzia. Contatta Vicini."
+          : 'Salvataggio non riuscito. Riprova tra poco.',
+      );
+      return;
+    }
+    onCreata(data as Agenzia);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <form onSubmit={salva} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-8 shadow-xl">
+        <h2 className="text-2xl font-bold text-gray-900">Completa il profilo dell'agenzia</h2>
+        <p className="text-sm text-gray-600">
+          Questi dati compaiono sui manifesti che pubblichi. Potrai modificarli in seguito dalla sezione Profilo.
+        </p>
+        {campi.map((c) => (
+          <label key={c.k} className="block">
+            <span className="mb-1 block text-sm font-medium text-gray-700">{c.etichetta}</span>
+            <input
+              type={c.tipo}
+              autoComplete={c.auto}
+              required
+              value={dati[c.k]}
+              onChange={(e) => setDati((d) => ({ ...d, [c.k]: e.target.value }))}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-bronze-500 focus:outline-none"
+            />
+          </label>
+        ))}
+        {errore && <p role="alert" className="text-sm text-red-700">{errore}</p>}
+        <div className="flex gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={salvataggio}
+            className="flex-1 rounded-lg bg-bronze-500 px-4 py-3 font-medium text-white hover:bg-bronze-600 disabled:opacity-60"
+          >
+            {salvataggio ? 'Salvataggio…' : 'Salva e continua'}
+          </button>
+          <button type="button" onClick={onEsci} className="rounded-lg border border-gray-300 px-4 py-3 text-gray-700">
+            Esci
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

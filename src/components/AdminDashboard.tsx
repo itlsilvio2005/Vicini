@@ -361,6 +361,8 @@ export function AdminDashboard() {
         <ModerazionePensieri />
       </div>
 
+      <ErroriSito />
+
       {mostraFormManifesto && (
         <FormManifesto
           agenziaId={agenziaPerManifesto}
@@ -374,5 +376,45 @@ export function AdminDashboard() {
         />
       )}
     </div>
+  );
+}
+type ErroreSito = { id: number; creato_il: string; messaggio: string; pagina: string | null; origine: string | null; versione: string | null };
+
+/** Ultimi errori registrati dai browser dei visitatori (tabella errori_client, conservati 30 giorni). */
+function ErroriSito() {
+  const [errori, setErrori] = useState<ErroreSito[] | null>(null);
+  const [aperto, setAperto] = useState(false);
+
+  useEffect(() => {
+    if (!aperto || errori) return;
+    supabase.rpc('admin_errori_client', { p_limite: 100 }).then(({ data, error }) => {
+      setErrori(error ? [] : ((data as ErroreSito[]) ?? []));
+    });
+  }, [aperto, errori]);
+
+  return (
+    <section className="mb-10" aria-label="Errori del sito">
+      <button
+        type="button"
+        onClick={() => setAperto((v) => !v)}
+        className="mb-3 text-sm font-bold uppercase tracking-wider text-ink-faint underline"
+      >
+        {aperto ? 'Nascondi' : 'Mostra'} errori del sito (ultimi 30 giorni)
+      </button>
+      {aperto && errori === null && <p className="text-sm text-ink-faint">Caricamento…</p>}
+      {aperto && errori?.length === 0 && <p className="text-sm text-ink-faint">Nessun errore registrato.</p>}
+      {aperto && !!errori?.length && (
+        <ul className="divide-y divide-line-soft rounded-lg border border-line-soft bg-white text-sm">
+          {errori.map((e) => (
+            <li key={e.id} className="px-4 py-2">
+              <p className="font-mono text-[12px] text-ink">{e.messaggio}</p>
+              <p className="text-[11px] text-ink-faint">
+                {new Date(e.creato_il).toLocaleString('it-IT')} · {e.origine ?? '—'} · {e.pagina || '—'} · build {e.versione ?? '—'}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

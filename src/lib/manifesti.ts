@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AGENZIE, MANIFESTI, type Manifesto } from '../data';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { segnalaErrore } from './errori';
 
 // ============================================================================
 // Fonte unica dei manifesti.
@@ -98,6 +99,7 @@ export async function ricaricaManifesti(): Promise<void> {
 
   if (error || !Array.isArray(data)) {
     console.error('Errore caricamento manifesti:', error);
+    segnalaErrore('bacheca', error?.message ?? 'risposta non valida', error?.code);
     // Si tiene l'ultimo elenco buono, se c'è: meglio dati un po' vecchi di una bacheca vuota.
     imposta({ manifesti: corrente.manifesti, stato: corrente.manifesti.length ? 'ok' : 'errore' });
     return;
