@@ -162,24 +162,6 @@ export const AGENZIE: Agenzia[] = [
 
 export const agenziaById = (id: string) => AGENZIE.find((a) => a.id === id) ?? AGENZIE[0];
 
-/* Pianificazioni ricevute — contatore ANONIMO per agenzia (GDPR) */
-export const PIANIFICAZIONI: Record<string, number> = {
-  pecorari: 38,
-  borsari: 14,
-  farri: 11,
-  gibellini: 6,
-  roffi: 4,
-  croceblu: 7,
-  sanmartino: 12,
-  "gibellini-formigine": 2,
-  salvioli: 5,
-  bellodi: 1,
-  lugli: 3,
-  depietri: 4,
-  "gibellini-falcinelli": 2,
-  muratori: 9,
-};
-
 /* ---------------- LUOGHI DEL TERRITORIO ---------------- */
 
 export type CatLuogo = "chiese" | "sanitarie" | "ortodosso" | "musulmano";
@@ -447,87 +429,6 @@ export const MANIFESTI: Manifesto[] = [
   },
 ];
 
-/* ---------------- COMPOSIZIONI FLOREALI ---------------- */
-
-export const FIORI = [
-  { nome: "Composizione di gigli bianchi", prezzo: 120 },
-  { nome: "Cuscino di fiori di stagione", prezzo: 90 },
-  { nome: "Corona floreale con nastro", prezzo: 180 },
-  { nome: "Cesto bianco e verde", prezzo: 70 },
-  { nome: "Mazzo di rose chiare", prezzo: 60 },
-];
-
-/* ---------------- ARCHIVIO PRATICHE (B2B) ---------------- */
-
-export interface Pratica {
-  id: string;
-  numFattura: string;
-  defunto: string;
-  comune: string;
-  data: string;
-  rito: string;
-  stato: "Completata" | "In corso";
-  imponibile: number;
-  agenzia: string;
-  famiglia: string;
-}
-
-export const PRATICHE: Pratica[] = [
-  { id: "p1", numFattura: "FT-2026/114", defunto: "Anna Benassi ved. Corradi", comune: "Modena", data: "12/02/2026", rito: "Cattolico", stato: "In corso", imponibile: 2850, agenzia: "pecorari", famiglia: "Famiglia Corradi — Modena" },
-  { id: "p2", numFattura: "FT-2026/113", defunto: "Teresa Benatti in Golinelli", comune: "Nonantola", data: "12/02/2026", rito: "Cattolico", stato: "In corso", imponibile: 2850, agenzia: "pecorari", famiglia: "Famiglia Golinelli — Nonantola" },
-  { id: "p3", numFattura: "FT-2026/112", defunto: "Giuseppe Malagoli", comune: "Nonantola", data: "11/02/2026", rito: "Cattolico", stato: "Completata", imponibile: 2850, agenzia: "pecorari", famiglia: "Eredi Malagoli — Nonantola" },
-  { id: "p4", numFattura: "FT-2026/111", defunto: "Maria Carla Barbieri in Venturi", comune: "Modena", data: "11/02/2026", rito: "Cattolico", stato: "Completata", imponibile: 2640, agenzia: "pecorari", famiglia: "Famiglia Venturi — Modena" },
-  { id: "p5", numFattura: "FT-2026/109", defunto: "Sergio Vandelli", comune: "Ravarino", data: "07/02/2026", rito: "Civile", stato: "Completata", imponibile: 2450, agenzia: "pecorari", famiglia: "Famiglia Vandelli — Ravarino" },
-  { id: "p6", numFattura: "FT-2026/110", defunto: "Luigi Ferrarini", comune: "Formigine", data: "12/02/2026", rito: "Cattolico", stato: "In corso", imponibile: 2850, agenzia: "sanmartino", famiglia: "Famiglia Ferrarini — Formigine" },
-  { id: "p7", numFattura: "FT-2026/108", defunto: "Omar Ben Youssef", comune: "Modena", data: "11/02/2026", rito: "Musulmano", stato: "In corso", imponibile: 2850, agenzia: "borsari", famiglia: "Famiglia Ben Youssef — Modena" },
-  { id: "p8", numFattura: "FT-2026/107", defunto: "Franco Zanasi", comune: "Vignola", data: "12/02/2026", rito: "Civile", stato: "In corso", imponibile: 2320, agenzia: "muratori", famiglia: "Famiglia Zanasi — Vignola" },
-  { id: "p9", numFattura: "FT-2026/106", defunto: "Rina Barbolini ved. Losi", comune: "Carpi", data: "13/02/2026", rito: "Cattolico", stato: "In corso", imponibile: 2850, agenzia: "salvioli", famiglia: "Famiglia Losi — Carpi" },
-];
-
-/* ---------------- ORDINI FIORI (B2B) ---------------- */
-
-export interface OrdineFiori {
-  id: string;
-  defunto: string;
-  comune: string;
-  dataFunerale: string;
-  composizione: string;
-  importo: number;
-  nastro?: string;
-  cliente: { nome: string; email: string; telefono: string };
-  stato: "Da evadere" | "Confermato";
-  fatturaInviata: boolean;
-  agenzia: string;
-  canale: string;
-}
-
-export const ORDINI_INIZIALI: OrdineFiori[] = [
-  {
-    id: "ord-001", defunto: "Anna Benassi ved. Corradi", comune: "Modena", dataFunerale: "12/02/2026 · 10:30",
-    composizione: "Corona floreale con nastro", importo: 180, nastro: "«Con affetto — i condomini di Via Lanzi»",
-    cliente: { nome: "Paolo Manfredini", email: "p.manfredini@libero.it", telefono: "348 220 4417" },
-    stato: "Confermato", fatturaInviata: true, agenzia: "pecorari", canale: "WhatsApp",
-  },
-  {
-    id: "ord-002", defunto: "Giuseppe Malagoli", comune: "Nonantola", dataFunerale: "11/02/2026 · 15:00",
-    composizione: "Cuscino di fiori di stagione", importo: 90, nastro: "«Ciao Beppe — gli amici del bar»",
-    cliente: { nome: "Rita Sacchetti", email: "rita.sacchetti@gmail.com", telefono: "333 871 2290" },
-    stato: "Da evadere", fatturaInviata: false, agenzia: "pecorari", canale: "Sito Vicini",
-  },
-  {
-    id: "ord-003", defunto: "Anna Benassi ved. Corradi", comune: "Modena", dataFunerale: "12/02/2026 · 10:30",
-    composizione: "Composizione di gigli bianchi", importo: 120,
-    cliente: { nome: "Ditta Baraldi Costruzioni", email: "amministrazione@baraldicostruzioni.it", telefono: "059 455 8090" },
-    stato: "Da evadere", fatturaInviata: false, agenzia: "pecorari", canale: "Sito Vicini",
-  },
-  {
-    id: "ord-004", defunto: "Luigi Ferrarini", comune: "Formigine", dataFunerale: "12/02/2026 · 14:30",
-    composizione: "Mazzo di rose chiare", importo: 60,
-    cliente: { nome: "Anna Prandini", email: "anna.prandini@pec.it", telefono: "329 004 5561" },
-    stato: "Confermato", fatturaInviata: false, agenzia: "sanmartino", canale: "Sito Vicini",
-  },
-];
-
 /* ---------------- COSTANTI ---------------- */
 
 export type Rito = "Cattolico" | "Civile" | "Musulmano" | "Ortodosso";
@@ -562,6 +463,3 @@ export function urlPubblico(): string {
   const base = configurato || (typeof window !== "undefined" ? window.location.origin : "");
   return base.replace(/\/$/, "");
 }
-
-export const eur = (n: number) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(n);
