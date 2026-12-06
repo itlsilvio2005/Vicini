@@ -3,6 +3,7 @@ import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
 import { Plus, Edit2, Trash2, Loader2, AlertCircle, Sparkles, Camera, Upload, Zap, Image as ImageIcon, CheckCircle2, X } from 'lucide-react';
 import { COMUNI, RITI } from '../data';
 import { KitFamiglia } from './KitFamiglia';
+import { dataDaTestoOcr, dataInLettere, oggiRoma } from '../lib/dataFunerale';
 
 interface Props {
   agenziaId: string;
@@ -70,7 +71,7 @@ export const CAMPI_OBBLIGATORI: { campo: string; etichetta: string }[] = [
   { campo: 'comune', etichetta: 'Comune' },
   { campo: 'rito', etichetta: 'Rito' },
   { campo: 'data_morte', etichetta: 'Data di morte' },
-  { campo: 'funerale_giorno', etichetta: 'Data della cerimonia' },
+  { campo: 'funerale_data', etichetta: 'Data della cerimonia' },
   { campo: 'funerale_ora', etichetta: 'Ora della cerimonia' },
   { campo: 'funerale_luogo', etichetta: 'Chiesa / luogo della cerimonia' },
 ];
@@ -87,7 +88,7 @@ export function campiMancanti(dati: Record<string, unknown>): string[] {
 /** Campi che l'OCR prova a leggere. Quelli non letti con certezza restano null. */
 export const CAMPI_OCR = [
   'nome_defunto', 'anni', 'data_morte', 'comune',
-  'funerale_giorno', 'funerale_ora', 'funerale_luogo',
+  'funerale_data', 'funerale_ora', 'funerale_luogo',
   'camera_ardente_luogo', 'camera_ardente_orari',
   'commiato_tipo', 'commiato_cimitero',
 ] as const;
@@ -131,7 +132,7 @@ function valoreUnivoco(frasi: string[], re: RegExp, formatta: (m: RegExpMatchArr
  * nel testo in modo univoco. Nessun valore di default, nessun indirizzo o
  * orario "tipico" aggiunto, nessuna deduzione (es. cremazione → crematorio).
  */
-export function analizzaTestoManifesto(rawText: string): EstrattoOcr {
+export function analizzaTestoManifesto(rawText: string, oggi: string = oggiRoma()): EstrattoOcr {
   const testo = rawText.replace(/\r/g, '\n').trim();
   const righe = testo.split('\n').map((r) => r.trim()).filter(Boolean);
   // Frasi: righe spezzate anche sulla punteggiatura forte.
@@ -152,10 +153,9 @@ export function analizzaTestoManifesto(rawText: string): EstrattoOcr {
     const min = Number(m[2]);
     return h <= 23 && min <= 59 ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
   }) || null;
-  r.funerale_giorno = valoreUnivoco(frasi, RE_GIORNO, (m) => {
-    const g = m[1].trim();
-    return g.charAt(0).toUpperCase() + g.slice(1);
-  });
+  // Data della cerimonia: solo se il testo è univoco E la data si ricava senza dubbi
+  // (anno scritto, oppure giorno della settimana che combacia con una data vicina).
+  r.funerale_data = dataDaTestoOcr(valoreUnivoco(frasi, RE_GIORNO, (m) => m[1].trim()), oggi);
   r.funerale_luogo = valoreUnivoco(frasi, RE_CHIESA, (m) => m[1].trim());
 
   // Data di morte.
@@ -360,7 +360,11 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                       manifesto.pubblicato ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-900'
                     }`}
                   >
-                    {manifesto.pubblicato ? 'Pubblicato' : 'Bozza'}
+                    {manifesto.pubblicato
+                      ? 'Pubblicato'
+                      : manifesto.archiviato_il
+                        ? `Archiviato il ${new Date(manifesto.archiviato_il).toLocaleDateString('it-IT')}`
+                        : 'Bozza'}
                   </span>
                   {manifesto.pubblicato ? (
                     <button
@@ -591,7 +595,8 @@ export function FormManifesto({
     camera_ardente_indirizzo: manifesto?.camera_ardente_indirizzo || '',
     camera_ardente_orari: manifesto?.camera_ardente_orari || '',
     camera_ardente_indicazioni: manifesto?.camera_ardente_indicazioni || '',
-    funerale_giorno: manifesto?.funerale_giorno || '',
+    // Data vera (AAAA-MM-GG): il testo "Giovedì 12 febbraio 2026" lo genera il database.
+    funerale_data: manifesto?.funerale_data || '',
     funerale_ora: manifesto?.funerale_ora || '',
     funerale_luogo: manifesto?.funerale_luogo || '',
     funerale_indirizzo: manifesto?.funerale_indirizzo || '',
@@ -754,7 +759,9 @@ export function FormManifesto({
       camera_ardente_indirizzo: testoONull(formData.camera_ardente_indirizzo),
       camera_ardente_orari: testoONull(formData.camera_ardente_orari),
       camera_ardente_indicazioni: testoONull(formData.camera_ardente_indicazioni),
-      funerale_giorno: testoONull(formData.funerale_giorno),
+      funerale_data: testoONull(formData.funerale_data),
+      // Con la data il database riscrive il testo; senza data il testo vecchio non vale più.
+      ...(testoONull(formData.funerale_data) ? {} : { funerale_giorno: null }),
       funerale_ora: testoONull(formData.funerale_ora),
       funerale_luogo: testoONull(formData.funerale_luogo),
       funerale_indirizzo: testoONull(formData.funerale_indirizzo),
@@ -1074,12 +1081,18 @@ export function FormManifesto({
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Data Cerimonia *</label>
                     <input
-                      type="text"
-                      value={formData.funerale_giorno}
-                      onChange={(e) => aggiorna('funerale_giorno', e.target.value)}
-                      className={`w-full px-3 py-2 border ${bordo('funerale_giorno')} rounded-md text-sm font-medium`}
+                      type="date"
+                      value={formData.funerale_data}
+                      onChange={(e) => aggiorna('funerale_data', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('funerale_data')} rounded-md text-sm font-medium`}
                     />
-                    {notaCampo('funerale_giorno')}
+                    {formData.funerale_data && (
+                      <p className="mt-1 text-[11px] text-gray-600">Sul manifesto: {dataInLettere(formData.funerale_data)}</p>
+                    )}
+                    {!formData.funerale_data && manifesto?.funerale_giorno && (
+                      <p className="mt-1 text-[11px] text-amber-800">Scritto prima: «{manifesto.funerale_giorno}». Scegli la data nel calendario.</p>
+                    )}
+                    {notaCampo('funerale_data')}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Ora esatta *</label>

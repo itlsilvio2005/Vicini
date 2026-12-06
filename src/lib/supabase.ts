@@ -79,7 +79,10 @@ export interface Manifesto {
   camera_ardente_indirizzo: string | null;
   camera_ardente_orari: string | null;
   camera_ardente_indicazioni: string | null;
+  /** Testo generato dal database da funerale_data ("Giovedì 12 febbraio 2026"). */
   funerale_giorno: string | null;
+  /** Data della cerimonia (AAAA-MM-GG). Obbligatoria per pubblicare. */
+  funerale_data: string | null;
   funerale_ora: string | null;
   funerale_luogo: string | null;
   funerale_indirizzo: string | null;
@@ -91,6 +94,8 @@ export interface Manifesto {
   foto_url?: string | null;
   immagine_manifesto_url?: string | null;
   pubblicato_il: string | null;
+  /** Quando il job notturno ha ritirato il manifesto (30 giorni dopo il funerale). */
+  archiviato_il?: string | null;
   created_at: string;
   updated_at: string;
 }

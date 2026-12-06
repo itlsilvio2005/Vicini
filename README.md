@@ -37,7 +37,7 @@ Le `VITE_*` entrano solo con una nuova build: dopo averle cambiate fare **Redepl
 ```bash
 npm run typecheck       # TypeScript
 npm run build           # build di produzione
-npm test                # anteprime social, sitemap/robots, date dell'assistente
+npm test                # anteprime social, sitemap/robots, date dell'assistente e della cerimonia
 npm run test:smoke      # Playwright: bacheca, manifesto, login, pagine pubbliche (Supabase finto)
 ```
 
@@ -46,12 +46,20 @@ credenziale demo finisca nel bundle e `npm audit`.
 
 ## Database
 
-- `supabase/migrations/`: modifiche allo schema in ordine di data. Lo schema di partenza non è ancora nel repo
-  (il database non si può ricreare da zero da qui: lavoro previsto).
-- Le modifiche si applicano a mano nel **SQL Editor** di Supabase con il file `applica_bloccoN.sql`
-  preparato per ogni blocco di lavoro (transazione unica: se qualcosa fallisce non cambia nulla), poi si lancia
-  il relativo file di verifica.
-- `supabase/proposals/`: vecchi script già applicati o superati, tenuti come riferimento. Non rieseguirli.
+- `supabase/migrations/20261206200000_schema_base.sql`: **schema completo** (tabelle, funzioni, trigger, policy,
+  permessi, bucket, job pianificati) com'è sul DB live dopo il Blocco 6. Il database si ricrea da qui:
+  `bash supabase/tests/ricostruisci.sh` su un Postgres vuoto (lo fa anche la CI, job `database`).
+- Modifiche future: nuove migrazioni in `supabase/migrations/`, con data successiva. Ogni tabella o funzione nuova
+  va concessa esplicitamente ad `anon`/`authenticated` nella sua migrazione (dal Blocco 6 non c'è più nessun
+  permesso automatico).
+- Sul DB live le modifiche si applicano a mano nel **SQL Editor** di Supabase con il file `applica_bloccoN.sql`
+  preparato per ogni blocco (transazione unica: se qualcosa fallisce non cambia nulla), poi il file di verifica.
+- `supabase/tests/impronta.sql`: impronta dello schema (stessa query sul live e su una copia) per controllare che
+  il repo e il DB coincidano.
+- `supabase/migrazioni_storiche/`: le migrazioni fino al Blocco 6, solo come storia. Non rieseguirle.
+- `supabase/CONFIGURAZIONE_PANNELLO.md`: ciò che vive solo nel pannello Supabase (Auth, segreti, Edge Functions).
+- Scadenza dei manifesti: la bacheca mostra i funerali da ieri in poi; il link resta aperto; ogni notte (02:30 UTC)
+  il job `vicini-archivia-manifesti` ritira quelli con funerale più vecchio di 30 giorni. Nessuna cancellazione.
 
 ## Edge Function `assistente`
 

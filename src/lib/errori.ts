@@ -1,5 +1,5 @@
 // Registro errori del sito: gli errori del browser vengono inviati alla RPC
-// registra_errore_client (supabase/migrations/20261206160000_...). Nessun dato
+// registra_errore_client (supabase/migrazioni_storiche/20261206160000_...). Nessun dato
 // personale: messaggio tecnico, pagina, browser e versione del sito.
 // La RPC applica un limite per mittente; qui si evitano doppioni e raffiche.
 import { isSupabaseConfigured, supabase } from './supabase';
