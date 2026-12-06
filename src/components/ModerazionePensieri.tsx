@@ -66,7 +66,7 @@ export function ListaModerazione({
               disabled={occupato === p.pensiero_id}
               className="flex min-h-[40px] items-center gap-1.5 rounded-md border border-red-300 px-3.5 py-2 text-[13px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
-              <Trash2 size={15} /> Elimina
+              <Trash2 size={15} /> {p.approvato ? 'Elimina' : 'Rifiuta'}
             </button>
           </div>
         </li>
@@ -75,7 +75,8 @@ export function ListaModerazione({
   );
 }
 
-/** Moderazione per agenzia (solo i propri manifesti) e amministratore (tutti). */
+/** Coda di moderazione: l'agenzia vede solo i pensieri dei propri manifesti
+ *  (filtro lato DB in agenzia_pensieri / puo_moderare_manifesto), l'amministratore tutti. */
 export function ModerazionePensieri() {
   const toast = useToast();
   const [items, setItems] = useState<(PensieroDaModerare & { manifesto_id: string })[]>([]);
@@ -98,7 +99,7 @@ export function ModerazionePensieri() {
   }, [carica]);
 
   const modera = async (id: string, azione: 'approva' | 'elimina') => {
-    if (azione === 'elimina' && !window.confirm('Eliminare definitivamente questo pensiero?')) return;
+    if (azione === 'elimina' && !window.confirm('Rifiutare ed eliminare definitivamente questo pensiero? Non sarà mai pubblicato.')) return;
     setOccupato(id);
     const { error } = await supabase.rpc('agenzia_modera_pensiero', { p_pensiero: id, p_azione: azione });
     setOccupato(null);
@@ -106,7 +107,7 @@ export function ModerazionePensieri() {
       toast('Operazione non riuscita. Riprova.');
       return;
     }
-    toast(azione === 'approva' ? 'Pensiero pubblicato sul manifesto.' : 'Pensiero eliminato.');
+    toast(azione === 'approva' ? 'Pensiero approvato: ora è visibile sul manifesto.' : 'Pensiero rifiutato ed eliminato.');
     void carica();
   };
 

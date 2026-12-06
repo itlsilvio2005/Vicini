@@ -1,4 +1,4 @@
-  import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
@@ -29,12 +29,20 @@ import {
   type Manifesto,
 } from "./data";
 import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, useToast } from "./lib";
-import { GruppoChatPensieri } from "./components/GruppoChatPensieri";
+import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { infoAgenzia, useManifesti } from "./lib/manifesti";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { usePensieriDi } from "./lib/pensieri";
+
+// Gruppo Pensieri: caricato solo se il flag è attivo (spento per il pilota).
+const GruppoChatPensieri = GRUPPO_PENSIERI_ABILITATO
+  ? lazy(() => import("./components/GruppoChatPensieri").then((m) => ({ default: m.GruppoChatPensieri })))
+  : null;
+
+const MESSAGGIO_PENSIERO_INVIATO =
+  "Il tuo pensiero di cordoglio è stato inviato e sarà visibile dopo la verifica dell'agenzia.";
 
 /* ---------------- helpers ---------------- */
 
@@ -684,10 +692,12 @@ export function ManifestoDettaglio() {
             />
           </div>
 
-          {/* Gruppo Chat Pensieri o lista statica */}
-          {isSupabaseConfigured() ? (
+          {/* Gruppo Pensieri (dietro flag) o elenco dei pensieri approvati */}
+          {GruppoChatPensieri && isSupabaseConfigured() ? (
             <div className="mt-10">
-              <GruppoChatPensieri manifestoId={m.id} manifestoNome={m.nome} />
+              <Suspense fallback={null}>
+                <GruppoChatPensieri manifestoId={m.id} manifestoNome={m.nome} />
+              </Suspense>
             </div>
           ) : (
             <>
@@ -850,15 +860,12 @@ function CordoglioModal({
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (bersaglioBot(e.currentTarget)) {
-      // Bot: fingiamo l'invio e non salviamo nulla.
-      setNome(""); setRelazione(""); setTesto("");
-      onClose();
-      return;
-    }
+    // Campo trappola: lo controlla il server (finge il successo e non salva).
+    const trappola = bersaglioBot(e.currentTarget) ? "1" : null;
     const errs: Record<string, string> = {};
     if (nome.trim().length < 2) errs.nome = "Indica il tuo nome o quello della famiglia.";
     if (testo.trim().length < 5) errs.testo = "Scrivi qualche parola di cordoglio.";
+    else if (testo.trim().length > 600) errs.testo = "Massimo 600 caratteri.";
     setErr(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -873,13 +880,14 @@ function CordoglioModal({
           p_nome: nome.trim(),
           p_relazione: relazione.trim() || null,
           p_testo: testo.trim(),
+          p_trappola: trappola,
         });
 
         if (error) {
           console.error('Errore salvataggio pensiero:', error);
           const m = String(error.message || '');
           toast(
-            /filtro di moderazione|Troppi pensieri|limite massimo/i.test(m)
+            /filtro di moderazione|Hai già inviato|Hai inviato molti|troppo lung|link|Indica il tuo nome|non trovato/i.test(m)
               ? m
               : "Errore nel salvataggio del pensiero. Riprova.",
           );
@@ -894,7 +902,7 @@ function CordoglioModal({
     setNome(""); setRelazione(""); setTesto("");
     setCaricamento(false);
     onClose();
-    toast("Grazie. Il tuo pensiero è stato inviato e comparirà sul manifesto dopo l’approvazione della famiglia.");
+    toast(MESSAGGIO_PENSIERO_INVIATO);
   };
 
   return (
@@ -903,7 +911,7 @@ function CordoglioModal({
         id="cordoglio-title"
         onClose={onClose}
         title={<span className="flex items-center gap-2"><HeartHandshake size={20} className="text-bronze-600" /> Lascia un pensiero</span>}
-        sub={`In memoria di ${manifesto.nome} — sarà pubblicato dopo l’approvazione della famiglia`}
+        sub={`In memoria di ${manifesto.nome} — sarà visibile dopo la verifica dell’agenzia`}
       />
       <form onSubmit={submit} className="relative space-y-4 px-6 py-5" noValidate>
         <CampoTrappola />
@@ -920,7 +928,7 @@ function CordoglioModal({
             value={testo}
             onChange={(e) => setTesto(e.target.value)}
             rows={4}
-            maxLength={400}
+            maxLength={600}
             className={`${inputCls(!!err.testo)} resize-none`}
             placeholder="Poche parole sincere sono sufficienti…"
           />

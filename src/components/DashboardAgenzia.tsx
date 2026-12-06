@@ -146,6 +146,19 @@ function DashboardContent({
   setSezioneAttiva: (s: SezioneDashboard) => void;
   onAggiornato: () => void;
 }) {
+  const [pensieriInAttesa, setPensieriInAttesa] = useState(0);
+
+  // Numero di pensieri in coda di moderazione (solo manifesti di questa agenzia).
+  useEffect(() => {
+    let annullato = false;
+    void supabase.rpc('agenzia_pensieri').then(({ data, error }) => {
+      if (annullato || error || !Array.isArray(data)) return;
+      setPensieriInAttesa((data as { approvato: boolean }[]).filter((p) => !p.approvato).length);
+    });
+    return () => {
+      annullato = true;
+    };
+  }, [sezioneAttiva]);
   return (
     <>
       {/* Navigation Tabs */}
@@ -173,6 +186,14 @@ function DashboardContent({
             >
               <HeartHandshake className="w-5 h-5" />
               Pensieri
+              {pensieriInAttesa > 0 && (
+                <span
+                  className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white"
+                  aria-label={`${pensieriInAttesa} pensieri in attesa di verifica`}
+                >
+                  {pensieriInAttesa}
+                </span>
+              )}
             </button>
             <button
               onClick={() => setSezioneAttiva('profilo')}

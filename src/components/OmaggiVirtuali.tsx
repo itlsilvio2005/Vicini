@@ -2,10 +2,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Flame, Flower, Flower2, Loader2 } from 'lucide-react';
 import { Field, inputCls, Modal, ModalHeader, useToast } from '../lib';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { CampoTrappola, bersaglioBot } from './CampoTrappola';
 
 // Omaggi virtuali gratuiti: fiore bianco, rosa, candela. Nessun dato personale
 // obbligatorio. Si passa solo dalle funzioni deponi_omaggio / omaggi_conteggi
-// (supabase/proposals/20261107_omaggi_virtuali.sql).
+// (supabase/migrations/20261206120000_blocco2_pensieri_omaggi_sicuri.sql).
+// Il limite anti-abuso lo applica il server per singolo mittente (hash dell'IP).
 
 export type TipoOmaggio = 'fiore' | 'rosa' | 'candela';
 
@@ -52,29 +54,8 @@ function useConteggio(id: string) {
   return snapshot[id] ?? 0;
 }
 
-// ---- codice casuale del dispositivo (serve solo ai limiti anti-abuso) ----
-function codiceDispositivo(): string {
-  const chiave = 'vicini_dispositivo';
-  try {
-    const salvato = localStorage.getItem(chiave);
-    if (salvato && salvato.length >= 16) return salvato;
-  } catch {
-    /* browser senza storage: si usa un codice per sessione */
-  }
-  const nuovo =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
-  try {
-    localStorage.setItem(chiave, nuovo);
-  } catch {
-    /* ignora */
-  }
-  return nuovo;
-}
-
 function messaggioErrore(msg: string): string {
-  if (/gi[aà] deposto|Troppi omaggi/i.test(msg)) return msg;
+  if (/Hai già inviato|Hai inviato molti|Firma non valida/i.test(msg)) return msg;
   return 'Non è stato possibile deporre l’omaggio. Riprova tra poco.';
 }
 
@@ -86,15 +67,16 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
   const [firma, setFirma] = useState('');
   const [invio, setInvio] = useState(false);
 
-  const deponi = async (e: React.FormEvent) => {
+  const deponi = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const trappola = bersaglioBot(e.currentTarget) ? '1' : null;
     setInvio(true);
     if (isSupabaseConfigured()) {
       const { error } = await supabase.rpc('deponi_omaggio', {
         p_manifesto: id,
         p_tipo: scelta,
-        p_dispositivo: codiceDispositivo(),
         p_nome: firma.trim() || null,
+        p_trappola: trappola,
       });
       if (error) {
         setInvio(false);
@@ -133,7 +115,8 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
           title={<span className="flex items-center gap-2"><Flower2 size={20} className="text-bronze-600" /> Deponi un omaggio</span>}
           sub={`In memoria di ${nome}`}
         />
-        <form onSubmit={deponi} className="space-y-4 px-6 py-5">
+        <form onSubmit={deponi} className="relative space-y-4 px-6 py-5">
+          <CampoTrappola />
           <div role="radiogroup" aria-label="Tipo di omaggio" className="grid grid-cols-3 gap-2">
             {OMAGGI.map((o) => (
               <button

@@ -13,13 +13,15 @@ export interface OpzioneAgenzia {
   nome: string;
 }
 
+// Scorciatoie: compilano solo nome e indirizzo della struttura, mai gli orari
+// (cambiano caso per caso e vanno letti sul manifesto).
 const CAMERE_ARDENTI_RAPIDE = [
-  { etichetta: 'Terracielo Modena', luogo: 'Terracielo Funeral Home', indirizzo: 'Via Emilia Est 1320, Modena', orari: 'Tutti i giorni 8:00 - 19:30' },
-  { etichetta: 'Policlinico Modena', luogo: 'Camere Ardenti Policlinico di Modena', indirizzo: 'Via del Pozzo 71, Modena', orari: 'Feriali e festivi 8:30 - 18:00' },
-  { etichetta: 'Osp. Baggiovara', luogo: 'Ospedale Civile di Baggiovara', indirizzo: 'Via Pietro Giardini 1355, Modena', orari: 'Tutti i giorni 8:30 - 18:00' },
-  { etichetta: 'Osp. Carpi', luogo: 'Camere Ardenti Ospedale Ramazzini', indirizzo: 'Via Guido Molinari 2, Carpi', orari: '8:30 - 18:30' },
-  { etichetta: 'Osp. Sassuolo', luogo: 'Ospedale di Sassuolo', indirizzo: 'Via Francesco Ruini 2, Sassuolo', orari: '8:30 - 18:30' },
-  { etichetta: 'Abitazione', luogo: 'Abitazione privata', indirizzo: '', orari: '9:00 - 19:00' },
+  { etichetta: 'Terracielo Modena', luogo: 'Terracielo Funeral Home', indirizzo: 'Via Emilia Est 1320, Modena' },
+  { etichetta: 'Policlinico Modena', luogo: 'Camere Ardenti Policlinico di Modena', indirizzo: 'Via del Pozzo 71, Modena' },
+  { etichetta: 'Osp. Baggiovara', luogo: 'Ospedale Civile di Baggiovara', indirizzo: 'Via Pietro Giardini 1355, Modena' },
+  { etichetta: 'Osp. Carpi', luogo: 'Camere Ardenti Ospedale Ramazzini', indirizzo: 'Via Guido Molinari 2, Carpi' },
+  { etichetta: 'Osp. Sassuolo', luogo: 'Ospedale di Sassuolo', indirizzo: 'Via Francesco Ruini 2, Sassuolo' },
+  { etichetta: 'Abitazione', luogo: 'Abitazione privata', indirizzo: '' },
 ];
 
 type TipoCommiato = 'Tumulazione' | 'Cremazione' | 'Inumazione';
@@ -28,18 +30,6 @@ const CIMITERI_RAPIDI: { etichetta: string; tipo: TipoCommiato; luogo: string; c
   { etichetta: 'San Cataldo (Tumulazione)', tipo: 'Tumulazione', luogo: 'Cimitero Monumentale di San Cataldo', cimitero: 'San Cataldo, Modena' },
   { etichetta: 'Cimitero locale', tipo: 'Tumulazione', luogo: 'Cimitero cittadino', cimitero: 'Cimitero comunale' },
 ];
-
-const ORARI_FUNERALE_RAPIDI = ['09:00', '09:30', '10:00', '10:30', '11:00', '14:30', '15:00', '15:30', '16:00'];
-
-function formattaDataItaliana(offsetGiorni: number, conGiornoSettimana = false): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetGiorni);
-  if (conGiornoSettimana) {
-    const s = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 // Comprime l'immagine lato client per caricamento istantaneo e fallback DataURL
 async function comprimiImmagine(file: File, maxDim = 700, quality = 0.82): Promise<{ blob: Blob; dataUrl: string }> {
@@ -70,106 +60,155 @@ async function comprimiImmagine(file: File, maxDim = 700, quality = 0.82): Promi
   });
 }
 
-// Estrae i campi del manifesto dal testo letto tramite OCR o incollato
-function analizzaTestoManifesto(rawText: string) {
+// ---------------------------------------------------------------------------
+// Campi obbligatori per PUBBLICARE (stesso elenco del trigger
+// manifesti_controllo_pubblicazione nel database). La bozza si salva anche
+// incompleta: serve solo il nome.
+// ---------------------------------------------------------------------------
+export const CAMPI_OBBLIGATORI: { campo: string; etichetta: string }[] = [
+  { campo: 'nome_defunto', etichetta: 'Nome e cognome' },
+  { campo: 'comune', etichetta: 'Comune' },
+  { campo: 'rito', etichetta: 'Rito' },
+  { campo: 'data_morte', etichetta: 'Data di morte' },
+  { campo: 'funerale_giorno', etichetta: 'Data della cerimonia' },
+  { campo: 'funerale_ora', etichetta: 'Ora della cerimonia' },
+  { campo: 'funerale_luogo', etichetta: 'Chiesa / luogo della cerimonia' },
+];
+const NOMI_OBBLIGATORI = new Set(CAMPI_OBBLIGATORI.map((c) => c.campo));
+
+/** Etichette dei campi obbligatori vuoti. */
+export function campiMancanti(dati: Record<string, unknown>): string[] {
+  return CAMPI_OBBLIGATORI.filter(({ campo }) => {
+    const v = dati[campo];
+    return v === null || v === undefined || String(v).trim() === '';
+  }).map((c) => c.etichetta);
+}
+
+/** Campi che l'OCR prova a leggere. Quelli non letti con certezza restano null. */
+export const CAMPI_OCR = [
+  'nome_defunto', 'anni', 'data_morte', 'comune',
+  'funerale_giorno', 'funerale_ora', 'funerale_luogo',
+  'camera_ardente_luogo', 'camera_ardente_orari',
+  'commiato_tipo', 'commiato_cimitero',
+] as const;
+export type CampoOcr = (typeof CAMPI_OCR)[number];
+export type EstrattoOcr = Record<CampoOcr, string | null>;
+
+const RE_ORA = /\bore\s*(\d{1,2})[:.,](\d{2})\b/gi;
+const RE_GIORNO = /((?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)\s+\d{1,2}\s+[a-zàèéìòù]+(?:\s+\d{4})?)/gi;
+const RE_CHIESA = /((?:Chiesa\s+Parrocchiale|Chiesa|Parrocchia|Duomo|Santuario|Abbazia|Pieve)\s+(?:di\s+)?[^\n,.;]{3,45})/gi;
+const RE_CONTESTO_FUNERALE = /funeral|esequie|cerimonia|messa|rito\s+funebre|liturgia|preghiera\s+funebre/i;
+const RE_CONTESTO_ALTRO = /rosario|veglia|camera\s+ardente|visit[ae]|salma\s+sar[aà]\s+espost/i;
+
+/**
+ * Sceglie un valore solo se è univoco: o è l'unica occorrenza nel testo, o è
+ * l'unica in una frase che parla del funerale (e non di rosario / camera
+ * ardente). In ogni altro caso → null: meglio un campo vuoto da compilare che
+ * un orario sbagliato pubblicato.
+ */
+function valoreUnivoco(frasi: string[], re: RegExp, formatta: (m: RegExpMatchArray) => string): string | null {
+  const tutte: { valore: string; frase: string }[] = [];
+  for (const frase of frasi) {
+    for (const m of frase.matchAll(re)) tutte.push({ valore: formatta(m), frase });
+  }
+  const distinti = [...new Set(tutte.map((t) => t.valore))];
+  if (distinti.length === 0) return null;
+  const nelContesto = [
+    ...new Set(
+      tutte
+        .filter((t) => RE_CONTESTO_FUNERALE.test(t.frase) && !RE_CONTESTO_ALTRO.test(t.frase))
+        .map((t) => t.valore),
+    ),
+  ];
+  if (nelContesto.length === 1) return nelContesto[0];
+  if (nelContesto.length > 1) return null;
+  if (distinti.length === 1 && !RE_CONTESTO_ALTRO.test(tutte[0].frase)) return distinti[0];
+  return null;
+}
+
+/**
+ * Estrae i campi dal testo OCR. Regola: si restituisce SOLO ciò che è scritto
+ * nel testo in modo univoco. Nessun valore di default, nessun indirizzo o
+ * orario "tipico" aggiunto, nessuna deduzione (es. cremazione → crematorio).
+ */
+export function analizzaTestoManifesto(rawText: string): EstrattoOcr {
   const testo = rawText.replace(/\r/g, '\n').trim();
   const righe = testo.split('\n').map((r) => r.trim()).filter(Boolean);
-  const risultato: Record<string, any> = {};
+  // Frasi: righe spezzate anche sulla punteggiatura forte.
+  const frasi = righe.flatMap((r) => r.split(/(?<=[.;])\s+/)).filter(Boolean);
+  const r: EstrattoOcr = Object.fromEntries(CAMPI_OCR.map((c) => [c, null])) as EstrattoOcr;
 
-  // 1. Età ("di anni 84" o "anni 84")
-  const matchAnni = testo.match(/(?:di\s+anni|anni)\s+(\d{1,3})/i);
-  if (matchAnni) {
-    risultato.anni = matchAnni[1];
+  // Età ("di anni 84" / "anni 84"): solo se c'è una sola età nel testo.
+  const eta = [...new Set([...testo.matchAll(/(?:di\s+anni|anni)\s+(\d{1,3})\b/gi)].map((m) => m[1]))];
+  if (eta.length === 1) r.anni = eta[0];
+
+  // Comune: solo se nel testo compare un solo comune della provincia.
+  const comuni = COMUNI.filter((c) => new RegExp(`\\b${c}\\b`, 'i').test(testo));
+  if (comuni.length === 1) r.comune = comuni[0];
+
+  // Ora, giorno e luogo della cerimonia: solo se univoci (vedi valoreUnivoco).
+  r.funerale_ora = valoreUnivoco(frasi, RE_ORA, (m) => {
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    return h <= 23 && min <= 59 ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+  }) || null;
+  r.funerale_giorno = valoreUnivoco(frasi, RE_GIORNO, (m) => {
+    const g = m[1].trim();
+    return g.charAt(0).toUpperCase() + g.slice(1);
+  });
+  r.funerale_luogo = valoreUnivoco(frasi, RE_CHIESA, (m) => m[1].trim());
+
+  // Data di morte.
+  const matchMorte = testo.match(/(?:il\s+giorno|mancat[oa].*?il|spent[oa].*?il|decedut[oa].*?il|scompars[oa].*?il)\s+(\d{1,2}\s+[a-zàèéìòù]+(?:\s+\d{4})?|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i);
+  if (matchMorte) r.data_morte = matchMorte[1].trim();
+
+  // Camera ardente: si copia la riga così com'è scritta, senza indirizzi aggiunti.
+  const rigaCamera = righe.find((x) => /camera\s+ardente|salma\s+sar[aà]\s+espost/i.test(x));
+  if (rigaCamera) {
+    r.camera_ardente_luogo = rigaCamera.slice(0, 120);
+    const orari = rigaCamera.match(/dalle\s+(?:ore\s+)?(\d{1,2}[:.]\d{2})\s+alle\s+(?:ore\s+)?(\d{1,2}[:.]\d{2})/i);
+    if (orari) r.camera_ardente_orari = `${orari[1].replace('.', ':')} - ${orari[2].replace('.', ':')}`;
   }
 
-  // 2. Comune (cerca tra i comuni di Modena)
-  for (const c of COMUNI) {
-    const re = new RegExp(`\\b${c}\\b`, 'i');
-    if (re.test(testo)) {
-      risultato.comune = c;
-      break;
-    }
+  // Commiato: il tipo solo se nominato esplicitamente e senza ambiguità.
+  const tipi = [
+    /cremazion|cremat[oa]\b/i.test(testo) ? 'Cremazione' : null,
+    /tumulazion|tumulat[oa]\b/i.test(testo) ? 'Tumulazione' : null,
+    /inumazion|inumat[oa]\b/i.test(testo) ? 'Inumazione' : null,
+  ].filter(Boolean) as string[];
+  if (tipi.length === 1) r.commiato_tipo = tipi[0];
+  const rigaCimitero = righe.find((x) => /cimitero|tempio\s+crematorio/i.test(x));
+  if (rigaCimitero) {
+    const m = rigaCimitero.match(/((?:cimitero|tempio\s+crematorio)[^\n,.;]{0,60})/i);
+    if (m) r.commiato_cimitero = m[1].trim();
   }
 
-  // 3. Ora del funerale ("alle ore 10:30", "ore 15.00", "ore 10,30")
-  const matchOra = testo.match(/(?:alle\s+ore|ore)\s*(\d{1,2})[:.,](\d{2})/i);
-  if (matchOra) {
-    risultato.funerale_ora = `${matchOra[1].padStart(2, '0')}:${matchOra[2]}`;
-  }
-
-  // 4. Giorno del funerale ("Lunedì 3 novembre...", "Martedì 4...")
-  const matchGiorno = testo.match(/((?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)\s+\d{1,2}\s+[a-zàèéìòù]+(?:\s+\d{4})?)/i);
-  if (matchGiorno) {
-    const g = matchGiorno[1].trim();
-    risultato.funerale_giorno = g.charAt(0).toUpperCase() + g.slice(1);
-  }
-
-  // 5. Data di morte ("il giorno 1 novembre 2026", "spent[oa] il 1/11/2026", ecc.)
-  const matchMorte = testo.match(/(?:il\s+giorno|mancat[oa].*?il|spent[oa].*?il|decedut[oa].*?il)\s+(\d{1,2}\s+[a-zàèéìòù]+(?:\s+\d{4})?|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/i);
-  if (matchMorte) {
-    risultato.data_morte = matchMorte[1].trim();
-  }
-
-  // 6. Camera ardente
-  if (/terracielo/i.test(testo)) {
-    risultato.camera_ardente_luogo = 'Terracielo Funeral Home';
-    risultato.camera_ardente_indirizzo = 'Via Emilia Est 1320, Modena';
-  } else if (/policlinico/i.test(testo)) {
-    risultato.camera_ardente_luogo = 'Camere Ardenti Policlinico di Modena';
-    risultato.camera_ardente_indirizzo = 'Via del Pozzo 71, Modena';
-  } else if (/baggiovara/i.test(testo)) {
-    risultato.camera_ardente_luogo = 'Ospedale Civile di Baggiovara';
-    risultato.camera_ardente_indirizzo = 'Via Pietro Giardini 1355, Modena';
-  }
-
-  // 7. Luogo funerale (Chiesa / Parrocchia / Duomo)
-  const matchChiesa = testo.match(/((?:Chiesa\s+Parrocchiale|Chiesa|Parrocchia|Duomo|Santuario)\s+(?:di\s+)?[^\n,.;]{3,45})/i);
-  if (matchChiesa) {
-    risultato.funerale_luogo = matchChiesa[1].trim();
-  }
-
-  // 8. Commiato
-  if (/cremazion|crematorio/i.test(testo)) {
-    risultato.commiato_tipo = 'Cremazione';
-    risultato.commiato_luogo = 'Tempio Crematorio di Modena';
-  } else if (/tumulazion/i.test(testo)) {
-    risultato.commiato_tipo = 'Tumulazione';
-  } else if (/inumazion/i.test(testo)) {
-    risultato.commiato_tipo = 'Inumazione';
-  }
-  if (/san\s+cataldo/i.test(testo)) {
-    risultato.commiato_cimitero = 'Cimitero di San Cataldo (Modena)';
-    if (!risultato.commiato_tipo) risultato.commiato_tipo = 'Tumulazione';
-  }
-
-  // 9. Nome del defunto
-  const idxAnni = righe.findIndex((r) => /(?:di\s+anni|anni)\s+\d{1,3}/i.test(r));
+  // Nome del defunto: riga prima di "di anni N", oppure riga tutta maiuscola.
+  const idxAnni = righe.findIndex((x) => /(?:di\s+anni|anni)\s+\d{1,3}/i.test(x));
   if (idxAnni > 0) {
-    const candidata = righe[idxAnni - 1].replace(/[^a-zA-ZÀ-ÿ'\s\-]/g, '').trim();
+    const candidata = righe[idxAnni - 1].replace(/[^a-zA-ZÀ-ÿ'\s-]/g, '').trim();
     if (candidata.split(/\s+/).length >= 2 && candidata.length <= 45) {
-      risultato.nome_defunto = candidata;
+      r.nome_defunto = candidata === candidata.toUpperCase()
+        ? candidata.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, p: string, l: string) => p + l.toUpperCase())
+        : candidata;
     }
   }
-  if (!risultato.nome_defunto) {
-    const rigaMaiuscola = righe.find((r) => {
-      const pulita = r.replace(/[^a-zA-ZÀ-ÿ\s]/g, '').trim();
+  if (!r.nome_defunto) {
+    const maiuscole = righe.filter((x) => {
+      const pulita = x.replace(/[^a-zA-ZÀ-ÿ\s]/g, '').trim();
       const parole = pulita.split(/\s+/);
       return (
-        parole.length >= 2 &&
-        parole.length <= 4 &&
-        pulita.length >= 6 &&
+        parole.length >= 2 && parole.length <= 4 && pulita.length >= 6 &&
         pulita === pulita.toUpperCase() &&
-        !/ONORANZE|FUNEBRI|COMUNE|PROVINCIA|MODENA|FAMIGLIA|RINGRAZIA/i.test(pulita)
+        !/ONORANZE|FUNEBRI|COMUNE|PROVINCIA|MODENA|FAMIGLIA|RINGRAZIA|CHIESA|CIMITERO/i.test(pulita)
       );
     });
-    if (rigaMaiuscola) {
-      risultato.nome_defunto = rigaMaiuscola
-        .toLowerCase()
-        .replace(/\b\w/g, (l) => l.toUpperCase());
+    if (maiuscole.length === 1) {
+      r.nome_defunto = maiuscole[0].toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase());
     }
   }
 
-  return risultato;
+  return r;
 }
 
 export function BachecaManifestiAgenzia({ agenziaId }: Props) {
@@ -178,6 +217,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
   const [errore, setErrore] = useState<string | null>(null);
   const [mostraForm, setMostraForm] = useState(false);
   const [manifestoEdit, setManifestoEdit] = useState<Manifesto | null>(null);
+  const [daPubblicare, setDaPubblicare] = useState<Manifesto | null>(null);
 
   useEffect(() => {
     caricaManifesti();
@@ -217,18 +257,19 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
     }
   };
 
-  const handleTogglePubblicato = async (id: string, pubblicato: boolean) => {
-    const { error } = await supabase
-      .from('manifesti')
-      .update({ pubblicato: !pubblicato })
-      .eq('id', id);
+  // Pubblicazione: solo da azione esplicita + finestra di conferma (DialogoPubblicazione).
+  const handlePubblicato = (aggiornato: Manifesto) => {
+    setManifesti((prev) => prev.map((m) => (m.id === aggiornato.id ? aggiornato : m)));
+    setDaPubblicare(null);
+  };
 
+  const handleRitira = async (manifesto: Manifesto) => {
+    if (!confirm(`Ritirare il manifesto di ${manifesto.nome_defunto}? Tornerà in bozza e non sarà più visibile al pubblico.`)) return;
+    const { error } = await supabase.from('manifesti').update({ pubblicato: false }).eq('id', manifesto.id);
     if (error) {
-      alert('Errore durante l\'aggiornamento');
+      alert('Errore durante il ritiro: ' + error.message);
     } else {
-      setManifesti(
-        manifesti.map((m) => (m.id === id ? { ...m, pubblicato: !pubblicato } : m))
-      );
+      setManifesti((prev) => prev.map((m) => (m.id === manifesto.id ? { ...m, pubblicato: false } : m)));
     }
   };
 
@@ -313,17 +354,29 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleTogglePubblicato(manifesto.id, manifesto.pubblicato)}
-                    className={`px-3 py-1 rounded-lg text-sm font-medium ${
-                      manifesto.pubblicato
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-gray-100 text-gray-700'
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <span
+                    className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                      manifesto.pubblicato ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-900'
                     }`}
                   >
                     {manifesto.pubblicato ? 'Pubblicato' : 'Bozza'}
-                  </button>
+                  </span>
+                  {manifesto.pubblicato ? (
+                    <button
+                      onClick={() => void handleRitira(manifesto)}
+                      className="px-3 py-1 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
+                    >
+                      Ritira
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setDaPubblicare(manifesto)}
+                      className="px-3 py-1.5 rounded-lg text-sm font-bold bg-night-800 text-paper hover:bg-night-700"
+                    >
+                      Pubblica manifesto
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       setManifestoEdit(manifesto);
@@ -378,6 +431,14 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
         </div>
       )}
 
+      {daPubblicare && (
+        <DialogoPubblicazione
+          manifesto={daPubblicare}
+          onPubblicato={handlePubblicato}
+          onAnnulla={() => setDaPubblicare(null)}
+        />
+      )}
+
       {mostraForm && (
         <FormManifesto
           agenziaId={agenziaId}
@@ -393,6 +454,98 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Finestra di conferma: unico punto da cui un manifesto passa da bozza a pubblicato. */
+export function DialogoPubblicazione({
+  manifesto,
+  onPubblicato,
+  onAnnulla,
+}: {
+  manifesto: Manifesto;
+  onPubblicato: (m: Manifesto) => void;
+  onAnnulla: () => void;
+}) {
+  const [confermato, setConfermato] = useState(false);
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState('');
+  const mancanti = campiMancanti(manifesto as unknown as Record<string, unknown>);
+
+  const righe: [string, string | null | undefined][] = [
+    ['Nome', manifesto.nome_defunto],
+    ['Comune · Rito', [manifesto.comune, manifesto.rito].filter(Boolean).join(' · ')],
+    ['Data di morte', manifesto.data_morte],
+    ['Cerimonia', [manifesto.funerale_giorno, manifesto.funerale_ora && `ore ${manifesto.funerale_ora}`].filter(Boolean).join(' — ')],
+    ['Luogo cerimonia', manifesto.funerale_luogo],
+    ['Camera ardente', [manifesto.camera_ardente_luogo, manifesto.camera_ardente_orari].filter(Boolean).join(' · ')],
+    ['Commiato', [manifesto.commiato_tipo, manifesto.commiato_cimitero].filter(Boolean).join(' · ')],
+  ];
+
+  const pubblica = async () => {
+    setInvio(true);
+    setErrore('');
+    const { data, error } = await supabase
+      .from('manifesti')
+      .update({ pubblicato: true })
+      .eq('id', manifesto.id)
+      .select('*')
+      .single();
+    setInvio(false);
+    if (error || !data) {
+      setErrore(error?.message || 'Pubblicazione non riuscita.');
+      return;
+    }
+    onPubblicato(data as Manifesto);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="pubblica-titolo">
+      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+        <div className="border-b border-gray-200 px-6 py-4">
+          <h3 id="pubblica-titolo" className="text-xl font-bold text-gray-900">Pubblica manifesto</h3>
+          <p className="text-sm text-gray-500">Dopo la pubblicazione il manifesto è visibile a tutti sulla bacheca.</p>
+        </div>
+        <div className="space-y-4 px-6 py-5">
+          <dl className="divide-y divide-gray-100 rounded-lg border border-gray-200 text-sm">
+            {righe.map(([etichetta, valore]) => (
+              <div key={etichetta} className="flex gap-3 px-3 py-2">
+                <dt className="w-32 shrink-0 text-gray-500">{etichetta}</dt>
+                <dd className={valore ? 'font-medium text-gray-900' : 'italic text-amber-700'}>{valore || 'non compilato'}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {mancanti.length > 0 ? (
+            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Non si può pubblicare: mancano <strong>{mancanti.join(', ')}</strong>. Apri la bozza con «Modifica» e compila i campi.
+              </span>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-gray-800">
+              <input type="checkbox" checked={confermato} onChange={(e) => setConfermato(e.target.checked)} className="mt-1" />
+              <span>Ho confrontato tutti i dati con il manifesto originale e sono corretti.</span>
+            </label>
+          )}
+          {errore && <p className="text-sm font-medium text-red-700">{errore}</p>}
+        </div>
+        <div className="flex justify-end gap-3 border-t border-gray-200 bg-stone-50 px-6 py-4">
+          <button type="button" onClick={onAnnulla} className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-gray-900">
+            Annulla
+          </button>
+          <button
+            type="button"
+            onClick={() => void pubblica()}
+            disabled={mancanti.length > 0 || !confermato || invio}
+            className="flex items-center gap-2 rounded-lg bg-night-800 px-5 py-2 text-sm font-bold text-paper hover:bg-night-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {invio && <Loader2 className="h-4 w-4 animate-spin" />} Pubblica manifesto
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -429,24 +582,53 @@ export function FormManifesto({
     nome_defunto: manifesto?.nome_defunto || '',
     anni: manifesto?.anni || '',
     data_nascita: manifesto?.data_nascita || '',
-    data_morte: manifesto?.data_morte || formattaDataItaliana(0, false),
-    comune: manifesto?.comune || 'Modena',
-    rito: manifesto?.rito || 'Cattolico',
+    // Nessun valore precompilato: un campo vuoto si vede e si compila, un
+    // default sbagliato finisce online senza che nessuno se ne accorga.
+    data_morte: manifesto?.data_morte || '',
+    comune: manifesto?.comune || '',
+    rito: manifesto?.rito || '',
     camera_ardente_luogo: manifesto?.camera_ardente_luogo || '',
     camera_ardente_indirizzo: manifesto?.camera_ardente_indirizzo || '',
-    camera_ardente_orari: manifesto?.camera_ardente_orari || '9:00 - 19:00',
+    camera_ardente_orari: manifesto?.camera_ardente_orari || '',
     camera_ardente_indicazioni: manifesto?.camera_ardente_indicazioni || '',
-    funerale_giorno: manifesto?.funerale_giorno || formattaDataItaliana(1, true),
-    funerale_ora: manifesto?.funerale_ora || '10:00',
+    funerale_giorno: manifesto?.funerale_giorno || '',
+    funerale_ora: manifesto?.funerale_ora || '',
     funerale_luogo: manifesto?.funerale_luogo || '',
     funerale_indirizzo: manifesto?.funerale_indirizzo || '',
     funerale_dettagli: manifesto?.funerale_dettagli || '',
-    commiato_tipo: manifesto?.commiato_tipo || 'Tumulazione',
+    commiato_tipo: manifesto?.commiato_tipo || '',
     commiato_luogo: manifesto?.commiato_luogo || '',
     commiato_cimitero: manifesto?.commiato_cimitero || '',
     foto_url: (manifesto as any)?.foto_url || '',
-    pubblicato: manifesto?.pubblicato ?? true,
   });
+
+  // Stato OCR per l'evidenziazione: campi compilati dall'OCR (da verificare)
+  // e se una scansione è stata fatta (allora i campi vuoti sono "non letti").
+  const [campiDaOcr, setCampiDaOcr] = useState<Set<string>>(new Set());
+  const [ocrEseguito, setOcrEseguito] = useState(false);
+  const mancanti = campiMancanti(formData);
+
+  const aggiorna = (campo: keyof typeof formData, valore: string) => {
+    setFormData((prev) => ({ ...prev, [campo]: valore }));
+  };
+
+  /** Classi del bordo: rosso = obbligatorio vuoto, ambra = non letto / letto dall'OCR da verificare. */
+  const bordo = (campo: string) => {
+    const v = String((formData as Record<string, unknown>)[campo] ?? '').trim();
+    if (!v && NOMI_OBBLIGATORI.has(campo)) return 'border-red-400 bg-red-50/60';
+    if (!v && ocrEseguito) return 'border-amber-400 border-dashed bg-amber-50/60';
+    if (campiDaOcr.has(campo)) return 'border-amber-500 ring-1 ring-amber-200 bg-amber-50/30';
+    return 'border-gray-300 bg-white';
+  };
+
+  /** Piccola nota sotto il campo che spiega l'evidenziazione. */
+  const notaCampo = (campo: string) => {
+    const v = String((formData as Record<string, unknown>)[campo] ?? '').trim();
+    if (!v && NOMI_OBBLIGATORI.has(campo)) return <p className="mt-1 text-[11px] font-semibold text-red-700">Obbligatorio per pubblicare</p>;
+    if (!v && ocrEseguito) return <p className="mt-1 text-[11px] text-amber-800">Non letto dall’OCR: compila se presente sul manifesto</p>;
+    if (campiDaOcr.has(campo)) return <p className="mt-1 text-[11px] text-amber-800">Letto dall’OCR: verifica con l’originale</p>;
+    return null;
+  };
 
   // Carica la foto del defunto e avvia l'OCR se necessario
   const handleCaricaFotoDefunto = async (file: File) => {
@@ -514,16 +696,16 @@ export function FormManifesto({
       }
 
       const estratti = analizzaTestoManifesto(testoEstratto);
-      setFormData((prev) => ({
-        ...prev,
-        ...estratti,
-      }));
+      // Solo i campi letti con certezza sovrascrivono il form; gli altri restano
+      // come sono (vuoti in un nuovo manifesto) ed evidenziati.
+      const letti = (Object.entries(estratti) as [CampoOcr, string | null][]).filter(([, v]) => v !== null && v !== '');
+      setFormData((prev) => ({ ...prev, ...Object.fromEntries(letti) }));
+      setCampiDaOcr(new Set(letti.map(([k]) => k)));
+      setOcrEseguito(true);
 
-      const quantiCampi = Object.keys(estratti).length;
+      const nonLetti = CAMPI_OCR.length - letti.length;
       setMessaggioSmart(
-        quantiCampi > 0
-          ? `Foto analizzata! Ho compilato automaticamente ${quantiCampi} campi dal manifesto. Controlla e clicca Salva.`
-          : 'Testo letto dalla foto. Controlla i campi qui sotto prima di salvare.'
+        `Letti ${letti.length} campi (bordo ambra: da verificare). ${nonLetti} campi non letti con certezza sono rimasti vuoti: compilali guardando il manifesto. Il salvataggio crea una bozza.`
       );
     } catch (err: any) {
       console.error('Errore OCR:', err);
@@ -540,31 +722,46 @@ export function FormManifesto({
       setErrore('Seleziona un\'agenzia a cui associare il manifesto.');
       return;
     }
+    if (!formData.nome_defunto.trim()) {
+      setErrore('Per salvare la bozza serve almeno il nome e cognome.');
+      return;
+    }
+    // Un manifesto già pubblicato resta pubblicato: non si può svuotare un campo obbligatorio.
+    if (manifesto?.pubblicato && mancanti.length > 0) {
+      setErrore(`Il manifesto è pubblicato: compila ${mancanti.join(', ')} oppure ritiralo prima.`);
+      return;
+    }
     setCaricamento(true);
     setErrore('');
 
+    const testoONull = (v: unknown) => {
+      const t = String(v ?? '').trim();
+      return t === '' ? null : t;
+    };
+    // Nessun campo "pubblicato": il nuovo manifesto è sempre una bozza (lo
+    // impone anche il database); pubblica solo il pulsante «Pubblica manifesto».
     const datiBase: Record<string, any> = {
-      nome_defunto: formData.nome_defunto,
+      nome_defunto: formData.nome_defunto.trim(),
       anni: formData.anni ? parseInt(formData.anni as string) : null,
-      data_nascita: formData.data_nascita,
-      data_morte: formData.data_morte,
-      comune: formData.comune,
-      rito: formData.rito,
-      camera_ardente_luogo: formData.camera_ardente_luogo,
-      camera_ardente_indirizzo: formData.camera_ardente_indirizzo,
-      camera_ardente_orari: formData.camera_ardente_orari,
-      camera_ardente_indicazioni: formData.camera_ardente_indicazioni,
-      funerale_giorno: formData.funerale_giorno,
-      funerale_ora: formData.funerale_ora,
-      funerale_luogo: formData.funerale_luogo,
-      funerale_indirizzo: formData.funerale_indirizzo,
-      funerale_dettagli: formData.funerale_dettagli,
-      commiato_tipo: formData.commiato_tipo,
-      commiato_luogo: formData.commiato_luogo,
-      commiato_cimitero: formData.commiato_cimitero,
-      pubblicato: formData.pubblicato,
+      data_nascita: testoONull(formData.data_nascita),
+      data_morte: testoONull(formData.data_morte),
+      comune: formData.comune.trim(), // NOT NULL nel DB: '' finché non si sceglie
+      rito: formData.rito.trim(),
+      camera_ardente_luogo: testoONull(formData.camera_ardente_luogo),
+      camera_ardente_indirizzo: testoONull(formData.camera_ardente_indirizzo),
+      camera_ardente_orari: testoONull(formData.camera_ardente_orari),
+      camera_ardente_indicazioni: testoONull(formData.camera_ardente_indicazioni),
+      funerale_giorno: testoONull(formData.funerale_giorno),
+      funerale_ora: testoONull(formData.funerale_ora),
+      funerale_luogo: testoONull(formData.funerale_luogo),
+      funerale_indirizzo: testoONull(formData.funerale_indirizzo),
+      funerale_dettagli: testoONull(formData.funerale_dettagli),
+      commiato_tipo: testoONull(formData.commiato_tipo),
+      commiato_luogo: testoONull(formData.commiato_luogo),
+      commiato_cimitero: testoONull(formData.commiato_cimitero),
       agenzia_id: agenziaSelezionata,
     };
+    if (!manifesto) datiBase.pubblicato = false;
 
     const datiConFoto = formData.foto_url ? { ...datiBase, foto_url: formData.foto_url } : datiBase;
 
@@ -714,6 +911,28 @@ export function FormManifesto({
           {/* COLONNA DESTRA: Modulo scorrevole con i dati estratti */}
           <div className="flex-1 overflow-y-auto bg-white p-6 md:p-8">
             <form id="manifesto-form" onSubmit={handleSubmit} className="space-y-8 max-w-2xl">
+              <div
+                className={`rounded-xl border p-4 text-sm ${
+                  mancanti.length > 0 ? 'border-red-200 bg-red-50 text-red-900' : 'border-green-200 bg-green-50 text-green-900'
+                }`}
+                role="status"
+              >
+                {mancanti.length > 0 ? (
+                  <>
+                    <strong>Da compilare prima di pubblicare:</strong> {mancanti.join(', ')}.
+                  </>
+                ) : (
+                  <strong>Campi obbligatori compilati.</strong>
+                )}
+                {campiDaOcr.size > 0 && (
+                  <span className="mt-1 block text-amber-900">
+                    {campiDaOcr.size} campi letti dall’OCR (bordo ambra): verificali uno per uno con il manifesto originale.
+                  </span>
+                )}
+                <span className="mt-1 block text-gray-600">
+                  Il salvataggio crea una <strong>bozza</strong> non visibile al pubblico. Per pubblicarla usa «Pubblica manifesto» nella bacheca.
+                </span>
+              </div>
               
               {agenzieDisponibili && agenzieDisponibili.length > 0 && (
                 <div className="rounded-xl border border-bronze-200 bg-orange-50/30 p-4">
@@ -743,49 +962,55 @@ export function FormManifesto({
                     <input
                       type="text"
                       value={formData.nome_defunto}
-                      onChange={(e) => setFormData({ ...formData, nome_defunto: e.target.value })}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500 text-lg font-medium"
+                      onChange={(e) => aggiorna('nome_defunto', e.target.value)}
+                      className={`w-full px-4 py-2.5 border ${bordo('nome_defunto')} rounded-lg focus:ring-2 focus:ring-bronze-500 text-lg font-medium`}
                       required
                     />
+                    {notaCampo('nome_defunto')}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Età</label>
                     <input
                       type="number"
                       value={formData.anni}
-                      onChange={(e) => setFormData({ ...formData, anni: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
+                      onChange={(e) => aggiorna('anni', e.target.value)}
+                      className={`w-full px-4 py-2 border ${bordo('anni')} rounded-lg focus:ring-2 focus:ring-bronze-500`}
                     />
+                    {notaCampo('anni')}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Data Morte *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Data Morte * <span className="font-normal text-gray-400">(per pubblicare)</span></label>
                     <input
                       type="text"
                       value={formData.data_morte}
-                      onChange={(e) => setFormData({ ...formData, data_morte: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500 font-semibold text-gray-900"
-                      required
+                      onChange={(e) => aggiorna('data_morte', e.target.value)}
+                      className={`w-full px-4 py-2 border ${bordo('data_morte')} rounded-lg focus:ring-2 focus:ring-bronze-500 font-semibold text-gray-900`}
                     />
+                    {notaCampo('data_morte')}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Comune *</label>
                     <select aria-label="Comune"
                       value={formData.comune}
-                      onChange={(e) => setFormData({ ...formData, comune: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
+                      onChange={(e) => aggiorna('comune', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('comune')} rounded-lg focus:ring-2 focus:ring-bronze-500`}
                     >
+                      <option value="">— Seleziona il comune —</option>
                       {COMUNI.map((c) => (<option key={c} value={c}>{c}</option>))}
                     </select>
+                    {notaCampo('comune')}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Rito *</label>
                     <select aria-label="Rito"
                       value={formData.rito}
-                      onChange={(e) => setFormData({ ...formData, rito: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
+                      onChange={(e) => aggiorna('rito', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('rito')} rounded-lg focus:ring-2 focus:ring-bronze-500`}
                     >
+                      <option value="">— Seleziona il rito —</option>
                       {RITI.map((r) => (<option key={r} value={r}>{r}</option>))}
                     </select>
+                    {notaCampo('rito')}
                   </div>
                 </div>
               </section>
@@ -798,7 +1023,7 @@ export function FormManifesto({
                       <button
                         key={ca.etichetta}
                         type="button"
-                        onClick={() => setFormData({ ...formData, camera_ardente_luogo: ca.luogo, camera_ardente_indirizzo: ca.indirizzo || formData.camera_ardente_indirizzo, camera_ardente_orari: ca.orari })}
+                        onClick={() => setFormData({ ...formData, camera_ardente_luogo: ca.luogo, camera_ardente_indirizzo: ca.indirizzo || formData.camera_ardente_indirizzo })}
                         className="px-2 py-1 text-[10px] font-semibold rounded bg-white border border-gray-200 text-gray-600 hover:border-bronze-400 hover:text-bronze-700"
                       >
                         {ca.etichetta}
@@ -812,27 +1037,30 @@ export function FormManifesto({
                     <input
                       type="text"
                       value={formData.camera_ardente_luogo}
-                      onChange={(e) => setFormData({ ...formData, camera_ardente_luogo: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm focus:ring-1 focus:ring-bronze-500"
+                      onChange={(e) => aggiorna('camera_ardente_luogo', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('camera_ardente_luogo')} rounded-md text-sm focus:ring-1 focus:ring-bronze-500`}
                     />
+                    {notaCampo('camera_ardente_luogo')}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Indirizzo</label>
                     <input
                       type="text"
                       value={formData.camera_ardente_indirizzo}
-                      onChange={(e) => setFormData({ ...formData, camera_ardente_indirizzo: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm"
+                      onChange={(e) => aggiorna('camera_ardente_indirizzo', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('camera_ardente_indirizzo')} rounded-md text-sm`}
                     />
+                    {notaCampo('camera_ardente_indirizzo')}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Orari visite</label>
                     <input
                       type="text"
                       value={formData.camera_ardente_orari}
-                      onChange={(e) => setFormData({ ...formData, camera_ardente_orari: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm"
+                      onChange={(e) => aggiorna('camera_ardente_orari', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('camera_ardente_orari')} rounded-md text-sm`}
                     />
+                    {notaCampo('camera_ardente_orari')}
                   </div>
                 </div>
               </section>
@@ -841,31 +1069,34 @@ export function FormManifesto({
                 <h4 className="text-sm font-bold uppercase tracking-widest text-gray-800 mb-4">Cerimonia Funebre</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Data Cerimonia</label>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Data Cerimonia *</label>
                     <input
                       type="text"
                       value={formData.funerale_giorno}
-                      onChange={(e) => setFormData({ ...formData, funerale_giorno: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium"
+                      onChange={(e) => aggiorna('funerale_giorno', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('funerale_giorno')} rounded-md text-sm font-medium`}
                     />
+                    {notaCampo('funerale_giorno')}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Ora esatta</label>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Ora esatta *</label>
                     <input
                       type="text"
                       value={formData.funerale_ora}
-                      onChange={(e) => setFormData({ ...formData, funerale_ora: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium"
+                      onChange={(e) => aggiorna('funerale_ora', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('funerale_ora')} rounded-md text-sm font-medium`}
                     />
+                    {notaCampo('funerale_ora')}
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Chiesa / Sala del Commiato</label>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Chiesa / Sala del Commiato *</label>
                     <input
                       type="text"
                       value={formData.funerale_luogo}
-                      onChange={(e) => setFormData({ ...formData, funerale_luogo: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm focus:ring-1 focus:ring-bronze-500"
+                      onChange={(e) => aggiorna('funerale_luogo', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('funerale_luogo')} rounded-md text-sm focus:ring-1 focus:ring-bronze-500`}
                     />
+                    {notaCampo('funerale_luogo')}
                   </div>
                 </div>
               </section>
@@ -891,22 +1122,25 @@ export function FormManifesto({
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Tipo</label>
                     <select aria-label="Tipo"
                       value={formData.commiato_tipo}
-                      onChange={(e) => setFormData({ ...formData, commiato_tipo: e.target.value as TipoCommiato })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm"
+                      onChange={(e) => aggiorna('commiato_tipo', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('commiato_tipo')} rounded-md text-sm`}
                     >
+                      <option value="">— Non indicato —</option>
                       <option value="Tumulazione">Tumulazione</option>
                       <option value="Cremazione">Cremazione</option>
                       <option value="Inumazione">Inumazione</option>
                     </select>
+                    {notaCampo('commiato_tipo')}
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Cimitero / Tempio</label>
                     <input
                       type="text"
                       value={formData.commiato_cimitero}
-                      onChange={(e) => setFormData({ ...formData, commiato_cimitero: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm"
+                      onChange={(e) => aggiorna('commiato_cimitero', e.target.value)}
+                      className={`w-full px-3 py-2 border ${bordo('commiato_cimitero')} rounded-md text-sm`}
                     />
+                    {notaCampo('commiato_cimitero')}
                   </div>
                 </div>
               </section>
@@ -917,20 +1151,11 @@ export function FormManifesto({
 
         {/* Footer Fisso per il Salvataggio */}
         <div className="flex-none bg-stone-50 border-t border-gray-200 px-6 py-4 flex items-center justify-between z-20">
-          <label className="flex items-center gap-2 cursor-pointer group">
-            <div className={`w-5 h-5 flex items-center justify-center rounded border ${formData.pubblicato ? 'bg-bronze-500 border-bronze-500 text-white' : 'bg-white border-gray-300'}`}>
-               {formData.pubblicato && <CheckCircle2 className="w-3.5 h-3.5" />}
-            </div>
-            <input
-              type="checkbox"
-              checked={formData.pubblicato}
-              onChange={(e) => setFormData({ ...formData, pubblicato: e.target.checked })}
-              className="hidden"
-            />
-            <span className="text-sm font-semibold text-gray-700 group-hover:text-gray-900">
-              Rendi visibile al pubblico
-            </span>
-          </label>
+          <p className="text-xs text-gray-600 max-w-sm">
+            {manifesto?.pubblicato
+              ? 'Manifesto già pubblicato: le modifiche saranno subito visibili.'
+              : 'Salvataggio come bozza: non visibile al pubblico finché non premi «Pubblica manifesto».'}
+          </p>
 
           <div className="flex items-center gap-3">
             <button
@@ -952,7 +1177,7 @@ export function FormManifesto({
                   Salvataggio...
                 </>
               ) : (
-                'Salva Manifesto'
+                manifesto?.pubblicato ? 'Salva modifiche' : 'Salva bozza'
               )}
             </button>
           </div>
