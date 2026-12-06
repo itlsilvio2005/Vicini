@@ -31,7 +31,6 @@ const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })
 const B2C = lazy(() => import("./B2C").then((m) => ({ default: m.B2C })));
 const LoginUnificato = lazy(() => import("./components/LoginUnificato").then((m) => ({ default: m.LoginUnificato })));
 const DashboardAgenzia = lazy(() => import("./components/DashboardAgenzia").then((m) => ({ default: m.DashboardAgenzia })));
-const GruppoChatPensieri = lazy(() => import("./components/GruppoChatPensieri").then((m) => ({ default: m.GruppoChatPensieri })));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const AssistenteVicini = lazy(() => import("./components/AssistenteVicini").then((m) => ({ default: m.AssistenteVicini })));
 const PannelloNotifiche = lazy(() => import("./components/NotificheNucleo").then((m) => ({ default: m.PannelloNotifiche })));
