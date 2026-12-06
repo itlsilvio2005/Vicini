@@ -216,6 +216,15 @@ export function LoginUnificato() {
                 'Accedi'
               )}
             </button>
+            {isRegistrazione && (
+              <p className="text-xs leading-relaxed text-ink-faint">
+                Registrandoti accetti i{' '}
+                <a href={tipoUtente === 'agenzia' ? '/termini#agenzie' : '/termini'} target="_blank" rel="noopener" className="underline">
+                  {tipoUtente === 'agenzia' ? 'termini d’uso e le condizioni per le agenzie' : 'termini d’uso'}
+                </a>{' '}
+                e dichiari di aver letto l’<a href="/privacy" target="_blank" rel="noopener" className="underline">informativa privacy</a>.
+              </p>
+            )}
           </form>
 
           {/* Toggle Login/Registrazione */}

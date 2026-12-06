@@ -25,6 +25,7 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { HelmetProvider } from "react-helmet-async";
 import { Bacheca, ManifestoDettaglio } from "./Bacheca";
 import { Privacy } from "./Privacy";
+import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
 const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
 const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })));
@@ -245,6 +246,8 @@ function Shell() {
             }
           />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/termini" element={<Termini />} />
+          <Route path="/cookie" element={<Navigate to="/privacy#cookie" replace />} />
           <Route path="/famiglia/:token" element={<Famiglia />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="*" element={<Navigate to="/bacheca" replace />} />
@@ -321,6 +324,16 @@ function Shell() {
                     Informativa privacy
                   </button>
                 </li>
+                <li>
+                  <button onClick={() => navigate("/privacy#cookie")} className="link-rule text-paper/85 transition hover:text-bronze-300">
+                    Cookie
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => navigate("/termini")} className="link-rule text-paper/85 transition hover:text-bronze-300">
+                    Termini d’uso
+                  </button>
+                </li>
                 {utente ? (
                   <li>
                     <button
@@ -337,8 +350,7 @@ function Shell() {
         </div>
         <div className="border-t border-night-800">
           <p className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-mist/70 sm:px-6">
-            Vicini — progetto per la provincia di Modena · © 2026 · I dati delle
-            pianificazioni sono mostrati alle agenzie solo in forma aggregata e anonima.
+            Vicini — progetto per la provincia di Modena · © 2026
           </p>
         </div>
       </footer>

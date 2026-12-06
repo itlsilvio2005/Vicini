@@ -1,10 +1,12 @@
+import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
 import { PageMast } from "./lib";
 import { EMAIL_CONTATTO as EMAIL, REPERIBILITA } from "./data";
 
-function Sezione({ titolo, children }: { titolo: string; children: React.ReactNode }) {
+export function Sezione({ titolo, id, children }: { titolo: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8">
+    <section id={id} className="mt-8 scroll-mt-24">
       <h2 className="font-display text-2xl font-semibold text-ink">{titolo}</h2>
       <div className="mt-3 space-y-3 text-[14.5px] leading-relaxed text-ink-soft">{children}</div>
     </section>
@@ -12,6 +14,11 @@ function Sezione({ titolo, children }: { titolo: string; children: React.ReactNo
 }
 
 export function Privacy() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   return (
     <div>
       <Helmet>
@@ -64,14 +71,35 @@ export function Privacy() {
               <strong className="text-ink">Agenzie:</strong> dati dell’attività e dell’account di chi gestisce l’agenzia. Vicini
               approva ogni agenzia prima di attivarla.
             </li>
+            <li>
+              <strong className="text-ink">Errori tecnici del sito:</strong> se una pagina va in errore registriamo il messaggio
+              tecnico, la pagina, il tipo di browser e la versione del sito, senza nome, email o indirizzo IP (le email
+              eventualmente presenti nel messaggio vengono mascherate). Serve solo a correggere i problemi.
+            </li>
           </ul>
         </Sezione>
 
-        <Sezione titolo="Dati salvati sul tuo dispositivo e servizi esterni">
+        <Sezione titolo="Manifesti: chi è responsabile">
+          <p>
+            I manifesti, le foto e i dati delle cerimonie sono inseriti dalle agenzie funebri, che li trattano come{" "}
+            <strong className="text-ink">titolari autonomi</strong> per il servizio che svolgono per la famiglia. Vicini li
+            ospita e li mostra. Per correggere o togliere un manifesto puoi rivolgerti all’agenzia indicata oppure scrivere a
+            noi: inoltriamo la richiesta e, se serve, sospendiamo il manifesto. Le agenzie vedono anche i pensieri lasciati sui
+            propri manifesti, per moderarli.
+          </p>
+        </Sezione>
+
+        <Sezione id="cookie" titolo="Cookie e dati salvati sul tuo dispositivo">
           <p>
             Non usiamo cookie di profilazione né pubblicità. Se compili le volontà o il Nucleo <strong className="text-ink">senza
             accedere con un account</strong>, quanto scrivi viene tenuto solo nella memoria del tuo browser (non arriva a noi) e
             resta lì finché non lo cancelli: su un dispositivo condiviso, accedi con un account o svuota i dati del sito.
+          </p>
+          <p>
+            Usiamo solo memoria tecnica del browser, necessaria al funzionamento: la sessione di accesso se entri con un account,
+            le volontà e il Nucleo compilati senza account, il codice del tuo nucleo. Non servono il tuo consenso né un banner
+            perché non ci sono cookie di profilazione, di statistica di terzi o pubblicitari. Se in futuro ne aggiungessimo, te lo
+            chiederemo prima.
           </p>
           <p>
             Per mostrare la mappa il tuo browser contatta OpenFreeMap (mappe basate su OpenStreetMap): questo servizio vede il tuo
@@ -92,8 +120,14 @@ export function Privacy() {
 
         <Sezione titolo="Perché li usiamo">
           <ul className="list-disc space-y-2 pl-5">
-            <li>Per fornire il servizio che hai chiesto (account, pensieri, omaggi, volontà): esecuzione del servizio e, dove indicato, il tuo consenso.</li>
-            <li>Per proteggere il sito da abusi e misurare in forma aggregata come viene usato: interesse legittimo del titolare.</li>
+            <li>Per fornire il servizio che hai chiesto (account, pensieri, omaggi): esecuzione del servizio (art. 6.1.b GDPR).</li>
+            <li>
+              Per le volontà e il Nucleo, che possono rivelare convinzioni religiose (per esempio il rito scelto) o altre
+              informazioni delicate: il tuo <strong className="text-ink">consenso esplicito</strong> (art. 9.2.a GDPR), che dai
+              quando le salvi e puoi ritirare in ogni momento cancellandole o scrivendoci.
+            </li>
+            <li>Per l’assistente con intelligenza artificiale: il tuo consenso, che dai attivandolo.</li>
+            <li>Per proteggere il sito da abusi, correggere gli errori tecnici e misurare in forma aggregata come viene usato: interesse legittimo del titolare (art. 6.1.f GDPR).</li>
             <li>Non vendiamo i tuoi dati e non li usiamo per pubblicità.</li>
           </ul>
         </Sezione>
@@ -102,6 +136,7 @@ export function Privacy() {
           <ul className="list-disc space-y-2 pl-5">
             <li><strong className="text-ink">2 ore:</strong> il registro anti-abuso degli invii di pensieri e omaggi (impronta cifrata dell’IP e orario).</li>
             <li><strong className="text-ink">30 giorni:</strong> l’impronta cifrata dell’IP collegata agli omaggi virtuali. Passati 30 giorni resta solo il conteggio.</li>
+            <li><strong className="text-ink">30 giorni:</strong> il registro degli errori tecnici del sito.</li>
             <li><strong className="text-ink">24 ore:</strong> i tentativi di ricerca di un codice nucleo, usati per limitare gli abusi.</li>
             <li><strong className="text-ink">Account, nucleo e volontà:</strong> finché non chiedi la cancellazione.</li>
             <li><strong className="text-ink">Manifesti e pensieri:</strong> finché l’agenzia mantiene pubblicato il manifesto; puoi chiedere in qualsiasi momento la rimozione di un tuo pensiero.</li>
@@ -111,9 +146,14 @@ export function Privacy() {
 
         <Sezione titolo="Chi può vedere i dati">
           <p>
-            Usiamo fornitori tecnici che trattano i dati per nostro conto: Vercel (pubblicazione del sito), Supabase (database e
-            accesso) e, solo se usi l’assistente con il tuo consenso, Google. Le agenzie vedono i dati relativi ai propri manifesti.
-            Non comunichiamo i dati ad altri.
+            Usiamo fornitori tecnici che trattano i dati per nostro conto: Supabase (database, accesso e foto, con server
+            nell’Unione europea, in Irlanda), Vercel (pubblicazione del sito), OpenFreeMap (mappe) e, solo se usi l’assistente
+            con il tuo consenso, Google. Le agenzie vedono i dati relativi ai propri manifesti. Non comunichiamo i dati ad altri.
+          </p>
+          <p>
+            Vercel e Google hanno sede negli Stati Uniti e possono trattare dati fuori dall’Unione europea. Questi trasferimenti
+            avvengono sulla base del Data Privacy Framework UE-USA o delle clausole contrattuali standard approvate dalla
+            Commissione europea.
           </p>
         </Sezione>
 
