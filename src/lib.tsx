@@ -9,6 +9,7 @@ import React, {
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { segnalaErrore } from "./lib/errori";
 
 /* ================= Reveal on scroll ================= */
 
@@ -382,6 +383,10 @@ export class ErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    segnalaErrore('react', error, info.componentStack ?? undefined);
   }
 
   render() {

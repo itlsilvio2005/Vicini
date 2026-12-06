@@ -3,12 +3,13 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  define: {
+    __VERSIONE_SITO__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || "locale").slice(0, 7)),
+  },
   plugins: [
     react(),
     tailwindcss(),
-    // Nota: Per il prerendering completo (Open Graph per WhatsApp),
-    // configura vite-plugin-prerender o react-snap in fase di deploy.
-    // Vedi CONFIGURAZIONE_OPEN_GRAPH.md per dettagli.
+    // Le anteprime per WhatsApp/Facebook sono servite da api/manifesto-og.js (vedi vercel.json).
   ],
   server: {
     host: "0.0.0.0",

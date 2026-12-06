@@ -66,3 +66,33 @@ test('caratteri HTML nel nome vengono neutralizzati', async () => {
   assert.doesNotMatch(out.corpo, /<script>x/);
   assert.match(out.corpo, /&lt;script&gt;x/);
 });
+
+// ---------------------------------------------------------------------------
+// sitemap.xml e robots.txt (api/sitemap.js)
+// ---------------------------------------------------------------------------
+import sitemapHandler from '../api/sitemap.js';
+
+async function chiamaSitemap(query) {
+  process.env.SITE_URL = 'https://vicini.example';
+  const res = rispostaFinta();
+  await sitemapHandler({ query }, res);
+  return res.r;
+}
+
+test('sitemap: pagine pubbliche e comuni sul dominio di produzione, nessun manifesto', async () => {
+  const out = await chiamaSitemap({});
+  assert.equal(out.stato, 200);
+  assert.match(out.header['content-type'], /xml/);
+  assert.match(out.corpo, /<loc>https:\/\/vicini\.example\/bacheca<\/loc>/);
+  assert.match(out.corpo, /<loc>https:\/\/vicini\.example\/bacheca\/sassuolo<\/loc>/);
+  assert.match(out.corpo, /<loc>https:\/\/vicini\.example\/termini<\/loc>/);
+  assert.doesNotMatch(out.corpo, /manifesto\/|login|admin|famiglia/);
+});
+
+test('robots: aree riservate escluse e riga Sitemap assoluta', async () => {
+  const out = await chiamaSitemap({ tipo: 'robots' });
+  assert.equal(out.stato, 200);
+  assert.match(out.corpo, /Disallow: \/famiglia\//);
+  assert.match(out.corpo, /Disallow: \/dashboard-agenzia/);
+  assert.match(out.corpo, /Sitemap: https:\/\/vicini\.example\/sitemap\.xml/);
+});

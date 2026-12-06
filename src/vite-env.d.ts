@@ -11,3 +11,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Commit della build (vite.config.js), per il registro errori. */
+declare const __VERSIONE_SITO__: string;
