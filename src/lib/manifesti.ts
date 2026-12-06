@@ -74,6 +74,15 @@ export function daRiga(m: any): Manifesto {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Colonne di `manifesti` leggibili da chiunque. Tenere allineato con supabase/migrations/20261206100100_bacheca_pubblica_anon.sql. */
+const COLONNE_PUBBLICHE = [
+  'id', 'agenzia_id', 'nome_defunto', 'anni', 'data_nascita', 'data_morte', 'comune', 'rito',
+  'camera_ardente_luogo', 'camera_ardente_indirizzo', 'camera_ardente_orari', 'camera_ardente_indicazioni',
+  'funerale_giorno', 'funerale_ora', 'funerale_luogo', 'funerale_indirizzo', 'funerale_dettagli',
+  'commiato_tipo', 'commiato_luogo', 'commiato_cimitero',
+  'pubblicato', 'pubblicato_il', 'created_at', 'foto_url', 'immagine_manifesto_url',
+].join(',');
+
 export async function ricaricaManifesti(): Promise<void> {
   if (USA_DEMO) return;
   if (!isSupabaseConfigured()) {
@@ -82,7 +91,8 @@ export async function ricaricaManifesti(): Promise<void> {
   }
   const { data, error } = await supabase
     .from('manifesti')
-    .select('*, agenzie!inner(id, nome, indirizzo, telefono, email)')
+    // Colonne esplicite: da anonimi il database concede solo queste (migrazione 20261206100100).
+    .select(`${COLONNE_PUBBLICHE}, agenzie!inner(id, nome, indirizzo, telefono, email)`)
     .eq('pubblicato', true)
     .order('pubblicato_il', { ascending: false });
 
