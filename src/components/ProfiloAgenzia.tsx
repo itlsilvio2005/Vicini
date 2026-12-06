@@ -34,9 +34,12 @@ export function ProfiloAgenzia({ agenzia, onAggiornato }: Props) {
     setMessaggio(null);
 
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${agenzia.id}-${tipo}-${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const ESTENSIONI: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+      const fileExt = ESTENSIONI[file.type];
+      if (!fileExt) throw new Error('formato non supportato (usa JPG, PNG o WebP)');
+      if (file.size > 5 * 1024 * 1024) throw new Error('il file supera 5 MB');
+      // Cartella = id dell'agenzia: le regole di Storage (blocco 5) permettono di scrivere solo lì.
+      const filePath = `${agenzia.id}/${tipo}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from(tipo === 'logo' ? 'agenzie-loghi' : 'agenzie-foto-sede')

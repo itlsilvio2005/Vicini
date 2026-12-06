@@ -31,7 +31,7 @@ import {
   type Comune,
   type Manifesto,
 } from "./data";
-import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, useToast } from "./lib";
+import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { infoAgenzia, useManifesti } from "./lib/manifesti";
@@ -143,9 +143,6 @@ function Candle({ className = "h-32 sm:h-40" }: { className?: string }) {
   );
 }
 
-const MASTHEAD_IMG =
-  "/images/bacheca-hero.png";
-
 /* ---------------- Band di apertura ---------------- */
 
 function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
@@ -158,11 +155,7 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
 
   return (
     <div className="relative overflow-hidden bg-night-900 text-paper">
-      <div
-        className="absolute inset-0 bg-cover bg-center opacity-40"
-        style={{ backgroundImage: `url(${MASTHEAD_IMG})` }}
-        aria-hidden="true"
-      />
+      <div className="absolute inset-0" style={{ background: SFONDO_MAST }} aria-hidden="true" />
       <div
         className="absolute inset-0"
         style={{

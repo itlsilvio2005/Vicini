@@ -115,7 +115,6 @@ export function B2C({ prefillAgenzia }: { prefillAgenzia: { id: string; ts: numb
           </>
         }
         sub="Due strumenti riservati: registra come desideri sia organizzato il tuo funerale e gestisci il tuo Elenco Nucleo tramite Codice Personale o inserimento diretto per ricevere avvisi tempestivi sui nuovi manifesti."
-        bgImage="/images/nucleo.jpg"
         meta={
           <>
             <span>Codice ID personale univoco</span>
