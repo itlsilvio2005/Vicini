@@ -659,9 +659,10 @@ export function ManifestoDettaglio() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [cordoglioOpen, setCordoglioOpen] = useState(false);
-  const { manifesti, stato } = useManifesti();
+  // Anche i manifesti già usciti dalla bacheca (funerale passato) si aprono dal link.
+  const { tutti, stato } = useManifesti();
 
-  const m = manifesti.find((x) => x.id === id);
+  const m = tutti.find((x) => x.id === id);
   const pensieriM = usePensieriDi(m);
 
   // Finché l'elenco si sta caricando non si manda via il visitatore (un link diretto non deve finire in bacheca).

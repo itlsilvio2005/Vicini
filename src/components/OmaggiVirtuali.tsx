@@ -6,7 +6,7 @@ import { CampoTrappola, bersaglioBot } from './CampoTrappola';
 
 // Omaggi virtuali gratuiti: fiore bianco, rosa, candela. Nessun dato personale
 // obbligatorio. Si passa solo dalle funzioni deponi_omaggio / omaggi_conteggi
-// (supabase/migrations/20261206120000_blocco2_pensieri_omaggi_sicuri.sql).
+// (supabase/migrazioni_storiche/20261206120000_blocco2_pensieri_omaggi_sicuri.sql).
 // Il limite anti-abuso lo applica il server per singolo mittente (hash dell'IP).
 
 export type TipoOmaggio = 'fiore' | 'rosa' | 'candela';

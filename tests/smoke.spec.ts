@@ -86,6 +86,36 @@ test('un link diretto apre la pagina del manifesto', async ({ page }) => {
   expect(errori).toEqual([]);
 });
 
+// Blocco 6: in bacheca solo i funerali da ieri in poi; il link diretto resta aperto.
+function isoTraGiorni(giorni: number): string {
+  const oggi = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const d = new Date(`${oggi}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + giorni);
+  return d.toISOString().slice(0, 10);
+}
+const ID_PASSATO = '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a02';
+const FUTURO = { ...MANIFESTO, nome_defunto: 'Persona Funerale Domani', funerale_data: isoTraGiorni(1) };
+const PASSATO = { ...MANIFESTO, id: ID_PASSATO, nome_defunto: 'Persona Funerale Passato', funerale_data: isoTraGiorni(-5) };
+
+test('la bacheca nasconde i funerali passati', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [FUTURO, PASSATO]);
+  await page.goto('/bacheca');
+  await expect(page.getByText('1 manifesto in pubblicazione')).toBeVisible();
+  await expect(page.getByText('Persona Funerale Domani').first()).toBeVisible();
+  await expect(page.getByText('Persona Funerale Passato')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('il link di un funerale passato si apre ancora', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [FUTURO, PASSATO]);
+  await page.goto(`/manifesto/${ID_PASSATO}`);
+  await expect(page).toHaveURL(new RegExp(`/manifesto/${ID_PASSATO}$`));
+  await expect(page.getByRole('heading', { name: /Persona Funerale Passato/ })).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
 test('la pagina di accesso mostra il modulo', async ({ page }) => {
   const errori = raccogliErrori(page);
   await supabaseFinto(page);

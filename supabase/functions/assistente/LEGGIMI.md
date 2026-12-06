@@ -1,6 +1,6 @@
 # Assistente con IA — messa in funzione
 
-1. **Contatore giornaliero**: esegui `supabase/proposals/20261104_assistente_limiti.sql` nel SQL Editor.
+1. **Contatore giornaliero**: già nel database (tabella `assistente_uso` e funzione `assistente_conta` in `supabase/migrations/20261206200000_schema_base.sql`).
 2. **Chiave API**: Gemini (gratuito, predefinito): chiave da aistudio.google.com. Oppure Claude: chiave su console.anthropic.com con limite di spesa mensile.
 3. **Segreti** (Supabase → Edge Functions → Secrets):
    - `GEMINI_API_KEY` oppure `ANTHROPIC_API_KEY` = la chiave (obbligatorio; se ci sono entrambe vale Gemini)

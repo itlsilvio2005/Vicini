@@ -1,7 +1,8 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AGENZIE, MANIFESTI, type Manifesto } from '../data';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { segnalaErrore } from './errori';
+import { inBacheca, oggiRoma } from './dataFunerale';
 
 // ============================================================================
 // Fonte unica dei manifesti.
@@ -48,6 +49,7 @@ export function daRiga(m: any): Manifesto {
       orari: m.camera_ardente_orari || '',
       indicazioni: m.camera_ardente_indicazioni || '',
     },
+    funeraleData: m.funerale_data || undefined,
     funerale: {
       giorno: m.funerale_giorno || '',
       ora: m.funerale_ora || '',
@@ -75,13 +77,13 @@ export function daRiga(m: any): Manifesto {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** Colonne di `manifesti` leggibili da chiunque. Tenere allineato con supabase/migrations/20261206100100_bacheca_pubblica_anon.sql. */
+/** Colonne di `manifesti` leggibili da chiunque. Tenere allineato con il grant ad anon in supabase/migrations/20261206200000_schema_base.sql. */
 const COLONNE_PUBBLICHE = [
   'id', 'agenzia_id', 'nome_defunto', 'anni', 'data_nascita', 'data_morte', 'comune', 'rito',
   'camera_ardente_luogo', 'camera_ardente_indirizzo', 'camera_ardente_orari', 'camera_ardente_indicazioni',
   'funerale_giorno', 'funerale_ora', 'funerale_luogo', 'funerale_indirizzo', 'funerale_dettagli',
   'commiato_tipo', 'commiato_luogo', 'commiato_cimitero',
-  'pubblicato', 'pubblicato_il', 'created_at', 'foto_url', 'immagine_manifesto_url',
+  'pubblicato', 'pubblicato_il', 'created_at', 'foto_url', 'immagine_manifesto_url', 'funerale_data',
 ].join(',');
 
 export async function ricaricaManifesti(): Promise<void> {
@@ -115,7 +117,12 @@ export function infoAgenzia(m: Manifesto): { nome: string; indirizzo: string; te
   return { nome: 'Agenzia funebre', indirizzo: '', telefono: '', email: '' };
 }
 
-export function useManifesti(): Stato {
+/**
+ * `manifesti`: quelli da mostrare in bacheca (funerale da ieri in poi, o senza data).
+ * `tutti`: tutti i pubblicati, per aprire un link diretto anche dopo il funerale
+ * (il database li ritira 30 giorni dopo).
+ */
+export function useManifesti(): Stato & { tutti: Manifesto[] } {
   const snapshot = useSyncExternalStore(
     (cb) => {
       ascoltatori.add(cb);
@@ -129,5 +136,12 @@ export function useManifesti(): Stato {
       void ricaricaManifesti();
     }
   }, []);
-  return snapshot;
+  return useMemo(() => {
+    const oggi = oggiRoma();
+    return {
+      stato: snapshot.stato,
+      tutti: snapshot.manifesti,
+      manifesti: snapshot.manifesti.filter((m) => inBacheca(m.funeraleData, oggi)),
+    };
+  }, [snapshot]);
 }
