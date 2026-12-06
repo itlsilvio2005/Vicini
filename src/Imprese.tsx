@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MapPin, Phone, Mail, ArrowRight, Landmark, Store } from "lucide-react";
-import { AGENZIE, GRUPPI_IMPRESE } from "./data";
+import { AGENZIE, EMAIL_CONTATTO, GRUPPI_IMPRESE } from "./data";
 import { PageMast, Reveal } from "./lib";
 
 export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
@@ -11,21 +11,19 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
   return (
     <div>
       <PageMast
-        kicker="Vetrina ufficiale · Modena e provincia"
+        kicker="Elenco informativo · Modena e provincia"
         title={
           <>
             Le imprese <em className="italic text-bronze-300">del luogo</em>
           </>
         }
-        sub="Tutte le imprese funebri accreditate sulla piattaforma, organizzate per comune di riferimento. L'elenco non costituisce alcuna classifica o priorità: ogni famiglia sceglie liberamente l'impresa di fiducia."
+        sub="Imprese di onoranze funebri che operano nel territorio, con i recapiti pubblici, organizzate per comune. L'elenco è solo informativo: non indica un accordo con Vicini e non costituisce alcuna classifica o priorità. Ogni famiglia sceglie liberamente l'impresa di fiducia."
         bgImage="/images/imprese.jpg"
         meta={
           <>
-            <span>{AGENZIE.length} imprese accreditate</span>
+            <span>{AGENZIE.length} imprese in elenco</span>
             <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>5 ambiti comunali</span>
-            <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>Reperibilità h24 garantita</span>
+            <span>{GRUPPI_IMPRESE.length} ambiti comunali</span>
           </>
         }
       />
@@ -79,7 +77,7 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
                   <div>
                     <h3 className="font-display text-3xl font-semibold text-ink">{g.nome}</h3>
                     <p className="text-[12.5px] text-ink-faint">
-                      {imprese.length} {imprese.length === 1 ? "impresa accreditata" : "imprese accreditate"} sulla piattaforma Vicini
+                      {imprese.length} {imprese.length === 1 ? "impresa in elenco" : "imprese in elenco"}
                     </p>
                   </div>
                   <span className="mb-1.5 hidden h-px flex-1 bg-line sm:block" />
@@ -98,7 +96,7 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
                             <Store size={15} />
                           </span>
                         </div>
-                        <p className="mt-2.5 flex-1 text-[13.5px] leading-relaxed text-ink-soft">{a.descrizione}</p>
+                        <span className="flex-1" />
 
                         <ul className="mt-4 space-y-1.5 border-t border-line-soft pt-4 text-[12.5px] text-ink-faint">
                           <li className="flex items-start gap-2">
@@ -110,7 +108,7 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
                               href={`tel:${a.telefono.replace(/\s/g, "")}`}
                               className="flex items-center gap-2 font-semibold text-ink-soft transition hover:text-bronze-600"
                             >
-                              <Phone size={13} className="text-bronze-600" /> {a.telefono} · reperibilità h24
+                              <Phone size={13} className="text-bronze-600" /> {a.telefono}
                             </a>
                           </li>
                           <li>
@@ -143,9 +141,11 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
       {/* nota di trasparenza */}
       <Reveal className="mt-14">
         <p className="mx-auto max-w-3xl rounded-lg border border-line bg-card px-6 py-4 text-center text-[12.5px] leading-relaxed text-ink-faint">
-          <strong className="text-ink-soft">Nota di trasparenza:</strong> la presentazione delle imprese è organizzata
-          esclusivamente per comune e in ordine alfabetico. Nessuna impresa gode di posizioni privilegiate: la scelta resta
-          sempre libera e senza vincoli per le famiglie.
+          <strong className="text-ink-soft">Nota di trasparenza:</strong> l&apos;elenco riporta recapiti pubblici a solo
+          scopo informativo e non indica un rapporto commerciale con Vicini. Le imprese sono organizzate esclusivamente per
+          comune; nessuna gode di posizioni privilegiate e la scelta resta sempre libera per le famiglie. Per correggere o
+          rimuovere i dati di un&apos;impresa scrivi a{" "}
+          <a href={`mailto:${EMAIL_CONTATTO}`} className="font-semibold text-bronze-700 underline">{EMAIL_CONTATTO}</a>.
         </p>
       </Reveal>
       </div>

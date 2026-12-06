@@ -1,7 +1,5 @@
-import { AGENZIE, REPERIBILITA } from '../data';
+import { AGENZIE, EMAIL_CONTATTO, REPERIBILITA } from '../data';
 
-/** Email per i dati personali (informativa privacy). Si può cambiare con VITE_CONTATTO_EMAIL. */
-const EMAIL_CONTATTO = (import.meta.env.VITE_CONTATTO_EMAIL as string | undefined) || 'info.vicini059@gmail.com';
 
 /* ============================================================================
    ASSISTENTE DI VICINI — risposte a domande frequenti dei visitatori.
@@ -290,7 +288,7 @@ const ARGOMENTI: Argomento[] = [
     rispondi: () => ({
       id: 'privacy',
       testo:
-        'Questa chat funziona nel tuo browser: quello che scrivi qui non viene inviato né salvato da nessuna parte. I dati che lasci su Vicini (pensieri, ordini, account) servono al funzionamento del servizio. Per richieste sui tuoi dati scrivi a ' + EMAIL_CONTATTO + '.',
+        'Questa chat funziona nel tuo browser: quello che scrivi qui non viene inviato né salvato da nessuna parte. I dati che lasci su Vicini (pensieri, account) servono al funzionamento del servizio. Per richieste sui tuoi dati scrivi a ' + EMAIL_CONTATTO + '.',
     }),
   },
   {

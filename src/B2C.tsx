@@ -12,7 +12,6 @@ import {
   BellRing,
   Users,
   Trash2,
-  Smartphone,
   MailCheck,
   Plus,
   Lock,
@@ -121,7 +120,7 @@ export function B2C({ prefillAgenzia }: { prefillAgenzia: { id: string; ts: numb
           <>
             <span>Codice ID personale univoco</span>
             <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>Notifiche automatiche H24 GDPR-compliant</span>
+            <span>Avvisi automatici sui nuovi manifesti</span>
           </>
         }
       />
@@ -1202,10 +1201,7 @@ function Nucleo() {
 
               <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-md border border-line-soft bg-paper px-4 py-3 text-[12.5px] text-ink-soft">
                 <span className="flex items-center gap-2">
-                  <MailCheck size={14} className="text-bronze-600" /> Avviso automatico H24 su sito ed email
-                </span>
-                <span className="flex items-center gap-2">
-                  <Smartphone size={14} className="text-bronze-600" /> Controllo anti-omonimia attivo
+                  <MailCheck size={14} className="text-bronze-600" /> Avviso nella tua area riservata del sito
                 </span>
               </div>
 

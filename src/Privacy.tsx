@@ -1,7 +1,6 @@
 import { Helmet } from "react-helmet-async";
 import { PageMast } from "./lib";
-
-const EMAIL = "info.vicini059@gmail.com";
+import { EMAIL_CONTATTO as EMAIL } from "./data";
 
 function Sezione({ titolo, children }: { titolo: string; children: React.ReactNode }) {
   return (

@@ -21,6 +21,9 @@ import {
   CalendarClock,
   Loader2,
   Link2,
+  ShieldCheck,
+  Share2,
+  Building2,
 } from "lucide-react";
 import {
   COMUNI,
@@ -174,32 +177,44 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
         <div>
           <p className="flex flex-wrap items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
             <Flame size={13} className="text-bronze-400" />
-            Bacheca digitale del commiato · Provincia di Modena
+            Bacheca digitale dei necrologi · Provincia di Modena
           </p>
           <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.03] sm:text-5xl lg:text-[54px]">
-            Il commiato,
-            <em className="italic text-bronze-300"> in pubblica evidenza.</em>
+            I necrologi del territorio,
+            <em className="italic text-bronze-300"> chiari e sempre aggiornati.</em>
           </h1>
           <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-mist">
-            Manifesti funebri aggiornati dalle imprese del luogo per i comuni di{" "}
-            <strong className="font-semibold text-paper/90">Modena, Nonantola, Vignola, Carpi, Formigine e Sassuolo</strong>:
-            camera ardente, cerimonia e destinazione finale, con pensieri di cordoglio e QR code.
+            Consulta gli avvisi funebri pubblicati direttamente dalle imprese locali, trova subito orari e indicazioni per la
+            cerimonia e lascia un pensiero di cordoglio alla famiglia.
           </p>
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] capitalize text-mist/90">
+          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <a
+              href="#necrologi"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 bg-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-night-950 transition hover:border-bronze-400 hover:bg-bronze-400 active:scale-[0.98]"
+            >
+              Consulta i necrologi <ArrowRight size={15} />
+            </a>
+            <a
+              href="#area-agenzie"
+              className="link-rule text-[12.5px] font-medium text-mist transition hover:text-bronze-300"
+            >
+              Sei un&apos;impresa funebre? Scopri l&apos;area agenzie
+            </a>
+          </div>
+          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-mist/90">
             <span className="flex items-center gap-2">
               <span className="blink-dot h-1.5 w-1.5 rounded-full bg-bronze-400" /> Modena, {oggi}
             </span>
             <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>{manifesti.length} manifesti in pubblicazione</span>
-            <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>15 imprese accreditate</span>
+            <span>
+              {manifesti.length} {manifesti.length === 1 ? "manifesto in pubblicazione" : "manifesti in pubblicazione"}
+            </span>
           </p>
         </div>
         <div className="hidden items-end justify-end gap-6 lg:flex">
           <Candle />
           <div className="max-w-[230px] pb-2">
-            <p className="font-display text-lg italic leading-snug text-bronze-300">«La luce resta accesa per chi resta.»</p>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-mist">
+            <p className="text-[11.5px] leading-relaxed text-mist">
               Ogni manifesto ha una pagina propria raggiungibile anche da cellulare tramite QR code.
             </p>
           </div>
@@ -207,6 +222,7 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
       </div>
 
       {/* ticker ultime pubblicazioni */}
+      {manifesti.length > 0 && (
       <div className="relative border-t border-night-700 bg-night-950/85">
         <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6">
           <p className="flex shrink-0 items-center gap-2 border-r border-night-700 py-2.5 pr-4 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">
@@ -228,7 +244,91 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
           </div>
         </div>
       </div>
+      )}
     </div>
+  );
+}
+
+/* ---------------- Fascia fiducia ---------------- */
+
+const FIDUCIA = [
+  {
+    icon: ShieldCheck,
+    titolo: "Solo fonti verificate",
+    testo: "Ogni manifesto è pubblicato e gestito direttamente dall'impresa di onoranze funebri incaricata.",
+  },
+  {
+    icon: HeartHandshake,
+    titolo: "Cordoglio tutelato",
+    testo: "I messaggi di partecipazione vengono verificati prima della pubblicazione, nel rispetto della famiglia.",
+  },
+  {
+    icon: MapPin,
+    titolo: "Indicazioni chiare",
+    testo: "Orari di rosari, camere ardenti e cerimonie consultabili facilmente da smartphone, con accesso diretto alla mappa.",
+  },
+  {
+    icon: Share2,
+    titolo: "Condivisione immediata",
+    testo: "Ogni avviso ha un link pulito e ordinato, pensato per essere inoltrato su WhatsApp a parenti e conoscenti.",
+  },
+] as const;
+
+function FasciaFiducia() {
+  return (
+    <section aria-label="Come funziona Vicini" className="border-b border-line bg-card">
+      <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-8">
+        {FIDUCIA.map(({ icon: Icon, titolo, testo }) => (
+          <li key={titolo} className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-bronze-500/50 bg-night-900 text-bronze-400">
+              <Icon size={16} />
+            </span>
+            <span>
+              <span className="block text-[13px] font-bold text-ink">{titolo}</span>
+              <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-soft">{testo}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------------- Sezione imprese funebri ---------------- */
+
+function SezioneAgenzie() {
+  return (
+    <section id="area-agenzie" aria-labelledby="titolo-area-agenzie" className="scroll-mt-32 bg-night-900 text-paper">
+      <div className="pointer-events-none h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+        <div>
+          <p className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
+            <Building2 size={13} className="text-bronze-400" />
+            Per le imprese di onoranze funebri
+          </p>
+          <h2 id="titolo-area-agenzie" className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
+            Gestisci i manifesti online in pochi minuti, mantenendo il pieno controllo.
+          </h2>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-mist">
+            Vicini nasce per affiancare le imprese del territorio nella pubblicazione digitale dei necrologi. Carichi il
+            manifesto cartaceo o il PDF, verifichi i dati estratti in bozza e pubblichi un avviso ordinato, pronto da
+            condividere con i familiari e dotato di moderazione integrata per i pensieri di cordoglio.
+          </p>
+        </div>
+        <div className="rounded-xl border border-night-700 bg-night-800/70 p-6">
+          <p className="text-[13px] leading-relaxed text-paper/90">
+            Stiamo attivando le prime imprese partner sul territorio con un programma pilota dedicato e supporto diretto
+            all&apos;avviamento.
+          </p>
+          <Link
+            to="/login?agenzia=1"
+            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200 active:scale-[0.98]"
+          >
+            Richiedi l&apos;accreditamento dell&apos;agenzia <ArrowRight size={15} />
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -274,8 +374,9 @@ export function Bacheca() {
         <meta property="og:url" content={urlPagina} />
       </Helmet>
       <BachecaBand manifesti={manifesti} />
+      {!comuneAttivo && <FasciaFiducia />}
 
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
           <h2 className="font-display text-2xl font-semibold text-ink">
             {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Filtra per comune"}
@@ -339,9 +440,6 @@ export function Bacheca() {
                 </Link>
               );
             })}
-            <span className="ml-auto hidden text-[12px] italic text-ink-faint xl:block">
-              Aggiornato oggi alle 08:42 dalle imprese del luogo
-            </span>
           </Reveal>
         )}
 
@@ -367,6 +465,7 @@ export function Bacheca() {
           </p>
         )}
       </div>
+      {!comuneAttivo && <SezioneAgenzie />}
     </div>
   );
 }
@@ -774,7 +873,7 @@ export function ManifestoDettaglio() {
               </li>
               <li>
                 <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="flex items-center gap-2 font-semibold text-ink-soft hover:text-bronze-600">
-                  <Phone size={13} className="text-bronze-600" /> {agenzia.telefono} · h24
+                  <Phone size={13} className="text-bronze-600" /> {agenzia.telefono}
                 </a>
               </li>
               <li>
