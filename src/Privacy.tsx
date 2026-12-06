@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
 import { PageMast } from "./lib";
-import { EMAIL_CONTATTO as EMAIL } from "./data";
+import { EMAIL_CONTATTO as EMAIL, REPERIBILITA } from "./data";
 
 function Sezione({ titolo, children }: { titolo: string; children: React.ReactNode }) {
   return (
@@ -25,7 +25,7 @@ export function Privacy() {
         sub="Cosa raccogliamo, perché, per quanto tempo e come puoi chiederne la modifica o la cancellazione. In parole semplici."
       />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <p className="text-[12.5px] text-ink-faint">Ultimo aggiornamento: 20 novembre 2026</p>
+        <p className="text-[12.5px] text-ink-faint">Ultimo aggiornamento: 6 dicembre 2026</p>
 
         <Sezione titolo="Chi tratta i tuoi dati">
           <p>
@@ -39,16 +39,17 @@ export function Privacy() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               <strong className="text-ink">Se navighi senza registrarti:</strong> contiamo in forma anonima alcune azioni (per
-              esempio quante volte viene aperta una pagina) senza collegarle a una persona. Sul tuo dispositivo salviamo un codice
-              casuale che serve solo a limitare gli abusi sugli omaggi virtuali.
+              esempio quante volte viene aperta una pagina) senza collegarle a una persona. Quando lasci un pensiero o un omaggio
+              salviamo un’impronta cifrata e non reversibile del tuo indirizzo IP: serve solo a limitare gli invii ripetuti e non
+              ci permette di risalire all’indirizzo.
             </li>
             <li>
               <strong className="text-ink">Pensieri di cordoglio:</strong> nome, legame con la persona (facoltativo) e testo. Sono
               pubblici sul manifesto. Non scrivere dati che non vuoi rendere visibili.
             </li>
             <li>
-              <strong className="text-ink">Omaggi virtuali:</strong> tipo di omaggio, nome (facoltativo, non viene mostrato) e il
-              codice casuale del dispositivo.
+              <strong className="text-ink">Omaggi virtuali:</strong> tipo di omaggio, nome (facoltativo, non viene mostrato) e
+              l’impronta cifrata dell’indirizzo IP.
             </li>
             <li>
               <strong className="text-ink">Account:</strong> email, nome e password. La password è gestita dal servizio di accesso
@@ -73,9 +74,8 @@ export function Privacy() {
             resta lì finché non lo cancelli: su un dispositivo condiviso, accedi con un account o svuota i dati del sito.
           </p>
           <p>
-            Per mostrare la mappa il tuo browser contatta i servizi di mappe OpenStreetMap e CARTO, e per alcune fotografie del
-            sito contatta Unsplash: questi servizi vedono il tuo indirizzo IP e il tipo di browser. Le foto caricate dalle agenzie
-            sono ospitate da Supabase.
+            Per mostrare la mappa il tuo browser contatta OpenFreeMap (mappe basate su OpenStreetMap): questo servizio vede il tuo
+            indirizzo IP e il tipo di browser. Le foto caricate dalle agenzie sono ospitate da Supabase.
           </p>
         </Sezione>
 
@@ -100,7 +100,8 @@ export function Privacy() {
 
         <Sezione titolo="Per quanto tempo li conserviamo">
           <ul className="list-disc space-y-2 pl-5">
-            <li><strong className="text-ink">30 giorni:</strong> il codice del dispositivo collegato agli omaggi virtuali. Passati 30 giorni resta solo il conteggio, senza alcun codice.</li>
+            <li><strong className="text-ink">2 ore:</strong> il registro anti-abuso degli invii di pensieri e omaggi (impronta cifrata dell’IP e orario).</li>
+            <li><strong className="text-ink">30 giorni:</strong> l’impronta cifrata dell’IP collegata agli omaggi virtuali. Passati 30 giorni resta solo il conteggio.</li>
             <li><strong className="text-ink">24 ore:</strong> i tentativi di ricerca di un codice nucleo, usati per limitare gli abusi.</li>
             <li><strong className="text-ink">Account, nucleo e volontà:</strong> finché non chiedi la cancellazione.</li>
             <li><strong className="text-ink">Manifesti e pensieri:</strong> finché l’agenzia mantiene pubblicato il manifesto; puoi chiedere in qualsiasi momento la rimozione di un tuo pensiero.</li>
@@ -125,6 +126,17 @@ export function Privacy() {
             personali (garanteprivacy.it).
           </p>
         </Sezione>
+
+        <section id="contatti" className="mt-8">
+          <h2 className="font-display text-2xl font-semibold text-ink">Contatti</h2>
+          <div className="mt-3 space-y-3 text-[14.5px] leading-relaxed text-ink-soft">
+            <p>
+              Per richieste sui dati, segnalazioni o la rimozione di un contenuto scrivi a{" "}
+              <a href={`mailto:${EMAIL}`} className="font-semibold text-bronze-700 underline">{EMAIL}</a>.
+              Reperibilità telefonica: <a href={`tel:${REPERIBILITA.replace(/\s/g, "")}`} className="font-semibold text-bronze-700 underline">{REPERIBILITA}</a>.
+            </p>
+          </div>
+        </section>
       </div>
     </div>
   );

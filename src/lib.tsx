@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -81,7 +82,10 @@ export function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  // Portal su <body>: così z-[90] vale per tutta la pagina e la finestra resta sopra
+  // il bottone dell'assistente (fixed, z-50) anche se aperta dentro una sezione
+  // che crea un proprio contesto di sovrapposizione (es. la mappa in Luoghi).
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6"
       role="dialog"
@@ -96,7 +100,8 @@ export function Modal({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

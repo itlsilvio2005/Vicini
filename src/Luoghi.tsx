@@ -165,7 +165,8 @@ function MappaVettoriale({
 
       {/* overlay comandi */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3">
-        <div className="pointer-events-auto flex flex-wrap gap-1.5 rounded-lg border border-night-700 bg-night-900/95 px-3 py-2 text-[10.5px] text-mist shadow-lg backdrop-blur">
+        {/* Legenda solo da tablet in su: su telefono coprirebbe i marker, e i filtri sopra la mappa mostrano già i colori. */}
+        <div className="pointer-events-auto hidden flex-wrap gap-1.5 rounded-lg border border-night-700 bg-night-900/95 px-3 py-2 text-[10.5px] text-mist shadow-lg backdrop-blur sm:flex">
           {Object.entries(CAT_STYLES).map(([k, v]) => (
             <span key={k} className="flex items-center gap-1.5 pr-1">
               <span className="h-2 w-2 rounded-full" style={{ background: v.color }} />
@@ -175,7 +176,7 @@ function MappaVettoriale({
         </div>
         <button
           onClick={localizzami}
-          className="pointer-events-auto flex items-center gap-2 rounded-lg border border-bronze-500/70 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-bronze-300 shadow-lg backdrop-blur transition hover:bg-bronze-500 hover:text-night-950 active:scale-95"
+          className="pointer-events-auto ml-auto flex items-center gap-2 rounded-lg border border-bronze-500/70 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-bronze-300 shadow-lg backdrop-blur transition hover:bg-bronze-500 hover:text-night-950 active:scale-95"
         >
           <LocateFixed size={14} /> La mia posizione
         </button>

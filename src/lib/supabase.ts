@@ -74,7 +74,7 @@ export interface Manifesto {
   data_nascita: string | null;
   data_morte: string | null;
   comune: string;
-  rito: 'Cattolico' | 'Musulmano' | 'Civile' | 'Ortodosso';
+  rito: 'Cattolico' | 'Musulmano' | 'Civile' | 'Ortodosso' | null; // null solo nelle bozze
   camera_ardente_luogo: string | null;
   camera_ardente_indirizzo: string | null;
   camera_ardente_orari: string | null;

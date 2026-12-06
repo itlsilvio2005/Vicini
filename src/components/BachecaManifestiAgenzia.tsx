@@ -746,7 +746,7 @@ export function FormManifesto({
       data_nascita: testoONull(formData.data_nascita),
       data_morte: testoONull(formData.data_morte),
       comune: formData.comune.trim(), // NOT NULL nel DB: '' finché non si sceglie
-      rito: formData.rito.trim(),
+      rito: testoONull(formData.rito), // facoltativo in bozza: obbligatorio solo per pubblicare
       camera_ardente_luogo: testoONull(formData.camera_ardente_luogo),
       camera_ardente_indirizzo: testoONull(formData.camera_ardente_indirizzo),
       camera_ardente_orari: testoONull(formData.camera_ardente_orari),
