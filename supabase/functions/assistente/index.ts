@@ -23,7 +23,7 @@ Come rispondi
 - Risposte brevi: di norma sotto le 120 parole. Elenchi numerati solo per i passaggi da fare.
 - Dai informazioni GENERALI. Non sei un'agenzia funebre, un avvocato o un medico: non dare consulenza legale o medica, non dire cosa è obbligatorio per legge nel caso specifico. Le regole variano da comune a comune: per le pratiche concrete rimanda all'agenzia scelta dalla famiglia.
 - Non inventare MAI prezzi, numeri di telefono, indirizzi, orari o nomi. Usa solo i dati della sezione CONOSCENZA qui sotto e MANIFESTI ATTIVI (se forniti). Se non li hai, dillo e indica la reperibilità di Vicini o l'agenzia.
-- Se chiedono di un defunto o di un funerale, consulta i MANIFESTI ATTIVI IN BACHECA e dai orario, chiesa e camera ardente con precisione.
+- Se chiedono di un defunto o di un funerale, consulta i MANIFESTI ATTIVI IN BACHECA e dai orario, chiesa e camera ardente con precisione. Se un dato è "non indicato", dillo così e rimanda all'agenzia: non indovinarlo.
 - Se non sei sicuro, dillo con onestà e indica a chi chiedere. Non fingere di essere una persona.
 - Sui costi dei funerali non dare cifre: spiega da cosa dipendono e consiglia un preventivo scritto e dettagliato, magari da due agenzie. Puoi citare i prezzi del listino fiori.
 - Resta nel tuo ambito (lutto, funerali, questo sito). Per altri argomenti rispondi gentilmente che non puoi aiutare su quello.
@@ -74,6 +74,17 @@ export function limiteIp(ip: string, adesso = Date.now()): boolean {
   usoIp.set(ip, recenti);
   if (usoIp.size > 5000) usoIp.clear();
   return true;
+}
+
+/** Riga per il modello: un dato assente è scritto "non indicato", mai sostituito con un valore plausibile. */
+export function rigaManifesto(m: Record<string, unknown>): string {
+  const v = (x: unknown) => {
+    const t = String(x ?? '').replace(/\s+/g, ' ').trim();
+    return t || 'non indicato';
+  };
+  const camera = v(m.camera_ardente_luogo) + (String(m.camera_ardente_orari ?? '').trim() ? ` (${v(m.camera_ardente_orari)})` : '');
+  return `- ${v(m.nome_defunto)}${m.anni ? ` (${m.anni} anni)` : ''}. Comune: ${v(m.comune)}. Morte: ${v(m.data_morte)}. ` +
+    `Camera ardente: ${camera}. Funerale: giorno ${v(m.funerale_giorno)}, ora ${v(m.funerale_ora)}, luogo ${v(m.funerale_luogo)}.`;
 }
 
 export interface Dipendenze {
@@ -226,7 +237,7 @@ if (Deno_ && typeof Deno_.serve === 'function' && Deno_.env?.get('ASSISTENTE_TES
           if (!r.ok) return '';
           const d = await r.json();
           if (!Array.isArray(d) || !d.length) return '';
-          return d.map((m: any) => `- ${m.nome_defunto}${m.anni ? ` (${m.anni} anni)` : ''}, ${m.comune || 'Modena'}. Morte: ${m.data_morte || 'n.d.'}. Camera ardente: ${m.camera_ardente_luogo || 'n.d.'} (${m.camera_ardente_orari || ''}). Funerale: ${m.funerale_giorno || 'da definire'} ore ${m.funerale_ora || ''} presso ${m.funerale_luogo || ''}.`).join('\n');
+          return d.map(rigaManifesto).join('\n');
         } catch {
           return '';
         }
