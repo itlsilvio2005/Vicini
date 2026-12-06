@@ -546,6 +546,13 @@ export const PAESI_RIMPATRIO = [
 ];
 
 export const REPERIBILITA = "059 203 4060";
+
+/**
+ * Email di contatto pubblica (footer, privacy, assistente, richieste di rettifica/rimozione).
+ * Si imposta con VITE_CONTATTO_EMAIL su Vercel; il valore qui sotto è solo il ripiego attuale.
+ */
+export const EMAIL_CONTATTO: string =
+  (import.meta.env.VITE_CONTATTO_EMAIL as string | undefined)?.trim() || "info.vicini059@gmail.com";
 /**
  * Indirizzo pubblico del sito, usato per QR code e link di condivisione.
  * Di default è l'indirizzo da cui il sito viene aperto; VITE_PUBLIC_URL lo fissa se serve.

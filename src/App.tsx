@@ -18,7 +18,7 @@ import {
   Lock,
   LogOut,
 } from "lucide-react";
-import { REPERIBILITA } from "./data";
+import { EMAIL_CONTATTO, REPERIBILITA } from "./data";
 import { ErrorBoundary, ToastProvider, useToast } from "./lib";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
@@ -265,8 +265,12 @@ function Shell() {
               <span className="text-[10px] uppercase tracking-[0.22em] text-mist">Provincia di Modena</span>
             </div>
             <p className="mt-3 text-[12.5px] leading-relaxed text-mist/90">
-              Piattaforma B2B2C dei servizi funebri: bacheca manifesti, imprese del luogo, luoghi del
-              territorio, volontà anticipate e area riservata alle agenzie.
+              Vicini è una bacheca digitale indipendente dedicata alla consultazione dei necrologi locali. Gli avvisi sono
+              inseriti sotto la responsabilità delle imprese di onoranze funebri accreditate. Per richieste di rettifica o
+              rimozione:{" "}
+              <a href={`mailto:${EMAIL_CONTATTO}`} className="link-rule font-semibold text-bronze-300 hover:text-bronze-200">
+                {EMAIL_CONTATTO}
+              </a>
             </p>
           </div>
 
@@ -308,8 +312,8 @@ function Shell() {
                   </a>
                 </li>
                 <li>
-                  <a href="mailto:info.vicini059@gmail.com" className="link-rule text-paper/85 hover:text-bronze-300">
-                    info.vicini059@gmail.com
+                  <a href={`mailto:${EMAIL_CONTATTO}`} className="link-rule text-paper/85 hover:text-bronze-300">
+                    {EMAIL_CONTATTO}
                   </a>
                 </li>
                 <li>

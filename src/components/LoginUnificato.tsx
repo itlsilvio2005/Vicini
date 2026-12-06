@@ -1,18 +1,21 @@
 import { Helmet } from "react-helmet-async";
 import { useState } from 'react';
 import { useAuth } from '../lib/auth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { User, Building2, Mail, Lock, AlertCircle, Loader2, Flame } from 'lucide-react';
 import { validaEmail, validaFormRegistrazione, validaFormLogin } from '../lib/validazione';
 
 type TipoUtente = 'privato' | 'agenzia';
 
 export function LoginUnificato() {
-  const [tipoUtente, setTipoUtente] = useState<TipoUtente>('privato');
+  // /login?agenzia=1 (link "Richiedi l'accreditamento" della home): apre direttamente la richiesta agenzia.
+  const [params] = useSearchParams();
+  const richiestaAgenzia = params.get('agenzia') === '1';
+  const [tipoUtente, setTipoUtente] = useState<TipoUtente>(richiestaAgenzia ? 'agenzia' : 'privato');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
-  const [isRegistrazione, setIsRegistrazione] = useState(false);
+  const [isRegistrazione, setIsRegistrazione] = useState(richiestaAgenzia);
   const [errore, setErrore] = useState('');
   const [infoRichiestaAgenzia, setInfoRichiestaAgenzia] = useState(false);
   const [caricamento, setCaricamento] = useState(false);
@@ -239,7 +242,7 @@ export function LoginUnificato() {
                 </>
               ) : (
                 <>
-                  <strong className="text-ink">Agenzia Funebre:</strong> Accedi per gestire manifesti, pratiche e ordini.
+                  <strong className="text-ink">Agenzia Funebre:</strong> Accedi per gestire i manifesti e la moderazione dei pensieri.
                 </>
               )}
             </p>
