@@ -373,11 +373,14 @@ test('icone e manifest per la schermata Home', async ({ page, request }) => {
 });
 
 // Blocco 10: avvisi per comune.
-test('avvisi: la finestra propone il comune della pagina, nessun dato personale richiesto', async ({ page, context }) => {
+test('avvisi: la finestra propone il comune della pagina, nessun dato personale richiesto', async ({ page }) => {
   const errori = raccogliErrori(page);
-  // Chromium headless in CI nega le notifiche di default (stato "bloccato"):
-  // qui si prova la scelta dei comuni, quindi il permesso va concesso.
-  await context.grantPermissions(['notifications']);
+  // Il Chromium "headless shell" usato in CI risponde sempre "denied" alle
+  // notifiche (anche con grantPermissions), quindi la finestra mostrerebbe lo
+  // stato "bloccato". Qui si prova la scelta dei comuni: permesso "da chiedere".
+  await page.addInitScript(() => {
+    if ('Notification' in window) Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+  });
   await supabaseFinto(page);
   await page.goto('/bacheca/carpi');
   await page.getByRole('button', { name: 'Avvisami dei nuovi manifesti' }).click();
