@@ -215,7 +215,7 @@ function AreaAgenzia({
       titolo: 'Manifesti',
       voci: [
         { id: 'manifesti', etichetta: 'Manifesti', icona: <ScrollText size={18} /> },
-        { id: 'anniversari', etichetta: 'Anniversari', icona: <CalendarHeart size={18} />, inArrivo: true },
+        { id: 'anniversari', etichetta: 'Anniversari', icona: <CalendarHeart size={18} /> },
         { id: 'report', etichetta: 'Report', icona: <BarChart3 size={18} /> },
       ],
     },
@@ -223,15 +223,15 @@ function AreaAgenzia({
       titolo: 'Interazioni',
       voci: [
         { id: 'cordogli', etichetta: 'Cordogli', icona: <HeartHandshake size={18} />, badge: inAttesa.length },
-        { id: 'foto-cordogli', etichetta: 'Foto cordogli', icona: <Images size={18} />, inArrivo: true },
+        { id: 'foto-cordogli', etichetta: 'Foto cordogli', icona: <Images size={18} />, nota: moduli.foto_cordogli ? undefined : 'da attivare' },
       ],
     },
     {
       titolo: 'Servizi digitali',
       voci: [
-        { id: 'whatsapp', etichetta: 'WhatsApp', icona: <MessageCircle size={18} />, inArrivo: true },
-        { id: 'stanze', etichetta: 'Stanze', icona: <DoorOpen size={18} />, inArrivo: true },
-        { id: 'fiori', etichetta: 'Fiori', icona: <Flower2 size={18} />, inArrivo: true },
+        { id: 'whatsapp', etichetta: 'WhatsApp', icona: <MessageCircle size={18} />, nota: moduli.whatsapp ? undefined : 'da attivare' },
+        { id: 'stanze', etichetta: 'Stanze', icona: <DoorOpen size={18} />, nota: moduli.stanze ? undefined : 'da attivare' },
+        { id: 'fiori', etichetta: 'Fiori', icona: <Flower2 size={18} />, nota: moduli.fiori ? undefined : 'da attivare' },
         { id: 'servizi', etichetta: 'Altri servizi', icona: <Sparkles size={18} /> },
       ],
     },
@@ -259,6 +259,18 @@ function AreaAgenzia({
     ...gruppi.flatMap((g) =>
       g.voci.map((v) => ({ id: `vai-${v.id}`, gruppo: 'Vai a', titolo: v.etichetta, dettaglio: g.titolo, icona: v.icona, azione: () => vai(v.id) })),
     ),
+  ];
+
+  const scorciatoie = [
+    { tasti: 'n', descrizione: 'Nuovo manifesto', azione: () => setForm({ manifesto: null, ocr: false }) },
+    { tasti: 'e', descrizione: 'Nuovo manifesto da epigrafe (OCR)', azione: () => setForm({ manifesto: null, ocr: true }) },
+    { tasti: 'q', descrizione: 'Generatore QR code', azione: () => void apriQr() },
+    { tasti: 'g d', descrizione: 'Vai alla Dashboard', azione: () => vai('dashboard') },
+    { tasti: 'g m', descrizione: 'Vai ai Manifesti', azione: () => vai('manifesti') },
+    { tasti: 'g c', descrizione: 'Vai ai Cordogli', azione: () => vai('cordogli') },
+    { tasti: 'g a', descrizione: 'Vai agli Anniversari', azione: () => vai('anniversari') },
+    { tasti: 'g r', descrizione: 'Vai ai Report', azione: () => vai('report') },
+    { tasti: 'g p', descrizione: 'Vai ai Dati aziendali', azione: () => vai('dati-aziendali') },
   ];
 
   const caricaRicerca = useCallback(async (): Promise<RisultatoRicerca[]> => {
@@ -365,6 +377,7 @@ function AreaAgenzia({
         { etichetta: 'Sito pubblico', icona: <Home size={15} />, azione: () => navigate('/bacheca') },
       ]}
       onEsci={onEsci}
+      scorciatoie={scorciatoie}
     >
       {contenuto()}
 

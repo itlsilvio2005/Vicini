@@ -7,7 +7,7 @@ export const PERIODI: { giorni: Periodo; etichetta: string; testo: string }[] = 
 ];
 
 /** Inizio del periodo in ISO (mezzanotte di Roma di N-1 giorni fa), come agenzia_andamento. */
-export function inizioPeriodo(giorni: Periodo, adesso: Date = new Date()): string {
+export function inizioPeriodo(giorni: Periodo | number, adesso: Date = new Date()): string {
   const oggiRoma = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(adesso);
   const [a, m, g] = oggiRoma.split('-').map(Number);
   // Mezzanotte di Roma = 23:00 o 22:00 UTC del giorno prima: si ricava lo scarto dal fuso.

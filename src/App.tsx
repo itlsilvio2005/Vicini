@@ -28,6 +28,7 @@ import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
 const AnteprimaManifesto = lazy(() => import("./AnteprimaManifesto").then((m) => ({ default: m.AnteprimaManifesto })));
+const Dpa = lazy(() => import("./Dpa").then((m) => ({ default: m.Dpa })));
 const Oggi = lazy(() => import("./Oggi").then((m) => ({ default: m.Oggi })));
 const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
 const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
@@ -180,6 +181,7 @@ function Shell() {
         />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/termini" element={<Termini />} />
+        <Route path="/dpa" element={<Dpa />} />
         <Route path="/cookie" element={<Navigate to="/privacy#cookie" replace />} />
         <Route path="/famiglia/:token" element={<Famiglia />} />
         <Route path="/admin" element={<AreaAdmin />} />

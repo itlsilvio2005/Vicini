@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Eye, ExternalLink, FilePlus2, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  CalendarHeart, CheckCircle2, Church, Circle, Eye, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText, X,
+} from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
 import { Kpi, SelettorePeriodo, STATO_MANIFESTO, TitoloPagina, dataOra, inizioPeriodo, statoManifesto, type Periodo } from '../gestionale/ui';
+import { agendaAgenzia, passiAvvio, traGiorni, variazione, type RigaElenco, type Variazione } from '../../lib/cruscottoAgenzia';
 
-export interface RigaManifestoRecente {
-  id: string;
-  nome_defunto: string;
+export interface RigaManifestoRecente extends RigaElenco {
   comune: string;
   foto_url: string | null;
-  pubblicato: boolean | null;
   archiviato_il: string | null;
-  created_at: string;
 }
 
 interface Numeri {
@@ -19,6 +19,11 @@ interface Numeri {
   omaggi: number;
   visite: number;
 }
+
+type Confronti = Partial<Record<keyof Numeri, Variazione | null>>;
+
+const COLONNE_HOME = 'id, nome_defunto, comune, foto_url, pubblicato, archiviato_il, created_at, funerale_data, funerale_ora, tipo_avviso, data_morte';
+const CHIAVE_GUIDA_CHIUSA = 'vicini_guida_avvio_chiusa';
 
 /**
  * Home dell'area agenzia: numeri veri del periodo (Supabase, solo dati propri via RLS
@@ -43,32 +48,52 @@ export function HomeAgenzia({
   versione: number;
 }) {
   const [periodo, setPeriodo] = useState<Periodo>(7);
+  const navigate = useNavigate();
   const [numeri, setNumeri] = useState<Numeri | null>(null);
+  const [confronti, setConfronti] = useState<Confronti>({});
   const [errore, setErrore] = useState<string | null>(null);
-  const [recenti, setRecenti] = useState<RigaManifestoRecente[] | null>(null);
+  const [tutti, setTutti] = useState<RigaManifestoRecente[] | null>(null);
+  const [guidaChiusa, setGuidaChiusa] = useState(() => {
+    try {
+      return localStorage.getItem(CHIAVE_GUIDA_CHIUSA) === agenzia.id;
+    } catch {
+      return false;
+    }
+  });
   const [cordogliPerManifesto, setCordogliPerManifesto] = useState<Record<string, number>>({});
 
   const carica = useCallback(async () => {
     setNumeri(null);
+    setConfronti({});
     setErrore(null);
     const dal = inizioPeriodo(periodo);
-    const [andamento, pubblicati] = await Promise.all([
+    const conta = (da: string) =>
+      supabase.from('manifesti').select('id', { count: 'exact', head: true }).eq('agenzia_id', agenzia.id).gte('pubblicato_il', da);
+    // Il periodo precedente si ricava dagli ultimi 2N giorni meno gli ultimi N: nessuna funzione nuova nel database.
+    const [andamento, pubblicati, andamento2, pubblicati2] = await Promise.all([
       supabase.rpc('agenzia_andamento', { p_giorni: periodo }),
-      supabase
-        .from('manifesti')
-        .select('id', { count: 'exact', head: true })
-        .eq('agenzia_id', agenzia.id)
-        .gte('pubblicato_il', dal),
+      conta(dal),
+      supabase.rpc('agenzia_andamento', { p_giorni: periodo * 2 }),
+      conta(inizioPeriodo(periodo * 2)),
     ]);
     const riga = Array.isArray(andamento.data) ? andamento.data[0] : andamento.data;
     if (andamento.error || pubblicati.error) {
       setErrore('Non riesco a caricare i numeri. Riprova tra poco.');
     }
-    setNumeri({
+    const n: Numeri = {
       pubblicati: pubblicati.count ?? 0,
       cordogli: Number(riga?.pensieri_periodo ?? 0),
       omaggi: Number(riga?.omaggi_periodo ?? 0),
       visite: Number(riga?.aperture_periodo ?? 0),
+    };
+    setNumeri(n);
+    const riga2 = andamento2.error ? null : Array.isArray(andamento2.data) ? andamento2.data[0] : andamento2.data;
+    const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+    setConfronti({
+      pubblicati: pubblicati2.error || pubblicati2.count === null ? null : variazione(n.pubblicati, pubblicati2.count),
+      cordogli: riga2 ? variazione(n.cordogli, num(riga2.pensieri_periodo)) : null,
+      omaggi: riga2 ? variazione(n.omaggi, num(riga2.omaggi_periodo)) : null,
+      visite: riga2 ? variazione(n.visite, num(riga2.aperture_periodo)) : null,
     });
   }, [periodo, agenzia.id]);
 
@@ -82,14 +107,14 @@ export function HomeAgenzia({
       const [m, s] = await Promise.all([
         supabase
           .from('manifesti')
-          .select('id, nome_defunto, comune, foto_url, pubblicato, archiviato_il, created_at')
+          .select(COLONNE_HOME)
           .eq('agenzia_id', agenzia.id)
           .order('created_at', { ascending: false })
-          .limit(6),
+          .limit(500),
         supabase.rpc('agenzia_statistiche_manifesti'),
       ]);
       if (annullato) return;
-      setRecenti(m.error ? [] : ((m.data ?? []) as RigaManifestoRecente[]));
+      setTutti(m.error ? [] : ((m.data ?? []) as unknown as RigaManifestoRecente[]));
       if (Array.isArray(s.data)) {
         setCordogliPerManifesto(
           Object.fromEntries((s.data as { manifesto_id: string; pensieri: number }[]).map((r) => [r.manifesto_id, Number(r.pensieri)])),
@@ -100,6 +125,34 @@ export function HomeAgenzia({
       annullato = true;
     };
   }, [agenzia.id, versione]);
+
+  const recenti = tutti === null ? null : tutti.slice(0, 6);
+  const agenda = useMemo(() => (tutti ? agendaAgenzia(tutti) : null), [tutti]);
+  const passi = useMemo(
+    () =>
+      tutti
+        ? passiAvvio({
+            logo_url: agenzia.logo_url,
+            telefono: agenzia.telefono,
+            descrizione: agenzia.descrizione,
+            scheda_pubblica: agenzia.scheda_pubblica,
+            manifesti: tutti.length,
+            pubblicati: tutti.filter((r) => r.pubblicato || r.archiviato_il).length,
+          })
+        : [],
+    [tutti, agenzia],
+  );
+  const passiFatti = passi.filter((p) => p.fatto).length;
+  const mostraGuida = !guidaChiusa && passi.length > 0 && passiFatti < passi.length;
+  const chiudiGuida = () => {
+    setGuidaChiusa(true);
+    try {
+      localStorage.setItem(CHIAVE_GUIDA_CHIUSA, agenzia.id);
+    } catch {
+      /* navigazione privata */
+    }
+  };
+  const vaiPasso = (sezione: string) => (sezione === 'nuovo' ? onNuovoManifesto(false) : onNaviga(sezione));
 
   const azioni = [
     { id: 'nuovo', testo: 'Nuovo manifesto', nota: 'Compila i campi a mano', icona: <FilePlus2 size={22} />, fai: () => onNuovoManifesto(false) },
@@ -136,11 +189,46 @@ export function HomeAgenzia({
 
       {errore && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700" role="alert">{errore}</p>}
 
+      {mostraGuida && (
+        <section aria-label="Primi passi" className="mb-8 rounded-xl border border-bronze-300 bg-bronze-50/60 p-4 sm:p-5" data-testid="guida-avvio">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-xl font-semibold text-ink">Per partire bene</h2>
+              <p className="text-[13px] text-ink-soft">
+                {passiFatti} di {passi.length} passi fatti. Le famiglie vedono la tua impresa su ogni manifesto.
+              </p>
+            </div>
+            <button onClick={chiudiGuida} aria-label="Nascondi la guida" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-paper-deep">
+              <X size={16} />
+            </button>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+            <div className="h-full rounded-full bg-bronze-500" style={{ width: `${Math.round((passiFatti / passi.length) * 100)}%` }} />
+          </div>
+          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+            {passi.map((p) => (
+              <li key={p.id}>
+                <button
+                  onClick={() => vaiPasso(p.sezione)}
+                  disabled={p.fatto}
+                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-md px-2 text-left text-[13.5px] ${
+                    p.fatto ? 'text-ink-faint line-through' : 'text-ink hover:bg-card'
+                  }`}
+                >
+                  {p.fatto ? <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-label="Fatto" /> : <Circle size={16} className="shrink-0 text-bronze-600" aria-label="Da fare" />}
+                  {p.testo}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-label="Numeri del periodo" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi testId="kpi-pubblicati" icona={<ScrollText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} />
-        <Kpi testId="kpi-cordogli" icona={<HeartHandshake size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} />
-        <Kpi testId="kpi-omaggi" icona={<Flower2 size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} nota="Lumini e fiori virtuali" />
-        <Kpi testId="kpi-visite" icona={<Eye size={15} />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} nota="Una per persona ogni 30 minuti" />
+        <Kpi testId="kpi-pubblicati" icona={<ScrollText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
+        <Kpi testId="kpi-cordogli" icona={<HeartHandshake size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
+        <Kpi testId="kpi-omaggi" icona={<Flower2 size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori virtuali" />
+        <Kpi testId="kpi-visite" icona={<Eye size={15} />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} confronto={confronti.visite} nota="Una per persona ogni 30 minuti" />
       </section>
 
       <section aria-label="Azioni rapide" className="mb-8">
@@ -163,6 +251,53 @@ export function HomeAgenzia({
             </button>
           ))}
         </div>
+      </section>
+
+      <section aria-label="Da fare" className="mb-8" data-testid="agenda">
+        <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Da fare</h2>
+        {agenda === null ? (
+          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            <SchedaAgenda
+              titolo="Cerimonie di oggi e domani"
+              icona={<Church size={16} />}
+              vuoto="Nessuna cerimonia oggi o domani."
+              righe={[
+                ...agenda.funeraliOggi.map((m) => ({ m, nota: `Oggi${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}` })),
+                ...agenda.funeraliDomani.map((m) => ({ m, nota: `Domani${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}` })),
+              ].map(({ m, nota }) => ({ id: m.id, titolo: m.nome_defunto, nota: `${nota} · ${m.comune}`, azione: () => onModifica(m.id) }))}
+              testId="agenda-cerimonie"
+            />
+            <SchedaAgenda
+              titolo="Bozze da pubblicare"
+              icona={<FileText size={16} />}
+              vuoto="Nessuna bozza in sospeso."
+              righe={agenda.bozze.slice(0, 4).map((m) => ({ id: m.id, titolo: m.nome_defunto, nota: `Bozza dal ${dataOra(m.created_at)}`, azione: () => onModifica(m.id) }))}
+              extra={agenda.bozze.length > 4 ? { testo: `Vedi tutte le ${agenda.bozze.length} bozze`, azione: () => navigate('/dashboard-agenzia/manifesti?stato=bozza') } : undefined}
+              testId="agenda-bozze"
+            />
+            <SchedaAgenda
+              titolo="Cordogli da approvare"
+              icona={<HeartHandshake size={16} />}
+              vuoto="Nessun cordoglio in attesa."
+              righe={pensieriInAttesa > 0 ? [{ id: 'cordogli', titolo: pensieriInAttesa === 1 ? '1 cordoglio in attesa' : `${pensieriInAttesa} cordogli in attesa`, nota: 'Le famiglie li vedono solo dopo la tua approvazione', azione: () => onNaviga('cordogli') }] : []}
+              testId="agenda-cordogli"
+            />
+            <SchedaAgenda
+              titolo="Anniversari della settimana"
+              icona={<CalendarHeart size={16} />}
+              vuoto="Nessun anniversario nei prossimi 7 giorni."
+              righe={agenda.anniversari.slice(0, 4).map((a) => ({
+                id: a.riga.id,
+                titolo: a.riga.nome_defunto,
+                nota: `${a.anni === 1 ? 'Primo anniversario' : `${a.anni}° anniversario`} ${traGiorni(a.giorni)}`,
+                azione: () => onNaviga('anniversari'),
+              }))}
+              testId="agenda-anniversari"
+            />
+          </div>
+        )}
       </section>
 
       <section aria-label="Ultimi manifesti inseriti">
@@ -235,6 +370,45 @@ export function HomeAgenzia({
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+function SchedaAgenda({
+  titolo, icona, vuoto, righe, extra, testId,
+}: {
+  titolo: string;
+  icona: React.ReactNode;
+  vuoto: string;
+  righe: { id: string; titolo: string; nota: string; azione: () => void }[];
+  extra?: { testo: string; azione: () => void };
+  testId: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-card" data-testid={testId}>
+      <p className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[13px] font-semibold text-ink">
+        <span className="text-bronze-600">{icona}</span> {titolo}
+        {righe.length > 0 && <span className="ml-auto rounded-full bg-paper-deep px-2 text-[11px] font-bold text-ink-soft">{righe.length}</span>}
+      </p>
+      {righe.length === 0 ? (
+        <p className="px-4 py-4 text-[13px] text-ink-faint">{vuoto}</p>
+      ) : (
+        <ul className="divide-y divide-line-soft">
+          {righe.map((r) => (
+            <li key={r.id}>
+              <button onClick={r.azione} className="block min-h-[44px] w-full px-4 py-2 text-left hover:bg-paper-deep">
+                <span className="block break-words text-[13.5px] font-semibold text-ink">{r.titolo}</span>
+                <span className="block text-[12px] text-ink-faint">{r.nota}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {extra && (
+        <button onClick={extra.azione} className="block min-h-[40px] w-full border-t border-line-soft px-4 text-left text-[12.5px] font-semibold text-bronze-700 hover:underline">
+          {extra.testo}
+        </button>
+      )}
     </div>
   );
 }

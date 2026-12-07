@@ -24,7 +24,13 @@ export function SelettorePeriodo({ valore, onCambia }: { valore: Periodo; onCamb
   );
 }
 
-export function Kpi({ icona, titolo, valore, nota, testId }: { icona: ReactNode; titolo: string; valore: number | string | null; nota?: string; testId?: string }) {
+export function Kpi({
+  icona, titolo, valore, nota, testId, confronto,
+}: {
+  icona: ReactNode; titolo: string; valore: number | string | null; nota?: string; testId?: string;
+  /** Confronto col periodo precedente (Blocco 18). */
+  confronto?: { testo: string; tono: 'su' | 'giu' | 'pari' } | null;
+}) {
   return (
     <div className="rounded-xl border border-line bg-card p-4 sm:p-5" data-testid={testId}>
       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
@@ -33,6 +39,14 @@ export function Kpi({ icona, titolo, valore, nota, testId }: { icona: ReactNode;
       <p className="mt-2 font-display text-3xl font-semibold text-ink">
         {valore === null ? <Loader2 className="h-6 w-6 animate-spin text-line" aria-label="Caricamento" /> : valore}
       </p>
+      {confronto && valore !== null && (
+        <p
+          className={`mt-1 text-[11.5px] font-semibold ${confronto.tono === 'su' ? 'text-emerald-700' : confronto.tono === 'giu' ? 'text-amber-800' : 'text-ink-faint'}`}
+          data-testid={testId ? `${testId}-confronto` : undefined}
+        >
+          {confronto.tono === 'su' ? '▲ ' : confronto.tono === 'giu' ? '▼ ' : ''}{confronto.testo}
+        </p>
+      )}
       {nota && <p className="mt-1 text-xs text-ink-faint">{nota}</p>}
     </div>
   );

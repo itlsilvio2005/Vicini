@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import { correzioneSicura } from './editorManifesto';
+import { correzioneSicura, messaggioErroreMiglioramento as messaggioErrore } from './editorManifesto';
 
 export type EsitoMiglioramento = { ok: true; testo: string } | { ok: false; errore: string };
 
@@ -16,7 +16,9 @@ export async function miglioraTesto(testo: string): Promise<EsitoMiglioramento> 
   try {
     const { data, error } = await supabase.functions.invoke('migliora-testo', { body: { testo: t } });
     if (error || !data || typeof data.testo !== 'string') {
-      return { ok: false, errore: data?.errore || 'Il servizio di correzione non risponde. Riprova tra poco.' };
+      // Con una risposta di errore (403, 429, 503…) supabase-js lascia data vuoto: il motivo vero è nel corpo della risposta.
+      const corpo = await corpoErrore(error);
+      return { ok: false, errore: messaggioErrore(corpo?.stato ?? null, corpo?.errore ?? data?.errore) };
     }
     const proposto = data.testo.trim();
     if (proposto === t) return { ok: false, errore: 'Il testo è già a posto: nessuna correzione necessaria.' };
@@ -26,5 +28,18 @@ export async function miglioraTesto(testo: string): Promise<EsitoMiglioramento> 
     return { ok: true, testo: proposto };
   } catch {
     return { ok: false, errore: 'Il servizio di correzione non risponde. Riprova tra poco.' };
+  }
+}
+
+/** Legge stato e messaggio dalla risposta di errore della funzione, se c'è. */
+async function corpoErrore(error: unknown): Promise<{ stato: number; errore?: string } | null> {
+  const ctx = (error as { context?: unknown } | null)?.context;
+  if (!ctx || typeof (ctx as Response).status !== 'number') return null;
+  const r = ctx as Response;
+  try {
+    const j = await r.clone().json();
+    return { stato: r.status, errore: typeof j?.errore === 'string' ? j.errore : undefined };
+  } catch {
+    return { stato: r.status };
   }
 }

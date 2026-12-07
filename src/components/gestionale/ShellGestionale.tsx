@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, ExternalLink, Flame, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
+import { Bell, ChevronDown, ExternalLink, Flame, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { RicercaRapida, type RisultatoRicerca } from './RicercaRapida';
 import { Badge } from './ui';
 
@@ -8,12 +8,27 @@ export interface VoceMenu {
   etichetta: string;
   icona: ReactNode;
   badge?: number;
-  inArrivo?: boolean;
+  /** Etichetta piccola a destra (es. «da attivare» per un servizio spento). */
+  nota?: string;
 }
 export interface GruppoMenu {
   titolo: string;
   voci: VoceMenu[];
 }
+/** Scorciatoia da tastiera: un tasto («n») o una sequenza («g m»). */
+export interface Scorciatoia {
+  tasti: string;
+  descrizione: string;
+  azione: () => void;
+}
+
+/** Vero se si sta scrivendo in un campo: lì i tasti singoli non devono fare nulla. */
+export function staScrivendo(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null;
+  if (!el || !el.tagName) return false;
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+}
+
 export interface AvvisoCampanella {
   id: string;
   testo: string;
@@ -49,6 +64,7 @@ export function ShellGestionale({
   email,
   vociUtente,
   onEsci,
+  scorciatoie = [],
   children,
 }: {
   marchio: { nome: string; logoUrl?: string | null; nota?: string };
@@ -63,13 +79,50 @@ export function ShellGestionale({
   email: string;
   vociUtente: { etichetta: string; icona: ReactNode; azione: () => void }[];
   onEsci: () => void;
+  scorciatoie?: Scorciatoia[];
   children: ReactNode;
 }) {
   const [compatta, setCompatta] = useState(leggiCompatta);
   const [cassetto, setCassetto] = useState(false);
   const [ricerca, setRicerca] = useState(false);
   const [menuAperto, setMenuAperto] = useState<'campanella' | 'utente' | null>(null);
+  const [aiuto, setAiuto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const sequenza = useRef<{ tasto: string; quando: number } | null>(null);
+  const scorciatoieRef = useRef(scorciatoie);
+  scorciatoieRef.current = scorciatoie;
+
+  // Tasti singoli: «/» ricerca, «?» elenco scorciatoie, più quelli dell'area (n, g m…).
+  // Non scattano mentre si scrive in un campo o quando è aperta una finestra.
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || staScrivendo(e.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === '/') {
+        e.preventDefault();
+        setRicerca(true);
+        return;
+      }
+      if (e.key === '?') {
+        e.preventDefault();
+        setAiuto(true);
+        return;
+      }
+      const prima = sequenza.current && Date.now() - sequenza.current.quando < 1200 ? sequenza.current.tasto : null;
+      const combinazione = prima ? `${prima} ${k}` : k;
+      const trovata = scorciatoieRef.current.find((s) => s.tasti === combinazione) ?? (prima ? scorciatoieRef.current.find((s) => s.tasti === k) : undefined);
+      if (trovata) {
+        e.preventDefault();
+        sequenza.current = null;
+        trovata.azione();
+        return;
+      }
+      sequenza.current = scorciatoieRef.current.some((s) => s.tasti.startsWith(`${k} `)) ? { tasto: k, quando: Date.now() } : null;
+    };
+    document.addEventListener('keydown', tasto);
+    return () => document.removeEventListener('keydown', tasto);
+  }, []);
 
   useEffect(() => {
     try {
@@ -178,8 +231,8 @@ export function ShellGestionale({
                         {sel && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-bronze-400" aria-hidden="true" />}
                         <span className={`shrink-0 ${sel ? 'text-bronze-300' : ''}`}>{v.icona}</span>
                         {!stretta && <span className="truncate">{v.etichetta}</span>}
-                        {!stretta && v.inArrivo && !v.badge && (
-                          <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">presto</span>
+                        {!stretta && v.nota && !v.badge && (
+                          <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
                         )}
                         {!stretta && <Badge n={v.badge ?? 0} />}
                         {stretta && (v.badge ?? 0) > 0 && (
@@ -341,13 +394,63 @@ export function ShellGestionale({
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
 
+      {aiuto && <AiutoScorciatoie scorciatoie={scorciatoie} onChiudi={() => setAiuto(false)} />}
+
       <RicercaRapida
         aperta={ricerca}
         onChiudi={() => setRicerca(false)}
-        comandi={comandi}
+        comandi={[
+          ...comandi,
+          { id: 'scorciatoie', gruppo: 'Comandi', titolo: 'Scorciatoie da tastiera', dettaglio: 'Tasto ?', icona: <Keyboard size={15} />, azione: () => setAiuto(true) },
+        ]}
         carica={caricaRicerca}
         segnaposto={segnapostoRicerca}
       />
+    </div>
+  );
+}
+
+const TASTI_FISSI: { tasti: string; descrizione: string }[] = [
+  { tasti: 'Ctrl K', descrizione: 'Ricerca rapida e comandi' },
+  { tasti: '/', descrizione: 'Ricerca rapida' },
+  { tasti: '?', descrizione: 'Questo elenco' },
+  { tasti: 'Esc', descrizione: 'Chiude finestre e menu' },
+];
+
+function AiutoScorciatoie({ scorciatoie, onChiudi }: { scorciatoie: Scorciatoia[]; onChiudi: () => void }) {
+  const chiudiRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    chiudiRef.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onChiudi();
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onChiudi]);
+  const righe = [...TASTI_FISSI, ...scorciatoie.map((s) => ({ tasti: s.tasti, descrizione: s.descrizione }))];
+  return (
+    <div className="fixed inset-0 z-[95] grid place-items-center bg-night-950/60 p-3" onClick={onChiudi}>
+      <div role="dialog" aria-modal="true" aria-label="Scorciatoie da tastiera" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-xl border border-line bg-card p-5 shadow-2xl">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold text-ink">Scorciatoie da tastiera</h2>
+          <button ref={chiudiRef} onClick={onChiudi} aria-label="Chiudi" className="grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper-deep">
+            <X size={18} />
+          </button>
+        </div>
+        <ul className="nice-scroll max-h-[60vh] divide-y divide-line-soft overflow-y-auto">
+          {righe.map((r) => (
+            <li key={r.tasti} className="flex items-center justify-between gap-3 py-2 text-[13.5px] text-ink">
+              <span>{r.descrizione}</span>
+              <span className="flex shrink-0 gap-1">
+                {r.tasti.split(' ').map((t, i) => (
+                  <kbd key={i} className="min-w-[24px] rounded border border-line bg-paper px-1.5 py-0.5 text-center text-[11px] font-semibold text-ink-soft">
+                    {t.toUpperCase()}
+                  </kbd>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[12px] text-ink-faint">Le lettere non fanno nulla mentre scrivi in un campo.</p>
+      </div>
     </div>
   );
 }

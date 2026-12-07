@@ -14,6 +14,31 @@ export interface NotaRilascio {
 
 export const NOTE_RILASCIO: NotaRilascio[] = [
   {
+    versione: 'Blocco 18',
+    data: '2026-12-07',
+    titolo: 'Dashboard più rapida da usare',
+    tag: ['Miglioramento', 'Novità', 'Correzione'],
+    punti: [
+      'Dashboard con «Da fare»: cerimonie di oggi e domani, bozze da pubblicare, cordogli da approvare e ricorrenze della settimana.',
+      'Numeri del periodo confrontati con il periodo precedente, e guida «Per partire bene» per le imprese appena entrate.',
+      'Manifesti divisi per stato (bozze, pubblicati, archiviati) con conteggi, ricerca per nome o comune e ordinamento per data del funerale.',
+      'Scorciatoie da tastiera: N nuovo manifesto, E da epigrafe, Q codice QR, G e una lettera per cambiare sezione, ? per l’elenco.',
+      'Accordo sul trattamento dei dati (DPA) da leggere e stampare dai Dati aziendali.',
+      'Un manifesto pubblicato si ritira prima di poterlo eliminare; conferme nella pagina al posto delle finestre del browser.',
+    ],
+  },
+  {
+    versione: 'Blocco 17',
+    data: '2026-12-07',
+    titolo: 'Cordogli potenziati e area Azienda',
+    tag: ['Novità', 'Sicurezza'],
+    punti: [
+      'Cordogli privati, respinti e modificabili, con ricerca e stampa della raccolta.',
+      'Dati aziendali in tre schede, con i dati fiscali salvati a parte e visibili solo a titolare e amministratori.',
+      'Sedi con apertura in Maps, utenti invitati con ruolo e operatori con telefono.',
+    ],
+  },
+  {
     versione: 'Blocco 16',
     data: '2026-12-07',
     titolo: 'Dashboard agenzia completa',
