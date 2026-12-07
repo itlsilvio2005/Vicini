@@ -889,6 +889,13 @@ export function ManifestoDettaglio() {
             </a>
           )}
 
+          {m.ringraziamento && (
+            <section aria-label="La famiglia ringrazia" className="mt-6 rounded-xl border border-line bg-paper-deep/50 px-5 py-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-700">La famiglia ringrazia</p>
+              <p className="mt-2 whitespace-pre-line font-display text-[17px] leading-relaxed text-ink">{m.ringraziamento}</p>
+            </section>
+          )}
+
           {/* Gruppo Pensieri (dietro flag) o elenco dei pensieri approvati; niente nei manifesti archiviati */}
           {archiviato ? null : GruppoChatPensieri && isSupabaseConfigured() ? (
             <div className="mt-10">

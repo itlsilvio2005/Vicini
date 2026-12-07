@@ -452,6 +452,61 @@ test('agenzia senza manifesti: guida ai primi passi; con manifesti: numeri di vi
   expect(errori).toEqual([]);
 });
 
+// Blocco 12: ringraziamento della famiglia e libro dei pensieri.
+test('manifesto con ringraziamento: blocco "La famiglia ringrazia"', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [{ ...MANIFESTO, ringraziamento: 'Grazie di cuore\na tutti voi.' }]);
+  await page.goto(`/manifesto/${ID}`);
+  const blocco = page.getByRole('region', { name: 'La famiglia ringrazia' });
+  await expect(blocco).toBeVisible();
+  await expect(blocco).toContainText('Grazie di cuore');
+  expect(errori).toEqual([]);
+});
+
+test('pagina famiglia: ringraziamento salvato con il token e libro solo con i pensieri approvati', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const TOKEN = 'f'.repeat(64);
+  const chiamate: any[] = [];
+  await page.route('https://test.supabase.co/**', async (route) => {
+    const p = new URL(route.request().url()).pathname;
+    const corpo = JSON.parse(route.request().postData() || '{}');
+    const json = (d: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+    if (p.endsWith('/rpc/famiglia_pensieri')) {
+      return json([
+        { pensiero_id: '1', nome_defunto: 'Persona di Prova', nome: 'Anna', relazione: 'vicina', testo: 'Un abbraccio', approvato: true, creato_il: '2026-12-01T09:00:00Z' },
+        { pensiero_id: '2', nome_defunto: 'Persona di Prova', nome: 'Bruno', relazione: null, testo: 'Da approvare', approvato: false, creato_il: '2026-12-02T09:00:00Z' },
+      ]);
+    }
+    if (p.endsWith('/rpc/famiglia_manifesto')) {
+      return json([{ manifesto_id: ID, nome_defunto: 'Persona di Prova', anni: 80, comune: 'Modena', data_morte: '1 dicembre 2026', funerale_giorno: 'Sabato 5 dicembre 2026', funerale_luogo: 'Duomo', ringraziamento: null, ringraziamento_il: null, agenzia: 'Agenzia di Prova' }]);
+    }
+    if (p.endsWith('/rpc/famiglia_ringrazia')) {
+      chiamate.push(corpo);
+      return json(corpo.p_testo.trim() || null);
+    }
+    return json([]);
+  });
+  await page.goto(`/famiglia/${TOKEN}`);
+  await expect(page.getByRole('heading', { name: 'Persona di Prova' })).toBeVisible();
+
+  const campo = page.getByLabel('Testo del ringraziamento');
+  await campo.fill('La famiglia ringrazia tutti.');
+  await page.getByRole('button', { name: 'Pubblica il ringraziamento' }).click();
+  await expect.poll(() => chiamate.length).toBe(1);
+  expect(chiamate[0]).toEqual({ p_token: TOKEN, p_testo: 'La famiglia ringrazia tutti.' });
+  await expect(page.getByRole('button', { name: 'Togli dal manifesto' })).toBeVisible();
+
+  const [libro] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('button', { name: 'Apri il libro (1 pensiero)' }).click(),
+  ]);
+  await expect(libro.locator('h1')).toHaveText('Persona di Prova');
+  await expect(libro.locator('body')).toContainText('Un abbraccio');
+  await expect(libro.locator('body')).not.toContainText('Da approvare');
+  await expect(libro.locator('body')).toContainText('La famiglia ringrazia tutti.');
+  expect(errori).toEqual([]);
+});
+
 test('service worker delle notifiche servito come JavaScript', async ({ request }) => {
   const r = await request.get('/sw.js');
   expect(r.status()).toBe(200);
