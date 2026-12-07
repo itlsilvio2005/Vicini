@@ -222,7 +222,7 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
           </p>
           <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.03] sm:text-5xl lg:text-[54px]">
             I necrologi del territorio,
-            <em className="italic text-bronze-300"> chiari e sempre aggiornati.</em>
+            <em className="italic text-bronze-300"> sempre aggiornati.</em>
           </h1>
           <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-mist">
             Consulta gli avvisi funebri pubblicati direttamente dalle imprese locali, trova subito orari e indicazioni per la
