@@ -3,6 +3,7 @@ import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
 import { Plus, Edit2, Trash2, Loader2, AlertCircle, Sparkles, Camera, Upload, Zap, Image as ImageIcon, CheckCircle2, X } from 'lucide-react';
 import { COMUNI, RITI } from '../data';
 import { normalizzaLinkDiretta } from '../lib/funerali';
+import { segnalaPubblicazione } from '../lib/avvisi';
 import { comprimiImmagine } from '../lib/immagini';
 import { KitFamiglia } from './KitFamiglia';
 import { aggiungiGiorni, cerimoniaSvolta, dataDaTestoOcr, dataInLettere, oggiRoma } from '../lib/dataFunerale';
@@ -496,6 +497,8 @@ export function DialogoPubblicazione({
       setErrore(error?.message || 'Pubblicazione non riuscita.');
       return;
     }
+    // Avvisi a chi segue il comune (Blocco 10): non blocca e non mostra errori all'agenzia.
+    segnalaPubblicazione();
     onPubblicato(data as Manifesto);
   };
 

@@ -371,3 +371,32 @@ test('icone e manifest per la schermata Home', async ({ page, request }) => {
     expect(r.headers()['content-type'], icona).toContain('image/png');
   }
 });
+
+// Blocco 10: avvisi per comune.
+test('avvisi: la finestra propone il comune della pagina, nessun dato personale richiesto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  // Il Chromium "headless shell" usato in CI risponde sempre "denied" alle
+  // notifiche (anche con grantPermissions), quindi la finestra mostrerebbe lo
+  // stato "bloccato". Qui si prova la scelta dei comuni: permesso "da chiedere".
+  await page.addInitScript(() => {
+    if ('Notification' in window) Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+  });
+  await supabaseFinto(page);
+  await page.goto('/bacheca/carpi');
+  await page.getByRole('button', { name: 'Avvisami dei nuovi manifesti' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Avvisi per comune' });
+  await expect(finestra).toBeVisible();
+  await expect(finestra.getByRole('checkbox', { name: 'Carpi' })).toBeChecked();
+  await expect(finestra.getByRole('checkbox', { name: 'Modena' })).not.toBeChecked();
+  await expect(finestra.locator('input[type="email"], input[type="tel"]')).toHaveCount(0);
+  await finestra.getByRole('checkbox', { name: 'Carpi' }).uncheck();
+  await expect(finestra.getByRole('button', { name: 'Attiva gli avvisi' })).toBeDisabled();
+  expect(errori).toEqual([]);
+});
+
+test('service worker delle notifiche servito come JavaScript', async ({ request }) => {
+  const r = await request.get('/sw.js');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toContain('javascript');
+  expect(await r.text()).toContain("addEventListener('push'");
+});

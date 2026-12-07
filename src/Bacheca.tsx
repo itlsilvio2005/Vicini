@@ -42,6 +42,7 @@ import { cerimoniaSvolta } from "./lib/dataFunerale";
 import { nomeServizioDiretta } from "./lib/funerali";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
+import { AvvisiComune } from "./components/AvvisiComune";
 import { usePensieriDi } from "./lib/pensieri";
 
 // Gruppo Pensieri: caricato solo se il flag è attivo (spento per il pilota).
@@ -391,6 +392,10 @@ export function Bacheca() {
               Vedi tutti
             </Link>
           )}
+        </div>
+
+        <div className="mb-6">
+          <AvvisiComune comuneIniziale={comuneAttivo} />
         </div>
 
         {caricamento && (

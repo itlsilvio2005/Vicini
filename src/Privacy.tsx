@@ -58,6 +58,13 @@ export function Privacy() {
               <strong className="text-ink">Omaggi virtuali:</strong> tipo di omaggio, nome (facoltativo, non viene mostrato) e
               l’impronta cifrata dell’indirizzo IP.
             </li>
+            <li id="avvisi">
+              <strong className="text-ink">Avvisi per comune (notifiche):</strong> se li attivi, salviamo l’indirizzo tecnico che il
+              tuo browser crea presso il proprio servizio di notifiche (Google, Apple, Mozilla o Microsoft), due chiavi pubbliche per
+              cifrare il messaggio e i comuni scelti. Nessun nome, email, telefono o indirizzo IP. Il testo della notifica (nome del
+              defunto, giorno e luogo del funerale, già pubblici sul manifesto) passa cifrato da quel servizio fino al tuo
+              dispositivo.
+            </li>
             <li>
               <strong className="text-ink">Account:</strong> email, nome e password. La password è gestita dal servizio di accesso
               in forma protetta e non è leggibile da noi.
@@ -129,6 +136,7 @@ export function Privacy() {
               quando le salvi e puoi ritirare in ogni momento cancellandole o scrivendoci.
             </li>
             <li>Per l’assistente con intelligenza artificiale: il tuo consenso, che dai attivandolo.</li>
+            <li>Per gli avvisi per comune: il tuo consenso, che dai attivandoli e ritiri con «Disattiva» o togliendo il permesso di notifica.</li>
             <li>Per proteggere il sito da abusi, correggere gli errori tecnici e misurare in forma aggregata come viene usato: interesse legittimo del titolare (art. 6.1.f GDPR).</li>
             <li>Non vendiamo i tuoi dati e non li usiamo per pubblicità.</li>
           </ul>
@@ -141,6 +149,7 @@ export function Privacy() {
             <li><strong className="text-ink">30 giorni:</strong> il registro degli errori tecnici del sito.</li>
             <li><strong className="text-ink">24 ore:</strong> i tentativi di ricerca di un codice nucleo, usati per limitare gli abusi.</li>
             <li><strong className="text-ink">Account, nucleo e volontà:</strong> finché non chiedi la cancellazione.</li>
+            <li><strong className="text-ink">Avvisi per comune:</strong> finché non li disattivi; l’iscrizione si cancella da sola quando il servizio di notifiche la dichiara scaduta o dopo 5 consegne fallite di fila non riceve più nulla.</li>
             <li><strong className="text-ink">Manifesti e pensieri:</strong> finché l’agenzia mantiene pubblicato il manifesto; puoi chiedere in qualsiasi momento la rimozione di un tuo pensiero.</li>
             <li>I fornitori tecnici (vedi sotto) possono tenere per un periodo limitato registri tecnici di sicurezza, come l’indirizzo IP.</li>
           </ul>
@@ -150,7 +159,8 @@ export function Privacy() {
           <p>
             Usiamo fornitori tecnici che trattano i dati per nostro conto: Supabase (database, accesso e foto, con server
             nell’Unione europea, in Irlanda), Vercel (pubblicazione del sito), OpenFreeMap e Nominatim/OpenStreetMap (mappe e coordinate delle sedi) e, solo se usi l’assistente
-            con il tuo consenso, Google. Le agenzie vedono i dati relativi ai propri manifesti. Non comunichiamo i dati ad altri.
+            con il tuo consenso, Google. Se attivi gli avvisi, le notifiche passano cifrate dal servizio di notifiche del tuo
+            browser (Google, Apple, Mozilla o Microsoft). Le agenzie vedono i dati relativi ai propri manifesti. Non comunichiamo i dati ad altri.
           </p>
           <p>
             Vercel e Google hanno sede negli Stati Uniti e possono trattare dati fuori dall’Unione europea. Questi trasferimenti
