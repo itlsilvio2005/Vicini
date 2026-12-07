@@ -8,10 +8,19 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { eUuid, useManifesti } from "./lib/manifesti";
 import { useAuth } from "./lib/auth";
 import {
-  COLONNE_PUBBLICHE_AGENZIA, archiviatoLeggibile, formattaTelefono, hrefTelefono, linkGoogleMaps, normalizzaSito,
+  COLONNE_PUBBLICHE_AGENZIA, archiviatoLeggibile, formattaTelefono, hrefTelefono, linkGoogleMaps, normalizzaSito, urlApriMaps,
 } from "./lib/profiloAgenzia";
 import { oggiRoma } from "./lib/dataFunerale";
 import { Monogram } from "./lib";
+
+interface SedePubblica {
+  nome: string;
+  indirizzo: string | null;
+  comune: string | null;
+  telefono: string | null;
+  lat: number | null;
+  lng: number | null;
+}
 
 const MappaSede = lazy(() => import("./components/MappaSede"));
 
@@ -58,6 +67,7 @@ export function AgenziaPubblica() {
   const [a, setA] = useState<SchedaAgenzia | null>(null);
   const [archiviati, setArchiviati] = useState<Archiviato[]>([]);
   const [mostraArchivio, setMostraArchivio] = useState(false);
+  const [sedi, setSedi] = useState<SedePubblica[]>([]);
 
   useEffect(() => {
     let annullato = false;
@@ -81,6 +91,11 @@ export function AgenziaPubblica() {
         setA((data as unknown as SchedaAgenzia) ?? null);
         setStato(data ? "ok" : "assente");
       });
+    // Sedi aggiuntive: la funzione espone solo nome, indirizzo, comune, telefono e coordinate (mai email o dati fiscali).
+    void supabase.rpc("sedi_pubbliche", { p_agenzia: id }).then(({ data, error }) => {
+      if (annullato || error || !Array.isArray(data)) return;
+      setSedi(data as SedePubblica[]);
+    });
     // Manifesti archiviati ancora consultabili (il database applica il limite dei 12 mesi). Mai bozze.
     void supabase
       .from("manifesti")
@@ -343,6 +358,40 @@ export function AgenziaPubblica() {
                 Indicazioni stradali <ExternalLink size={12} />
               </a>
             </div>
+          )}
+
+          {sedi.length > 0 && (
+            <section aria-label="Le nostre sedi" className="rounded-xl border border-line bg-card p-5" data-testid="sedi-pubbliche">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Le nostre sedi</p>
+              <ul className="mt-3 space-y-4">
+                {sedi.map((sd) => {
+                  const m = urlApriMaps(sd.indirizzo ?? "", sd.comune ?? "", sd.lat, sd.lng);
+                  return (
+                    <li key={`${sd.nome}-${sd.indirizzo}`} className="text-[13.5px] text-ink-soft">
+                      <p className="font-semibold text-ink">{sd.nome}</p>
+                      <p>{[sd.indirizzo, sd.comune].filter(Boolean).join(", ")}</p>
+                      {sd.telefono && (
+                        <p>
+                          <a href={hrefTelefono(sd.telefono)} className="hover:text-bronze-700">{formattaTelefono(sd.telefono)}</a>
+                        </p>
+                      )}
+                      {typeof sd.lat === "number" && typeof sd.lng === "number" && (
+                        <div className="mt-2">
+                          <Suspense fallback={<div className="h-[140px] animate-pulse rounded-lg bg-paper-deep" />}>
+                            <MappaSede lat={sd.lat} lng={sd.lng} altezza={140} etichetta={`Posizione della sede ${sd.nome}`} />
+                          </Suspense>
+                        </div>
+                      )}
+                      {m && (
+                        <a href={m} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-bronze-700 hover:underline">
+                          Apri in Maps <ExternalLink size={12} />
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
 
           {aree.length > 0 && (

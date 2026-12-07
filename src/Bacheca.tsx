@@ -1269,6 +1269,8 @@ function CordoglioModal({
   const [nome, setNome] = useState("");
   const [relazione, setRelazione] = useState("");
   const [testo, setTesto] = useState("");
+  const [privato, setPrivato] = useState(false);
+  const [recapito, setRecapito] = useState("");
   const [err, setErr] = useState<Record<string, string>>({});
   const [caricamento, setCaricamento] = useState(false);
 
@@ -1280,6 +1282,7 @@ function CordoglioModal({
     if (nome.trim().length < 2) errs.nome = "Indica il tuo nome o quello della famiglia.";
     if (testo.trim().length < 5) errs.testo = "Scrivi qualche parola di cordoglio.";
     else if (testo.trim().length > 600) errs.testo = "Massimo 600 caratteri.";
+    if (recapito.trim().length > 120) errs.recapito = "Massimo 120 caratteri.";
     setErr(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -1295,6 +1298,8 @@ function CordoglioModal({
           p_relazione: relazione.trim() || null,
           p_testo: testo.trim(),
           p_trappola: trappola,
+          p_privato: privato,
+          p_recapito: recapito.trim() || null,
         });
 
         if (error) {
@@ -1313,7 +1318,7 @@ function CordoglioModal({
     }
 
     // Il pensiero NON compare subito: resta in attesa di approvazione.
-    setNome(""); setRelazione(""); setTesto("");
+    setNome(""); setRelazione(""); setTesto(""); setPrivato(false); setRecapito("");
     setCaricamento(false);
     onClose();
     toast(MESSAGGIO_PENSIERO_INVIATO);
@@ -1345,6 +1350,23 @@ function CordoglioModal({
             maxLength={600}
             className={`${inputCls(!!err.testo)} resize-none`}
             placeholder="Poche parole sincere sono sufficienti…"
+          />
+        </Field>
+        <label className="flex cursor-pointer items-start gap-3 text-[13px] text-ink-soft">
+          <input type="checkbox" checked={privato} onChange={(e) => setPrivato(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-bronze-600" />
+          <span>
+            <strong className="block text-ink">Invia solo alla famiglia</strong>
+            Il messaggio non comparirà sul manifesto: lo leggeranno solo l’agenzia e la famiglia.
+          </span>
+        </label>
+        <Field label="Come contattarti" hint="facoltativo, visibile solo all’agenzia" error={err.recapito}>
+          <input
+            value={recapito}
+            onChange={(e) => setRecapito(e.target.value)}
+            maxLength={120}
+            className={inputCls(!!err.recapito)}
+            placeholder="Telefono o email, se vuoi essere ricontattato"
+            autoComplete="off"
           />
         </Field>
 

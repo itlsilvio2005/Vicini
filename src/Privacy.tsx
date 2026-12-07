@@ -52,7 +52,8 @@ export function Privacy() {
             </li>
             <li>
               <strong className="text-ink">Pensieri di cordoglio:</strong> nome, legame con la persona (facoltativo) e testo. Sono
-              pubblici sul manifesto. Non scrivere dati che non vuoi rendere visibili.
+              pubblici sul manifesto solo dopo l’approvazione, a meno che tu scelga «Invia solo alla famiglia»: in quel caso li leggono
+              solo l’agenzia e la famiglia. Se indichi un recapito (facoltativo) lo vede solo l’agenzia. Non scrivere dati che non vuoi rendere visibili.
             </li>
             <li>
               <strong className="text-ink">Omaggi virtuali:</strong> tipo di omaggio, nome (facoltativo, non viene mostrato) e
