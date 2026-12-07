@@ -56,3 +56,13 @@ test('limite per utente', () => {
   assert.ok(!limiteUtente('u-limite', 1001));
   assert.ok(limiteUtente('u-limite', 1000 + 61 * 60 * 1000));
 });
+
+// Blocco 18: il sito mostra il motivo vero dell'errore, non sempre «non risponde».
+import { messaggioErroreMiglioramento } from '../src/lib/editorManifesto.ts';
+test('messaggi di errore della correzione per stato HTTP', () => {
+  assert.match(messaggioErroreMiglioramento(503, 'Correzione non disponibile.'), /non è ancora attiva/);
+  assert.match(messaggioErroreMiglioramento(429), /Troppe correzioni/);
+  assert.match(messaggioErroreMiglioramento(403), /agenzie approvate/);
+  assert.equal(messaggioErroreMiglioramento(400, 'Testo non valido (da 10 a 4000 caratteri).'), 'Testo non valido (da 10 a 4000 caratteri).');
+  assert.match(messaggioErroreMiglioramento(null), /non risponde/);
+});

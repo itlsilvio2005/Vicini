@@ -499,12 +499,13 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
               <ul className="space-y-2 text-sm">
                 <li><a className="font-medium text-bronze-700 underline" href="/termini" target="_blank" rel="noopener">Termini d’uso</a></li>
                 <li><a className="font-medium text-bronze-700 underline" href="/privacy" target="_blank" rel="noopener">Informativa privacy</a></li>
+                <li><a className="font-medium text-bronze-700 underline" href="/dpa" target="_blank" rel="noopener">Accordo sul trattamento dei dati (DPA): leggi e stampa</a></li>
                 <li>
                   <a
                     className="font-medium text-bronze-700 underline"
-                    href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Richiesta DPA: ${dati.nome || salvato.nome}`)}`}
+                    href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Firma DPA: ${dati.nome || salvato.nome}`)}`}
                   >
-                    Richiedi l’accordo sul trattamento dei dati (DPA)
+                    Richiedi la firma del DPA
                   </a>
                 </li>
                 <li>

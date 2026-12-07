@@ -137,7 +137,7 @@ test('Nucleo senza accesso: niente codice finto, niente recapito, avviso onesto'
   expect(errori).toEqual([]);
 });
 
-for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/mappa', '/imprese', '/oggi']) {
+for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/dpa', '/mappa', '/imprese', '/oggi']) {
   test(`la pagina ${percorso} si apre`, async ({ page }) => {
     const errori = raccogliErrori(page);
     // Le immagini locali mancanti non danno 404: il fallback SPA (vite preview e Vercel)
@@ -1136,7 +1136,7 @@ test('note di rilascio: versioni reali, ricerca e filtro per tag', async ({ page
   await apriAreaAgenzia(page);
   await page.goto('/dashboard-agenzia/novita');
   const note = page.getByTestId('nota-rilascio');
-  await expect(note.first()).toContainText('Blocco 16');
+  await expect(note.first()).toContainText('Blocco 18');
   const tutte = await note.count();
   expect(tutte).toBeGreaterThanOrEqual(5);
   await page.getByLabel('Cerca nelle note di rilascio').fill('anniversari');
@@ -1381,6 +1381,8 @@ test('dati aziendali: dati fiscali riservati validati e salvati a parte, piano e
   await expect(page.getByRole('link', { name: 'Termini d’uso' })).toHaveAttribute('href', '/termini');
   await expect(page.getByRole('link', { name: 'Informativa privacy' })).toHaveAttribute('href', '/privacy');
   await expect(page.getByRole('link', { name: /Richiedi la rimozione di dati/ })).toHaveAttribute('href', /^mailto:/);
+  await expect(page.getByRole('link', { name: /DPA\): leggi e stampa/ })).toHaveAttribute('href', '/dpa');
+  await expect(page.getByRole('link', { name: 'Richiedi la firma del DPA' })).toHaveAttribute('href', /^mailto:.*Firma%20DPA/);
   expect(errori).toEqual([]);
 });
 
@@ -1531,5 +1533,153 @@ test('telefono 375px: cordogli con dati e tre schede dei dati aziendali senza sc
     await page.getByRole('tab', { name: t }).click();
     await larghezzaOk(`dati aziendali, ${t}`);
   }
+  expect(errori).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// Blocco 18: dashboard agenzia completata e migliorata
+// ---------------------------------------------------------------------------
+const ID_B1 = '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1b01';
+const ID_B2 = '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1b02';
+const ELENCO_18 = [
+  { ...MANIFESTO, agenzia_id: AG_ID, nome_defunto: 'Nicolò Bianchi', comune: 'Carpi', pubblicato: true, archiviato_il: null, funerale_data: isoTraGiorni(0), funerale_ora: '15:00', updated_at: '2026-12-01T09:00:00Z' },
+  { ...MANIFESTO, id: ID_B1, agenzia_id: AG_ID, nome_defunto: 'Anna Bozza', pubblicato: false, archiviato_il: null, funerale_data: null, created_at: '2026-11-20T09:00:00Z', updated_at: '2026-11-20T09:00:00Z' },
+  { ...MANIFESTO, id: ID_B2, agenzia_id: AG_ID, nome_defunto: 'Carlo Archivio', pubblicato: false, archiviato_il: '2026-11-25T01:30:00Z', funerale_data: isoTraGiorni(1), funerale_ora: '9:30', updated_at: '2026-11-25T09:00:00Z' },
+];
+
+test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nell\'indirizzo, conferme nella pagina', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page, { manifesti: ELENCO_18 });
+  let cancellati = 0;
+  await page.route('https://test.supabase.co/rest/v1/manifesti*', (route) => {
+    if (route.request().method() === 'DELETE') {
+      cancellati++;
+      return route.fulfill({ status: 204, body: '' });
+    }
+    return route.fallback();
+  });
+  await page.goto('/dashboard-agenzia/manifesti');
+  await expect(page.getByRole('heading', { name: 'Manifesti', level: 1 })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Tutti/ })).toContainText('3');
+  await expect(page.getByRole('tab', { name: /Bozze/ })).toContainText('1');
+  await expect(page.getByTestId('riga-manifesto')).toHaveCount(3);
+
+  // Ricerca senza accenti
+  await page.getByPlaceholder('Cerca per nome o comune').fill('nicolo');
+  await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
+  await expect(page.getByTestId('riga-manifesto')).toContainText('Nicolò Bianchi');
+  // Pubblicato: si ritira, non si elimina
+  await expect(page.getByRole('button', { name: 'Elimina Nicolò Bianchi' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ritira' }).click();
+  const conferma = page.getByRole('alertdialog');
+  await expect(conferma).toContainText('Ritirare il manifesto?');
+  await conferma.getByRole('button', { name: 'Annulla' }).click();
+  await expect(conferma).toHaveCount(0);
+
+  // Filtri senza risultati: stato vuoto con azzeramento
+  await page.getByPlaceholder('Cerca per nome o comune').fill('nessuno così');
+  await expect(page.getByTestId('nessun-risultato')).toBeVisible();
+  await page.getByRole('button', { name: 'Azzera i filtri' }).click();
+  await expect(page.getByTestId('riga-manifesto')).toHaveCount(3);
+
+  // Scheda Bozze: resta nell'indirizzo; eliminazione con conferma
+  await page.getByRole('tab', { name: /Bozze/ }).click();
+  await expect(page).toHaveURL(/\/dashboard-agenzia\/manifesti\?stato=bozza$/);
+  await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Elimina Anna Bozza' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Elimina' }).click();
+  await expect.poll(() => cancellati).toBe(1);
+  await expect(page.getByTestId('nessun-risultato')).toBeVisible();
+
+  // Link diretto a una scheda
+  await page.goto('/dashboard-agenzia/manifesti?stato=archiviato');
+  await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Togli dal link' })).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('home agenzia: agenda «Da fare», confronto col periodo precedente e guida per partire', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page, { manifesti: ELENCO_18 });
+  // Ultimi 7 giorni: 10 cordogli; ultimi 14: 15 → periodo precedente 5, +100%.
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_andamento', (route) => {
+    const g = JSON.parse(route.request().postData() || '{}').p_giorni;
+    return jsonRoute(route, [{ pensieri_periodo: g === 14 ? 15 : 10, omaggi_periodo: g === 14 ? 4 : 4, aperture_periodo: g === 14 ? 30 : 10 }]);
+  });
+  await page.goto('/dashboard-agenzia');
+  await expect(page.getByTestId('kpi-cordogli')).toContainText('10');
+  await expect(page.getByTestId('kpi-cordogli-confronto')).toContainText('+100% sul periodo precedente');
+  await expect(page.getByTestId('kpi-visite-confronto')).toContainText('−50% sul periodo precedente');
+  await expect(page.getByTestId('kpi-omaggi-confronto')).toHaveCount(0); // precedente a zero: nessun confronto inventato
+
+  const cerimonie = page.getByTestId('agenda-cerimonie');
+  await expect(cerimonie).toContainText('Nicolò Bianchi');
+  await expect(cerimonie).toContainText('Oggi ore 15:00');
+  await expect(cerimonie).toContainText('Carlo Archivio');
+  await expect(cerimonie).toContainText('Domani ore 9:30');
+  await expect(page.getByTestId('agenda-bozze')).toContainText('Anna Bozza');
+  await expect(page.getByTestId('agenda-cordogli')).toContainText('Nessun cordoglio in attesa.');
+
+  // Guida: logo mancante e scheda non pubblica (AGENZIA_PROPRIA), si nasconde e resta nascosta
+  const guida = page.getByTestId('guida-avvio');
+  await expect(guida).toContainText('Carica il logo');
+  await guida.getByRole('button', { name: 'Nascondi la guida' }).click();
+  await expect(guida).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('agenda')).toBeVisible();
+  await expect(page.getByTestId('guida-avvio')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('scorciatoie da tastiera: ? elenco, g m Manifesti, n nuovo manifesto, mai mentre si scrive', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await apriAreaAgenzia(page, { manifesti: ELENCO_18 });
+  await page.goto('/dashboard-agenzia');
+  await expect(page.getByTestId('kpi-visite')).toBeVisible();
+  await page.keyboard.press('?');
+  const aiuto = page.getByRole('dialog', { name: 'Scorciatoie da tastiera' });
+  await expect(aiuto).toContainText('Nuovo manifesto');
+  await page.keyboard.press('Escape');
+  await expect(aiuto).toHaveCount(0);
+
+  await page.keyboard.press('g');
+  await page.keyboard.press('m');
+  await expect(page).toHaveURL(/\/dashboard-agenzia\/manifesti$/);
+
+  // Scrivendo nella ricerca la «n» resta una lettera
+  await page.getByPlaceholder('Cerca per nome o comune').fill('');
+  await page.getByPlaceholder('Cerca per nome o comune').press('n');
+  await expect(page.getByPlaceholder('Cerca per nome o comune')).toHaveValue('n');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('heading', { name: 'Manifesti', level: 1 }).click();
+  await page.keyboard.press('n');
+  await expect(page.getByRole('dialog').first()).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('menu: Anniversari senza «presto», «da attivare» solo sui servizi spenti', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await apriAreaAgenzia(page, { moduli: { whatsapp: true } });
+  await page.goto('/dashboard-agenzia');
+  const nav = page.getByRole('navigation', { name: 'Sezioni' });
+  await expect(nav.getByRole('button', { name: 'Anniversari', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'WhatsApp', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: /Fiori.*da attivare/ })).toBeVisible();
+  await expect(nav.getByText('presto')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('DPA: pagina da leggere e stampare, segnata come bozza, non indicizzabile; collegata dai dati aziendali', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/dpa');
+  await expect(page.getByRole('heading', { name: /Accordo sul trattamento dei dati/ })).toBeVisible();
+  await expect(page.getByTestId('dpa-bozza')).toContainText('Bozza in revisione');
+  await expect(page.getByRole('button', { name: 'Stampa o salva in PDF' })).toBeVisible();
+  await expect(page.getByText('Sub-responsabili', { exact: false })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   expect(errori).toEqual([]);
 });

@@ -435,3 +435,13 @@ export function erroriSalvataggio(d: DatiEditor): string[] {
   if (d.mostra_epigrafe && !d.immagine_manifesto_url.trim()) e.push("Carica l'immagine dell'epigrafe prima di mostrarla.");
   return e;
 }
+
+/** Messaggio chiaro per l'agenzia, a partire dallo stato HTTP della funzione migliora-testo. */
+export function messaggioErroreMiglioramento(stato: number | null, errore?: string | null): string {
+  if (stato === 503) return 'La correzione automatica non è ancora attiva su Vicini. Il tuo testo è intatto.';
+  if (stato === 429) return errore || 'Troppe correzioni in questa ora. Riprova più tardi.';
+  if (stato === 403) return 'La correzione automatica è riservata alle agenzie approvate.';
+  if (stato === 400 && errore) return errore;
+  if (stato === 404) return 'Il servizio di correzione non è disponibile in questo momento.';
+  return errore || 'Il servizio di correzione non risponde. Riprova tra poco.';
+}
