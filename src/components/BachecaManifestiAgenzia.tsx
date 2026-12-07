@@ -185,6 +185,65 @@ export function analizzaTestoManifesto(rawText: string, oggi: string = oggiRoma(
   return r;
 }
 
+interface StatisticheManifesto {
+  manifesto_id: string;
+  aperture: number;
+  dal_qr: number;
+  da_avviso: number;
+  pensieri: number;
+  omaggi: number;
+  avvisati: number | null;
+}
+
+/** Numeri di un manifesto: solo conteggi, nessuna persona. */
+function RigaStatistiche({ s, pubblicato }: { s?: StatisticheManifesto; pubblicato: boolean }) {
+  if (!s) return null;
+  if (!pubblicato && !s.aperture) return null;
+  const voci = [
+    `${s.aperture} ${s.aperture === 1 ? 'apertura' : 'aperture'}`,
+    s.dal_qr ? `${s.dal_qr} dal QR` : '',
+    s.da_avviso ? `${s.da_avviso} da notifica` : '',
+    `${s.pensieri} ${s.pensieri === 1 ? 'pensiero' : 'pensieri'}`,
+    s.omaggi ? `${s.omaggi} ${s.omaggi === 1 ? 'omaggio' : 'omaggi'}` : '',
+    s.avvisati ? `avvisate ${s.avvisati} persone` : '',
+  ].filter(Boolean);
+  return (
+    <p className="mt-3 rounded-lg bg-stone-50 px-3 py-2 text-sm text-gray-600" data-testid="statistiche-manifesto">
+      <span className="font-semibold text-gray-800">Visite:</span> {voci.join(' · ')}
+    </p>
+  );
+}
+
+/** Guida per l'agenzia che non ha ancora nessun manifesto. */
+function PrimiPassi({ onCrea }: { onCrea: () => void }) {
+  const passi = [
+    ['Completa il profilo', 'Nella scheda Profilo: telefono H24, indirizzo e foto della sede. Compaiono nella scheda pubblica dell\'agenzia.'],
+    ['Crea il manifesto da una foto', 'Fotografa il manifesto di carta: il sito legge i dati e li propone, tu controlli e correggi. Resta bozza finché non lo pubblichi.'],
+    ['Pubblica e invia il kit alla famiglia', 'Con un tocco la famiglia riceve il link su WhatsApp. Chi ha attivato gli avvisi nel comune riceve la notifica.'],
+    ['Metti il QR sul manifesto di carta', 'Scarica il QR dal kit: chi lo inquadra lascia un pensiero senza cercare niente. Qui vedrai quante persone lo usano.'],
+  ];
+  return (
+    <div className="bg-white rounded-xl shadow-sm p-6 sm:p-8" data-testid="primi-passi">
+      <h3 className="font-display text-xl font-semibold text-gray-900">Il primo manifesto in 10 minuti</h3>
+      <p className="mt-1 text-sm text-gray-600">Nessun manifesto creato. Quattro passi, nell'ordine:</p>
+      <ol className="mt-4 space-y-3">
+        {passi.map(([titolo, testo], i) => (
+          <li key={titolo} className="flex gap-3">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-bronze-100 text-sm font-bold text-bronze-700">{i + 1}</span>
+            <span className="text-sm text-gray-600">
+              <strong className="block text-gray-900">{titolo}</strong>
+              {testo}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button onClick={onCrea} className="mt-6 px-6 py-3 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600">
+        Crea il primo manifesto
+      </button>
+    </div>
+  );
+}
+
 export function BachecaManifestiAgenzia({ agenziaId }: Props) {
   const [manifesti, setManifesti] = useState<Manifesto[]>([]);
   const [caricamento, setCaricamento] = useState(true);
@@ -192,6 +251,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
   const [mostraForm, setMostraForm] = useState(false);
   const [manifestoEdit, setManifestoEdit] = useState<Manifesto | null>(null);
   const [daPubblicare, setDaPubblicare] = useState<Manifesto | null>(null);
+  const [statistiche, setStatistiche] = useState<Record<string, StatisticheManifesto>>({});
 
   useEffect(() => {
     caricaManifesti();
@@ -213,6 +273,11 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
 
       if (error) throw error;
       setManifesti(data || []);
+      // Numeri di aperture: se la funzione non c'è ancora (SQL non applicato) la lista funziona lo stesso.
+      const { data: righe } = await supabase.rpc('agenzia_statistiche_manifesti');
+      if (Array.isArray(righe)) {
+        setStatistiche(Object.fromEntries((righe as StatisticheManifesto[]).map((r) => [r.manifesto_id, r])));
+      }
     } catch (err) {
       console.error('Errore caricamento bacheca:', err);
       setErrore('Impossibile caricare i manifesti. Riprova più tardi.');
@@ -307,15 +372,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
       </div>
 
       {manifesti.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
-          <p className="text-gray-500 mb-4">Nessun manifesto creato</p>
-          <button
-            onClick={() => setMostraForm(true)}
-            className="px-6 py-3 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600"
-          >
-            Crea il primo manifesto
-          </button>
-        </div>
+        <PrimiPassi onCrea={() => setMostraForm(true)} />
       ) : (
         <div className="grid gap-4">
           {manifesti.map((manifesto) => (
@@ -417,6 +474,8 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                 <span>Creato: {new Date(manifesto.created_at).toLocaleDateString('it-IT')}</span>
                 <span>Aggiornato: {new Date(manifesto.updated_at).toLocaleDateString('it-IT')}</span>
               </div>
+
+              <RigaStatistiche s={statistiche[manifesto.id]} pubblicato={!!manifesto.pubblicato} />
 
               <KitFamiglia
                 manifestoId={manifesto.id}
