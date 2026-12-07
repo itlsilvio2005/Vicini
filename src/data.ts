@@ -339,8 +339,10 @@ export interface Manifesto {
   commiato: { tipo: "Tumulazione" | "Cremazione" | "Inumazione"; luogo: string; cimitero: string };
   agenzia: string;
   /** Dati dell'agenzia letti dal database (assenti nei manifesti di esempio). */
-  agenziaInfo?: { nome: string; indirizzo: string; telefono: string; email: string };
+  agenziaInfo?: { nome: string; indirizzo: string; telefono: string; email: string; logo?: string | null };
   pubblicato: string;
+  /** Data (ISO) in cui il job notturno l'ha ritirato: il manifesto è in sola lettura. */
+  archiviato?: string | null;
   pensieri: Pensiero[];
 }
 

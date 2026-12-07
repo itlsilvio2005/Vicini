@@ -62,6 +62,13 @@ export interface Agenzia {
   orari_apertura: string | null;
   servizi_offerti: string[] | null;
   aree_coperte: string[] | null;
+  /** Blocco 7: secondo recapito, sito, comune della sede, coordinate verificate, scheda pubblica. */
+  telefono_secondario?: string | null;
+  sito_web?: string | null;
+  comune?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  scheda_pubblica?: boolean;
   created_at: string;
   updated_at: string;
 }

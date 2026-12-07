@@ -146,3 +146,160 @@ for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '
     expect(errori).toEqual([]);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Blocco 7: scheda pubblica dell'agenzia, manifesti archiviati, profilo in dashboard
+// ---------------------------------------------------------------------------
+const AG_ID = 'a0000000-0000-4000-8000-000000000001';
+const UTENTE_AG = 'c0000000-0000-4000-8000-0000000000aa';
+const SCHEDA = {
+  id: AG_ID, nome: 'Agenzia di Prova', indirizzo: 'Via Agenzia 3', telefono: '059 000000', email: 'prova@example.invalid',
+  descrizione: 'Impresa di prova per i test automatici.', logo_url: null, foto_sede_url: null,
+  orari_apertura: 'Lun-Ven 9-12', servizi_offerti: ['Cremazione'], aree_coperte: ['Modena', 'Nonantola'],
+  telefono_secondario: '333 123 4567', sito_web: 'https://agenzia.example', comune: 'Modena', lat: null, lng: null,
+  scheda_pubblica: true,
+};
+const ID_ARCH = '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a03';
+const ARCHIVIATO = {
+  ...MANIFESTO, id: ID_ARCH, nome_defunto: 'Persona Archiviata', pubblicato: false,
+  funerale_data: isoTraGiorni(-40), archiviato_il: `${isoTraGiorni(-9)}T01:30:00Z`,
+};
+
+/** Supabase finto con risposte per singolo oggetto (maybeSingle/single) e per tabella. */
+async function supabaseCompleto(page: Page, opz: {
+  manifesti?: unknown[]; singoli?: Record<string, unknown>; agenzia?: unknown | null; archiviati?: unknown[];
+  profilo?: unknown; agenziaPropria?: unknown; patch?: (corpo: any) => void;
+} = {}) {
+  await page.route('https://test.supabase.co/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const oggetto = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    const rispondi = (dati: unknown) => {
+      if (oggetto) {
+        const riga = Array.isArray(dati) ? dati[0] : dati;
+        if (!riga) return route.fulfill({ status: 406, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST116', message: 'no rows' }) });
+        return route.fulfill({ status: 200, contentType: 'application/vnd.pgrst.object+json', body: JSON.stringify(riga) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dati) });
+    };
+    const p = url.pathname;
+    if (p.startsWith('/rest/v1/manifesti')) {
+      const filtroId = url.searchParams.get('id');
+      if (filtroId) return rispondi(opz.singoli?.[filtroId.replace('eq.', '')] ? [opz.singoli[filtroId.replace('eq.', '')]] : []);
+      if (url.searchParams.get('archiviato_il')) return rispondi(opz.archiviati ?? []);
+      return rispondi(opz.manifesti ?? [MANIFESTO]);
+    }
+    if (p.startsWith('/rest/v1/agenzie')) {
+      if (req.method() === 'PATCH') {
+        const corpo = JSON.parse(req.postData() || '{}');
+        opz.patch?.(corpo);
+        return rispondi({ ...(opz.agenziaPropria as object), ...corpo });
+      }
+      if (url.searchParams.get('user_id')) return rispondi(opz.agenziaPropria ? [opz.agenziaPropria] : []);
+      return rispondi(opz.agenzia ? [opz.agenzia] : []);
+    }
+    if (p.startsWith('/rest/v1/profilo_utenti')) return rispondi(opz.profilo ? [opz.profilo] : []);
+    if (p.startsWith('/rest/v1/rpc/')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    if (p.startsWith('/auth/v1/user')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: UTENTE_AG, email: 'agenzia@example.invalid' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+}
+
+test('scheda pubblica dell\'agenzia da anonimo: chiamata H24, Maps, manifesti', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseCompleto(page, { agenzia: SCHEDA, archiviati: [] });
+  await page.goto(`/agenzia/${AG_ID}`);
+  await expect(page.getByRole('heading', { name: 'Agenzia di Prova', level: 1 })).toBeVisible();
+  await expect(page.getByText('Impresa accreditata')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Chiama 24 ore su 24/ })).toHaveAttribute('href', 'tel:+39059000000');
+  await expect(page.getByRole('link', { name: /Apri in Google Maps/ })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=/);
+  await expect(page.getByRole('link', { name: /Sito web/ })).toHaveAttribute('href', 'https://agenzia.example');
+  await expect(page.getByRole('link', { name: /Persona di Prova/ })).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('dal manifesto si arriva alla scheda dell\'agenzia', async ({ page }) => {
+  await supabaseCompleto(page, { agenzia: SCHEDA });
+  await page.goto(`/manifesto/${ID}`);
+  await page.getByRole('link', { name: 'Agenzia di Prova' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/agenzia/${AG_ID}$`));
+  await expect(page.getByRole('heading', { name: 'Agenzia di Prova', level: 1 })).toBeVisible();
+});
+
+test('agenzia non visibile: scheda non disponibile', async ({ page }) => {
+  await supabaseCompleto(page, { agenzia: null });
+  await page.goto(`/agenzia/${AG_ID}`);
+  await expect(page.getByRole('heading', { name: 'Scheda non disponibile' })).toBeVisible();
+});
+
+test('manifesto archiviato: il link si apre in sola lettura', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseCompleto(page, { manifesti: [], singoli: { [ID_ARCH]: ARCHIVIATO } });
+  await page.goto(`/manifesto/${ID_ARCH}`);
+  await expect(page).toHaveURL(new RegExp(`/manifesto/${ID_ARCH}$`));
+  await expect(page.getByRole('heading', { name: /Persona Archiviata/ })).toBeVisible();
+  await expect(page.getByText('Manifesto archiviato.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lascia un Pensiero/ })).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('manifesto oltre i 12 mesi o ritirato: avviso, non rinvio muto', async ({ page }) => {
+  await supabaseCompleto(page, { manifesti: [] });
+  await page.goto(`/manifesto/${ID_ARCH}`);
+  await expect(page.getByRole('heading', { name: 'Manifesto non più disponibile' })).toBeVisible();
+});
+
+/** Sessione Supabase finta in localStorage: il client la legge senza chiamare la rete. */
+async function accediComeAgenzia(page: Page) {
+  const scade = Math.floor(Date.now() / 1000) + 3600;
+  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UTENTE_AG, role: 'authenticated', exp: scade, aud: 'authenticated' })}.firma`;
+  const sessione = {
+    access_token: jwt, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: scade,
+    user: { id: UTENTE_AG, email: 'agenzia@example.invalid', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' },
+  };
+  await page.addInitScript((s) => localStorage.setItem('sb-test-auth-token', s), JSON.stringify(sessione));
+}
+
+test('vista profilo in dashboard: sezioni, completezza, validazione e salvataggio sicuro', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const patch: any[] = [];
+  const propria = { ...SCHEDA, user_id: UTENTE_AG, logo_url: null, scheda_pubblica: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, {
+    profilo: { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'agenzia', nome_completo: null, telefono: null },
+    agenziaPropria: propria,
+    patch: (c) => patch.push(c),
+  });
+  await page.goto('/dashboard-agenzia');
+  await page.getByRole('button', { name: 'Profilo' }).click();
+
+  await expect(page.getByRole('heading', { name: "Profilo dell'impresa" })).toBeVisible();
+  for (const s of ["Identità dell'impresa", 'Contatti operativi', 'Sede principale', 'Scheda pubblica', 'Account e sicurezza']) {
+    await expect(page.getByRole('heading', { name: s })).toBeVisible();
+  }
+  await expect(page.getByText('Aggiungi il logo e una breve descrizione per completare la scheda.')).toBeVisible();
+  await expect(page.getByText('Impresa accreditata')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Account e sicurezza' }).getByText('agenzia@example.invalid')).toBeVisible();
+
+  // Validazione inline e stato "modifiche non salvate"
+  const email = page.getByLabel(/Email pubblica/);
+  await email.fill('non-una-email');
+  await email.blur();
+  await expect(page.getByText('Email non valida (es. info@agenzia.it).')).toBeVisible();
+  await expect(page.getByText('Modifiche non salvate')).toBeVisible();
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByText('Correggi i campi evidenziati prima di salvare.')).toBeVisible();
+  expect(patch).toHaveLength(0);
+
+  // Correzione e salvataggio: nel corpo della richiesta mai campi protetti
+  await email.fill('info@agenzia.example');
+  await page.getByLabel(/Telefono reperibilità H24/).fill('0591234567');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByText(/Profilo salvato alle/)).toBeVisible();
+  expect(patch).toHaveLength(1);
+  expect(patch[0].telefono).toBe('059 123 4567');
+  for (const vietato of ['id', 'user_id', 'created_at', 'updated_at', 'ruolo']) expect(patch[0]).not.toHaveProperty(vietato);
+  await expect(page.getByText('Modifiche non salvate')).toBeHidden();
+  expect(errori).toEqual([]);
+});

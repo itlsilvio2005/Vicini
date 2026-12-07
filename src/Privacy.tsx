@@ -103,7 +103,9 @@ export function Privacy() {
           </p>
           <p>
             Per mostrare la mappa il tuo browser contatta OpenFreeMap (mappe basate su OpenStreetMap): questo servizio vede il tuo
-            indirizzo IP e il tipo di browser. Le foto caricate dalle agenzie sono ospitate da Supabase.
+            indirizzo IP e il tipo di browser. Le foto caricate dalle agenzie sono ospitate da Supabase. Quando un’agenzia verifica
+            l’indirizzo della propria sede, il suo browser invia quell’indirizzo a Nominatim (servizio di ricerca di OpenStreetMap)
+            per ricavare le coordinate; non vengono inviati altri dati.
           </p>
         </Sezione>
 
@@ -147,7 +149,7 @@ export function Privacy() {
         <Sezione titolo="Chi può vedere i dati">
           <p>
             Usiamo fornitori tecnici che trattano i dati per nostro conto: Supabase (database, accesso e foto, con server
-            nell’Unione europea, in Irlanda), Vercel (pubblicazione del sito), OpenFreeMap (mappe) e, solo se usi l’assistente
+            nell’Unione europea, in Irlanda), Vercel (pubblicazione del sito), OpenFreeMap e Nominatim/OpenStreetMap (mappe e coordinate delle sedi) e, solo se usi l’assistente
             con il tuo consenso, Google. Le agenzie vedono i dati relativi ai propri manifesti. Non comunichiamo i dati ad altri.
           </p>
           <p>

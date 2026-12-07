@@ -1,337 +1,870 @@
-import { useState } from 'react';
-import { supabase, Agenzia } from '../lib/supabase';
-import { Upload, Save, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
-import { validaDatiAgenzia } from '../lib/validazione';
+import { createPortal } from 'react-dom';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle, BadgeCheck, Building2, CheckCircle, ExternalLink, Globe, ImagePlus, KeyRound, Loader2, LogOut,
+  Mail, MapPin, Phone, Save, ShieldCheck, Trash2, Undo2,
+} from 'lucide-react';
+import { supabase, type Agenzia } from '../lib/supabase';
+import { useAuth } from '../lib/auth';
+import { useToast } from '../lib';
+import { EMAIL_CONTATTO } from '../data';
+import { passwordSicura } from '../lib/validazione';
+import {
+  completezzaProfilo, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
+  payloadProfilo, percorsoDaUrl, percorsoImmagine, profiloModificato, validaProfilo,
+  type DatiProfilo, type ErroriProfilo,
+} from '../lib/profiloAgenzia';
+
+const MappaSede = lazy(() => import('./MappaSede'));
 
 interface Props {
   agenzia: Agenzia;
+  /** Ricarica l'agenzia nel genitore dopo un salvataggio. */
   onAggiornato: () => void;
+  /** Avvisa il genitore (cambio scheda della dashboard) se ci sono modifiche non salvate. */
+  onModificheNonSalvate?: (sporco: boolean) => void;
 }
 
-export function ProfiloAgenzia({ agenzia, onAggiornato }: Props) {
-  const [caricamento, setCaricamento] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [messaggio, setMessaggio] = useState<{ tipo: 'success' | 'error'; testo: string } | null>(null);
-  
-  const [formData, setFormData] = useState({
-    nome: agenzia.nome,
-    indirizzo: agenzia.indirizzo,
-    descrizione: agenzia.descrizione || '',
-    telefono: agenzia.telefono,
-    email: agenzia.email,
-    orari_apertura: agenzia.orari_apertura || '',
-    servizi_offerti: agenzia.servizi_offerti?.join(', ') || '',
-    aree_coperte: agenzia.aree_coperte?.join(', ') || '',
-    logo_url: agenzia.logo_url || '',
-    foto_sede_url: agenzia.foto_sede_url || '',
-  });
+type Esito = { tipo: 'ok' | 'errore'; testo: string } | null;
+type TipoImmagine = 'logo' | 'sede';
+const BUCKET: Record<TipoImmagine, string> = { logo: 'agenzie-loghi', sede: 'agenzie-foto-sede' };
+const COLONNA: Record<TipoImmagine, 'logo_url' | 'foto_sede_url'> = { logo: 'logo_url', sede: 'foto_sede_url' };
 
-  const handleUploadFoto = async (e: React.ChangeEvent<HTMLInputElement>, tipo: 'logo' | 'sede') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+/** Messaggi del database tradotti per l'agenzia (mai il testo tecnico grezzo). */
+function messaggioErrore(err: { code?: string; message?: string } | null): string {
+  const code = err?.code ?? '';
+  const msg = (err?.message ?? '').toLowerCase();
+  if (code === '23514') return 'Un campo non è nel formato corretto. Controlla i campi evidenziati.';
+  if (code === '42501' || msg.includes('row-level security') || msg.includes('permission')) {
+    return 'Operazione non consentita per questo account. Se il problema continua contatta Vicini.';
+  }
+  if (code === '22023' && err?.message) return err.message;
+  if (msg.includes('fetch') || msg.includes('network')) return 'Connessione assente o instabile. Riprova.';
+  return 'Salvataggio non riuscito. Riprova tra poco.';
+}
 
-    setUploading(true);
-    setMessaggio(null);
+export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }: Props) {
+  const { utente, logout } = useAuth();
+  const toast = useToast();
+  const [salvato, setSalvato] = useState<DatiProfilo>(() => daAgenzia(agenzia));
+  const [dati, setDati] = useState<DatiProfilo>(() => daAgenzia(agenzia));
+  const [immagini, setImmagini] = useState({ logo_url: agenzia.logo_url, foto_sede_url: agenzia.foto_sede_url });
+  const [toccati, setToccati] = useState<Set<keyof DatiProfilo>>(new Set());
+  const [tentato, setTentato] = useState(false);
+  const [salvataggio, setSalvataggio] = useState(false);
+  const [esito, setEsito] = useState<Esito>(null);
 
-    try {
-      const ESTENSIONI: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-      const fileExt = ESTENSIONI[file.type];
-      if (!fileExt) throw new Error('formato non supportato (usa JPG, PNG o WebP)');
-      if (file.size > 5 * 1024 * 1024) throw new Error('il file supera 5 MB');
-      // Cartella = id dell'agenzia: le regole di Storage (blocco 5) permettono di scrivere solo lì.
-      const filePath = `${agenzia.id}/${tipo}-${Date.now()}.${fileExt}`;
+  const sporco = useMemo(() => profiloModificato(dati, salvato), [dati, salvato]);
+  const errori = useMemo(() => validaProfilo(dati), [dati]);
+  const completezza = useMemo(() => completezzaProfilo(dati, immagini.logo_url), [dati, immagini.logo_url]);
 
-      const { error: uploadError } = await supabase.storage
-        .from(tipo === 'logo' ? 'agenzie-loghi' : 'agenzie-foto-sede')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from(tipo === 'logo' ? 'agenzie-loghi' : 'agenzie-foto-sede')
-        .getPublicUrl(filePath);
-
-      setFormData({
-        ...formData,
-        [tipo === 'logo' ? 'logo_url' : 'foto_sede_url']: data.publicUrl,
-      });
-
-      setMessaggio({ tipo: 'success', testo: 'Foto caricata con successo' });
-    } catch (error: any) {
-      setMessaggio({ tipo: 'error', testo: 'Errore durante il caricamento: ' + error.message });
-    } finally {
-      setUploading(false);
+  // Dati aggiornati dal genitore: si riallinea solo se non ci sono modifiche in corso.
+  useEffect(() => {
+    setImmagini({ logo_url: agenzia.logo_url, foto_sede_url: agenzia.foto_sede_url });
+    if (!sporco) {
+      const d = daAgenzia(agenzia);
+      setSalvato(d);
+      setDati(d);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agenzia]);
+
+  useEffect(() => {
+    onModificheNonSalvate?.(sporco);
+  }, [sporco, onModificheNonSalvate]);
+
+  // Chiudere o ricaricare la pagina con modifiche aperte: il browser chiede conferma.
+  useEffect(() => {
+    if (!sporco) return;
+    const avvisa = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', avvisa);
+    return () => window.removeEventListener('beforeunload', avvisa);
+  }, [sporco]);
+
+  const imposta = useCallback(<K extends keyof DatiProfilo>(k: K, v: DatiProfilo[K]) => {
+    setDati((d) => ({ ...d, [k]: v }));
+    setEsito(null);
+  }, []);
+  const tocca = useCallback((k: keyof DatiProfilo) => setToccati((s) => (s.has(k) ? s : new Set(s).add(k))), []);
+  const erroreDi = (k: keyof DatiProfilo): string | undefined => (tentato || toccati.has(k) ? errori[k] : undefined);
+
+  const annulla = () => {
+    setDati(salvato);
+    setToccati(new Set());
+    setTentato(false);
+    setEsito(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCaricamento(true);
-    setMessaggio(null);
-
-    // Validazione avanzata dei dati agenzia
-    const validazione = validaDatiAgenzia({
-      nome: formData.nome,
-      indirizzo: formData.indirizzo,
-      telefono: formData.telefono,
-      email: formData.email,
-    });
-
-    if (!validazione.valido) {
-      setMessaggio({ 
-        tipo: 'error', 
-        testo: Object.values(validazione.errori).join('. ') 
-      });
-      setCaricamento(false);
+  const salva = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setTentato(true);
+    const chiavi = Object.keys(errori) as (keyof ErroriProfilo)[];
+    if (chiavi.length > 0) {
+      setEsito({ tipo: 'errore', testo: 'Correggi i campi evidenziati prima di salvare.' });
+      document.getElementById(`campo-${chiavi[0]}`)?.focus();
       return;
     }
-
-    const datiAggiornati = {
-      ...formData,
-      servizi_offerti: formData.servizi_offerti.split(',').map((s: string) => s.trim()).filter((s: string) => s),
-      aree_coperte: formData.aree_coperte.split(',').map((s: string) => s.trim()).filter((s: string) => s),
-    };
-
-    const { error } = await supabase
+    setSalvataggio(true);
+    setEsito(null);
+    const { data, error } = await supabase
       .from('agenzie')
-      .update(datiAggiornati)
-      .eq('id', agenzia.id);
-
-    if (error) {
-      setMessaggio({ tipo: 'error', testo: 'Errore durante il salvataggio: ' + error.message });
-    } else {
-      setMessaggio({ tipo: 'success', testo: 'Profilo aggiornato con successo' });
-      onAggiornato();
+      .update(payloadProfilo(dati))
+      .eq('id', agenzia.id)
+      .select()
+      .single();
+    setSalvataggio(false);
+    if (error || !data) {
+      console.error('Errore salvataggio profilo:', error);
+      setEsito({ tipo: 'errore', testo: messaggioErrore(error) });
+      return;
     }
-    setCaricamento(false);
+    const d = daAgenzia(data as Agenzia);
+    setSalvato(d);
+    setDati(d);
+    setToccati(new Set());
+    setTentato(false);
+    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    setEsito({ tipo: 'ok', testo: `Profilo salvato alle ${ora}.` });
+    toast('Profilo salvato.');
+    onAggiornato();
   };
 
   return (
-    <div>
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Profilo Agenzia</h2>
+    <div className="mx-auto max-w-3xl pb-28">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Profilo dell'impresa</h2>
+          <p className="text-sm text-gray-600">Dati che i cittadini vedono sui manifesti e sulla scheda pubblica.</p>
+        </div>
+        <a
+          href={`/agenzia/${agenzia.id}`}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-bronze-700 hover:underline"
+        >
+          Vedi la scheda pubblica <ExternalLink className="h-4 w-4" />
+        </a>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Messaggio */}
-        {messaggio && (
-          <div className={`flex items-center gap-2 p-4 rounded-lg ${
-            messaggio.tipo === 'success' 
-              ? 'bg-green-50 border border-green-200 text-green-700'
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}>
-            {messaggio.tipo === 'success' ? (
-              <CheckCircle className="w-5 h-5" />
-            ) : (
-              <AlertCircle className="w-5 h-5" />
-            )}
-            <span>{messaggio.testo}</span>
+      <Completezza percentuale={completezza.percentuale} frase={fraseCompletezza(completezza)} />
+
+      {esito && (
+        <div
+          role={esito.tipo === 'errore' ? 'alert' : 'status'}
+          className={`mb-5 flex items-start gap-2 rounded-lg border p-3 text-sm ${
+            esito.tipo === 'ok' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'
+          }`}
+        >
+          {esito.tipo === 'ok' ? <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+          <span>{esito.testo}</span>
+        </div>
+      )}
+
+      <form id="form-profilo-agenzia" onSubmit={salva} noValidate className="space-y-5">
+        {/* ------------------------------------------------ Identità */}
+        <Sezione titolo="Identità dell'impresa" icona={<Building2 className="h-5 w-5" />}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <CaricaImmagine
+              tipo="logo"
+              etichetta="Logo"
+              aiuto="JPG, PNG o WebP, massimo 2 MB. Meglio quadrato, almeno 200×200 px."
+              agenziaId={agenzia.id}
+              url={immagini.logo_url}
+              onCambiato={(url) => {
+                setImmagini((i) => ({ ...i, logo_url: url }));
+                onAggiornato();
+              }}
+            />
+            <CaricaImmagine
+              tipo="sede"
+              etichetta="Foto della sede (copertina)"
+              aiuto="JPG, PNG o WebP, massimo 5 MB. Formato orizzontale."
+              agenziaId={agenzia.id}
+              url={immagini.foto_sede_url}
+              onCambiato={(url) => {
+                setImmagini((i) => ({ ...i, foto_sede_url: url }));
+                onAggiornato();
+              }}
+            />
           </div>
+          <Campo
+            k="nome" etichetta="Nome o ragione sociale" obbligatorio valore={dati.nome} errore={erroreDi('nome')}
+            onCambia={imposta} onTocca={tocca} autoComplete="organization" max={LIMITI.nome}
+          />
+          <Campo
+            k="descrizione" etichetta="Descrizione istituzionale" valore={dati.descrizione} errore={erroreDi('descrizione')}
+            onCambia={imposta} onTocca={tocca} multilinea max={LIMITI.descrizione}
+            aiuto="Poche righe sobrie: storia dell'impresa, servizi principali, zone in cui opera."
+          />
+        </Sezione>
+
+        {/* ------------------------------------------------ Contatti */}
+        <Sezione titolo="Contatti operativi" icona={<Phone className="h-5 w-5" />}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo
+              k="telefono" etichetta="Telefono reperibilità H24" obbligatorio tipo="tel" valore={dati.telefono}
+              errore={erroreDi('telefono')} onCambia={imposta} onTocca={tocca} autoComplete="tel"
+              aiuto="Il numero che i cittadini chiamano dal pulsante «Chiama»." segnaposto="059 123 4567"
+            />
+            <Campo
+              k="telefono_secondario" etichetta="Secondo recapito" tipo="tel" valore={dati.telefono_secondario}
+              errore={erroreDi('telefono_secondario')} onCambia={imposta} onTocca={tocca} segnaposto="333 123 4567"
+            />
+            <Campo
+              k="email" etichetta="Email pubblica" obbligatorio tipo="email" valore={dati.email} errore={erroreDi('email')}
+              onCambia={imposta} onTocca={tocca} autoComplete="email" segnaposto="info@agenzia.it"
+              aiuto="Visibile ai cittadini. Non è l'email con cui accedi."
+            />
+            <Campo
+              k="sito_web" etichetta="Sito web" tipo="url" valore={dati.sito_web} errore={erroreDi('sito_web')}
+              onCambia={imposta} onTocca={tocca} autoComplete="url" segnaposto="www.agenzia.it"
+            />
+          </div>
+          <Campo
+            k="aree_coperte" etichetta="Comuni e zone servite" valore={dati.aree_coperte} errore={erroreDi('aree_coperte')}
+            onCambia={imposta} onTocca={tocca} segnaposto="Modena, Nonantola, Ravarino" aiuto="Separati da una virgola."
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo
+              k="orari_apertura" etichetta="Orari dell'ufficio" valore={dati.orari_apertura} errore={erroreDi('orari_apertura')}
+              onCambia={imposta} onTocca={tocca} segnaposto="Lun-Ven 9-12.30 e 15-19" max={LIMITI.orari}
+            />
+            <Campo
+              k="servizi_offerti" etichetta="Servizi offerti" valore={dati.servizi_offerti} errore={erroreDi('servizi_offerti')}
+              onCambia={imposta} onTocca={tocca} segnaposto="Cremazione, Trasporto salma" aiuto="Separati da una virgola."
+            />
+          </div>
+        </Sezione>
+
+        {/* ------------------------------------------------ Sede */}
+        <Sezione titolo="Sede principale" icona={<MapPin className="h-5 w-5" />}>
+          <SedeConMappa dati={dati} salvato={salvato} errori={errori} erroreDi={erroreDi} imposta={imposta} tocca={tocca} />
+        </Sezione>
+
+        {/* ------------------------------------------------ Scheda pubblica */}
+        <Sezione titolo="Scheda pubblica" icona={<Globe className="h-5 w-5" />}>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={dati.scheda_pubblica}
+              onChange={(e) => imposta('scheda_pubblica', e.target.checked)}
+              className="mt-1 h-5 w-5 rounded border-gray-300 accent-bronze-600"
+            />
+            <span className="text-sm text-gray-700">
+              <strong className="block text-gray-900">Rendi visibile la scheda dell'impresa ai cittadini</strong>
+              Logo, descrizione, contatti, sede e manifesti pubblicati, all'indirizzo
+              <span className="mx-1 break-all font-mono text-xs">/agenzia/{agenzia.id.slice(0, 8)}…</span>.
+              Anche se non la attivi, chi apre un tuo manifesto pubblicato vede nome e contatti dell'impresa.
+            </span>
+          </label>
+        </Sezione>
+
+        {/* Barra di salvataggio: sempre raggiungibile col pollice da smartphone. In un portale su <body>
+            perché il contenuto della pagina sta sotto il pulsante dell'assistente (z-index della shell). */}
+        {(sporco || salvataggio) && createPortal(
+        <div
+          className={`fixed inset-x-0 bottom-0 z-[60] border-t border-gray-200 bg-white/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur`}
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-amber-800" role="status">
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+              Modifiche non salvate
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={annulla}
+                disabled={salvataggio}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-300 px-3 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                <Undo2 className="h-4 w-4" /> Annulla
+              </button>
+              <button
+                type="submit"
+                form="form-profilo-agenzia"
+                disabled={salvataggio}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-bronze-600 px-4 text-sm font-semibold text-white hover:bg-bronze-700 disabled:opacity-60"
+              >
+                {salvataggio ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {salvataggio ? 'Salvataggio…' : 'Salva'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
         )}
-
-        {/* Logo e Foto Sede */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Immagini</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Logo */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Logo Agenzia
-              </label>
-              <div className="flex items-center gap-4">
-                {formData.logo_url ? (
-                  <img
-                    src={formData.logo_url}
-                    alt="Logo"
-                    className="w-24 h-24 object-cover rounded-lg border border-gray-200"
-                  />
-                ) : (
-                  <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <span className="text-gray-400 text-sm">Nessun logo</span>
-                  </div>
-                )}
-                <label className="flex items-center gap-2 px-4 py-2 bg-bronze-500 text-white rounded-lg cursor-pointer hover:bg-bronze-600">
-                  <Upload className="w-5 h-5" />
-                  <span>{uploading ? 'Caricamento...' : 'Carica'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleUploadFoto(e, 'logo')}
-                    className="hidden"
-                    disabled={uploading}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Foto Sede */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Foto della Sede
-              </label>
-              <div className="flex items-center gap-4">
-                {formData.foto_sede_url ? (
-                  <img
-                    src={formData.foto_sede_url}
-                    alt="Sede"
-                    className="w-24 h-24 object-cover rounded-lg border border-gray-200"
-                  />
-                ) : (
-                  <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <span className="text-gray-400 text-sm">Nessuna foto</span>
-                  </div>
-                )}
-                <label className="flex items-center gap-2 px-4 py-2 bg-bronze-500 text-white rounded-lg cursor-pointer hover:bg-bronze-600">
-                  <Upload className="w-5 h-5" />
-                  <span>{uploading ? 'Caricamento...' : 'Carica'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleUploadFoto(e, 'sede')}
-                    className="hidden"
-                    disabled={uploading}
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Dati Principali */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Dati Principali</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nome Agenzia *
-              </label>
-              <input
-                type="text"
-                value={formData.nome}
-                onChange={(e) => setFormData({...formData, nome: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                required
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Indirizzo *
-              </label>
-              <input
-                type="text"
-                value={formData.indirizzo}
-                onChange={(e) => setFormData({...formData, indirizzo: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Telefono *
-              </label>
-              <input
-                type="tel"
-                value={formData.telefono}
-                onChange={(e) => setFormData({...formData, telefono: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email *
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                required
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Descrizione
-              </label>
-              <textarea
-                value={formData.descrizione}
-                onChange={(e) => setFormData({...formData, descrizione: e.target.value})}
-                rows={4}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                placeholder="Descrivi la tua agenzia funebre..."
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Orari di Apertura
-              </label>
-              <input
-                type="text"
-                value={formData.orari_apertura}
-                onChange={(e) => setFormData({...formData, orari_apertura: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                placeholder="es. Lunedì-Venerdì 9:00-18:00, Sabato 9:00-13:00"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Servizi e Aree */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Servizi e Aree</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Servizi Offerti
-              </label>
-              <textarea
-                value={formData.servizi_offerti}
-                onChange={(e) => setFormData({...formData, servizi_offerti: e.target.value})}
-                rows={4}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                placeholder="Separa i servizi con una virgola, es: Trasporto salma, Cremazione, Onoranze"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Separa i servizi con una virgola
-              </p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Aree Coperte
-              </label>
-              <textarea
-                value={formData.aree_coperte}
-                onChange={(e) => setFormData({...formData, aree_coperte: e.target.value})}
-                rows={4}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-bronze-500"
-                placeholder="Separa le aree con una virgola, es: Modena, Nonantola, Ravarino"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Separa le aree con una virgola
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={caricamento}
-            className="flex items-center gap-2 px-6 py-3 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600 disabled:opacity-50"
-          >
-            {caricamento ? (
-              <>
-                <Loader2 className="animate-spin w-5 h-5" />
-                Salvataggio...
-              </>
-            ) : (
-              <>
-                <Save className="w-5 h-5" />
-                Salva Modifiche
-              </>
-            )}
-          </button>
-        </div>
       </form>
+
+      {/* ------------------------------------------------ Account (fuori dal form del profilo) */}
+      <div className="mt-5">
+        <Sezione titolo="Account e sicurezza" icona={<ShieldCheck className="h-5 w-5" />}>
+          <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-gray-500">Stato accreditamento</dt>
+              <dd className="mt-1">
+                {utente?.ruolo === 'agenzia' ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">
+                    <BadgeCheck className="h-4 w-4" /> Impresa accreditata
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-900">
+                    In attesa di verifica
+                  </span>
+                )}
+                <span className="mt-1 block text-xs text-gray-500">Lo stato è gestito da Vicini e non si modifica da qui.</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Email di accesso</dt>
+              <dd className="mt-1 break-all font-medium text-gray-900">{utente?.email}</dd>
+            </div>
+          </dl>
+
+          <CambioPassword email={utente?.email ?? ''} />
+
+          <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-gray-600">
+              Assistenza, correzioni o cancellazione dell'account:{' '}
+              <a
+                className="font-medium text-bronze-700 underline"
+                href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Account agenzia: ${dati.nome || salvato.nome}`)}`}
+              >
+                scrivi a {EMAIL_CONTATTO}
+              </a>
+              . La cancellazione rimuove la scheda e i manifesti dell'impresa.
+            </p>
+            <button
+              type="button"
+              onClick={() => void logout().then(() => window.location.assign('/login'))}
+              className="flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <LogOut className="h-4 w-4" /> Esci
+            </button>
+          </div>
+        </Sezione>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Pezzi della pagina
+// ============================================================================
+
+function Sezione({ titolo, icona, children }: { titolo: string; icona: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-label={titolo}>
+      <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+        <span className="text-bronze-600">{icona}</span>
+        {titolo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Completezza({ percentuale, frase }: { percentuale: number; frase: string }) {
+  const completa = percentuale === 100;
+  return (
+    <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4" aria-label="Completezza della scheda">
+      <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+        <p className={completa ? 'font-medium text-green-800' : 'text-gray-700'}>{frase}</p>
+        <span className="shrink-0 font-semibold text-gray-900">{percentuale}%</span>
+      </div>
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-gray-100"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percentuale}
+        aria-label="Scheda completata"
+      >
+        <div
+          className={`h-full rounded-full transition-all ${completa ? 'bg-green-600' : 'bg-bronze-500'}`}
+          style={{ width: `${percentuale}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Campo({
+  k, etichetta, valore, errore, onCambia, onTocca, tipo = 'text', obbligatorio, multilinea, aiuto, segnaposto,
+  autoComplete, max,
+}: {
+  k: keyof DatiProfilo;
+  etichetta: string;
+  valore: string;
+  errore?: string;
+  onCambia: (k: keyof DatiProfilo, v: string) => void;
+  onTocca: (k: keyof DatiProfilo) => void;
+  tipo?: 'text' | 'tel' | 'email' | 'url';
+  obbligatorio?: boolean;
+  multilinea?: boolean;
+  aiuto?: string;
+  segnaposto?: string;
+  autoComplete?: string;
+  max?: number;
+}) {
+  const id = `campo-${k}`;
+  const idAiuto = `${id}-aiuto`;
+  const classi = `w-full rounded-lg border px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 ${
+    errore ? 'border-red-400 bg-red-50/40 focus:ring-red-300' : 'border-gray-300 focus:border-bronze-500 focus:ring-bronze-200'
+  }`;
+  const comuni = {
+    id,
+    value: valore,
+    placeholder: segnaposto,
+    autoComplete,
+    'aria-invalid': errore ? true : undefined,
+    'aria-describedby': errore || aiuto ? idAiuto : undefined,
+    'aria-required': obbligatorio || undefined,
+    onBlur: () => onTocca(k),
+    className: classi,
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-800">
+        {etichetta}
+        {obbligatorio && <span className="text-red-700"> *</span>}
+      </label>
+      {multilinea ? (
+        <textarea {...comuni} rows={4} onChange={(e) => onCambia(k, e.target.value)} />
+      ) : (
+        <input
+          {...comuni}
+          type={tipo}
+          inputMode={tipo === 'tel' ? 'tel' : tipo === 'email' ? 'email' : tipo === 'url' ? 'url' : undefined}
+          onChange={(e) => onCambia(k, e.target.value)}
+        />
+      )}
+      <div id={idAiuto} className="mt-1 flex justify-between gap-3 text-xs">
+        <span className={errore ? 'text-red-700' : 'text-gray-500'}>{errore ?? aiuto}</span>
+        {max && multilinea && (
+          <span className={valore.length > max ? 'text-red-700' : 'text-gray-400'}>
+            {valore.length}/{max}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sede e coordinate per la mappa
+// ---------------------------------------------------------------------------
+
+function SedeConMappa({
+  dati, salvato, errori, erroreDi, imposta, tocca,
+}: {
+  dati: DatiProfilo;
+  salvato: DatiProfilo;
+  errori: ErroriProfilo;
+  erroreDi: (k: keyof DatiProfilo) => string | undefined;
+  imposta: <K extends keyof DatiProfilo>(k: K, v: DatiProfilo[K]) => void;
+  tocca: (k: keyof DatiProfilo) => void;
+}) {
+  const [cerca, setCerca] = useState(false);
+  const [avviso, setAvviso] = useState<string | null>(null);
+  // Indirizzo a cui si riferiscono le coordinate attuali.
+  const [verificatoPer, setVerificatoPer] = useState(() =>
+    salvato.lat !== null ? `${salvato.indirizzo}|${salvato.comune}`.trim() : '',
+  );
+  const chiave = `${dati.indirizzo}|${dati.comune}`.trim();
+  const haCoordinate = dati.lat !== null && dati.lng !== null;
+  const indirizzoCambiato = haCoordinate && verificatoPer !== '' && verificatoPer !== chiave;
+
+  const verifica = async () => {
+    if (errori.indirizzo) {
+      tocca('indirizzo');
+      return;
+    }
+    setCerca(true);
+    setAvviso(null);
+    try {
+      const q = [dati.indirizzo, dati.comune].filter((x) => x.trim()).join(', ');
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it&q=${encodeURIComponent(q)}`;
+      const r = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error(String(r.status));
+      const righe = (await r.json()) as { lat: string; lon: string }[];
+      const primo = righe[0];
+      const lat = primo ? Number(Number(primo.lat).toFixed(6)) : NaN;
+      const lng = primo ? Number(Number(primo.lon).toFixed(6)) : NaN;
+      if (!primo || !coordinateInItalia(lat, lng)) {
+        setAvviso("Indirizzo non trovato. Controlla via, numero civico e comune, poi riprova.");
+        return;
+      }
+      imposta('lat', lat);
+      imposta('lng', lng);
+      setVerificatoPer(chiave);
+      setAvviso('Controlla il segnaposto: se non è esatto trascinalo sulla sede, poi salva.');
+    } catch {
+      setAvviso('Servizio mappe non raggiungibile. Riprova tra poco.');
+    } finally {
+      setCerca(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <Campo
+            k="indirizzo" etichetta="Indirizzo" obbligatorio valore={dati.indirizzo} errore={erroreDi('indirizzo')}
+            onCambia={imposta} onTocca={tocca} autoComplete="street-address" segnaposto="Via Emilia Est 100"
+          />
+        </div>
+        <Campo
+          k="comune" etichetta="Comune" valore={dati.comune} errore={erroreDi('comune')} onCambia={imposta}
+          onTocca={tocca} autoComplete="address-level2" segnaposto="Modena"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void verifica()}
+          disabled={cerca}
+          className="flex min-h-[44px] items-center gap-2 rounded-lg border border-bronze-500 px-4 text-sm font-medium text-bronze-700 hover:bg-paper disabled:opacity-60"
+        >
+          {cerca ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+          {haCoordinate ? 'Verifica di nuovo sulla mappa' : 'Verifica sulla mappa'}
+        </button>
+        {haCoordinate && !indirizzoCambiato && (
+          <span className="inline-flex items-center gap-1 text-sm text-green-800">
+            <CheckCircle className="h-4 w-4" /> Posizione impostata
+          </span>
+        )}
+        {haCoordinate && (
+          <button
+            type="button"
+            onClick={() => {
+              imposta('lat', null);
+              imposta('lng', null);
+              setVerificatoPer('');
+              setAvviso(null);
+            }}
+            className="text-sm text-gray-600 underline hover:text-gray-900"
+          >
+            Togli la posizione
+          </button>
+        )}
+      </div>
+
+      {indirizzoCambiato && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          Hai modificato l'indirizzo: verifica di nuovo la posizione, altrimenti la mappa mostra la sede precedente.
+        </p>
+      )}
+      {avviso && <p className="text-sm text-gray-700" role="status">{avviso}</p>}
+      {erroreDi('lat') && <p className="text-sm text-red-700">{erroreDi('lat')}</p>}
+
+      {haCoordinate && (
+        <Suspense fallback={<div className="h-[220px] animate-pulse rounded-lg bg-gray-100" />}>
+          <MappaSede
+            lat={dati.lat!}
+            lng={dati.lng!}
+            etichetta="Posizione della sede sulla mappa"
+            onSposta={(lat, lng) => {
+              imposta('lat', lat);
+              imposta('lng', lng);
+              setVerificatoPer(chiave);
+            }}
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Logo e foto della sede: caricamento, sostituzione, rimozione
+// ---------------------------------------------------------------------------
+
+/** Verifica che il file sia davvero un'immagine leggibile (non solo l'estensione). */
+async function dimensioniImmagine(file: File): Promise<{ w: number; h: number } | null> {
+  try {
+    if ('createImageBitmap' in window) {
+      const bmp = await createImageBitmap(file);
+      const d = { w: bmp.width, h: bmp.height };
+      bmp.close();
+      return d;
+    }
+  } catch {
+    return null;
+  }
+  return { w: 0, h: 0 };
+}
+
+function CaricaImmagine({
+  tipo, etichetta, aiuto, agenziaId, url, onCambiato,
+}: {
+  tipo: TipoImmagine;
+  etichetta: string;
+  aiuto: string;
+  agenziaId: string;
+  url: string | null;
+  onCambiato: (url: string | null) => void;
+}) {
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [anteprima, setAnteprima] = useState<string | null>(null);
+  const [lavoro, setLavoro] = useState(false);
+  const [msg, setMsg] = useState<Esito>(null);
+
+  useEffect(() => () => {
+    if (anteprima) URL.revokeObjectURL(anteprima);
+  }, [anteprima]);
+
+  const scegli = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg(null);
+    const err = erroreFileImmagine(file, tipo);
+    if (err) {
+      setMsg({ tipo: 'errore', testo: err });
+      return;
+    }
+    const dim = await dimensioniImmagine(file);
+    if (!dim) {
+      setMsg({ tipo: 'errore', testo: 'Il file non è un\'immagine leggibile.' });
+      return;
+    }
+    if (tipo === 'logo' && dim.w > 0 && (dim.w < 100 || dim.h < 100)) {
+      setMsg({ tipo: 'errore', testo: 'Il logo è troppo piccolo: serve almeno 100×100 px.' });
+      return;
+    }
+    const locale = URL.createObjectURL(file);
+    setAnteprima(locale);
+    setLavoro(true);
+    const percorso = percorsoImmagine(agenziaId, tipo, file.type);
+    const bucket = supabase.storage.from(BUCKET[tipo]);
+    const { error: errUp } = await bucket.upload(percorso, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+    if (errUp) {
+      console.error('Errore caricamento immagine:', errUp);
+      setLavoro(false);
+      setAnteprima(null);
+      setMsg({ tipo: 'errore', testo: 'Caricamento non riuscito. Controlla formato e dimensione e riprova.' });
+      return;
+    }
+    const nuovo = bucket.getPublicUrl(percorso).data.publicUrl;
+    const { error: errDb } = await supabase.from('agenzie').update({ [COLONNA[tipo]]: nuovo }).eq('id', agenziaId);
+    if (errDb) {
+      console.error('Errore salvataggio immagine:', errDb);
+      await bucket.remove([percorso]);
+      setLavoro(false);
+      setAnteprima(null);
+      setMsg({ tipo: 'errore', testo: messaggioErrore(errDb) });
+      return;
+    }
+    // Il file precedente non serve più: lo si elimina (solo se è nella cartella dell'agenzia).
+    const vecchio = percorsoDaUrl(url, BUCKET[tipo], agenziaId);
+    if (vecchio && vecchio !== percorso) void bucket.remove([vecchio]);
+    setLavoro(false);
+    setMsg({ tipo: 'ok', testo: tipo === 'logo' ? 'Logo aggiornato.' : 'Foto aggiornata.' });
+    onCambiato(nuovo);
+  };
+
+  const rimuovi = async () => {
+    if (!url || !window.confirm(tipo === 'logo' ? 'Rimuovere il logo?' : 'Rimuovere la foto della sede?')) return;
+    setLavoro(true);
+    setMsg(null);
+    const { error } = await supabase.from('agenzie').update({ [COLONNA[tipo]]: null }).eq('id', agenziaId);
+    if (error) {
+      setLavoro(false);
+      setMsg({ tipo: 'errore', testo: messaggioErrore(error) });
+      return;
+    }
+    const vecchio = percorsoDaUrl(url, BUCKET[tipo], agenziaId);
+    if (vecchio) void supabase.storage.from(BUCKET[tipo]).remove([vecchio]);
+    setAnteprima(null);
+    setLavoro(false);
+    setMsg({ tipo: 'ok', testo: 'Immagine rimossa.' });
+    onCambiato(null);
+  };
+
+  const mostra = anteprima ?? url;
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium text-gray-800">{etichetta}</p>
+      <div className="flex items-center gap-4">
+        <div
+          className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 ${
+            tipo === 'logo' ? 'h-24 w-24' : 'h-24 w-36'
+          }`}
+        >
+          {mostra ? (
+            <img src={mostra} alt={etichetta} className={`h-full w-full ${tipo === 'logo' ? 'object-contain p-1' : 'object-cover'}`} />
+          ) : (
+            <ImagePlus className="h-7 w-7 text-gray-300" aria-hidden="true" />
+          )}
+          {lavoro && (
+            <span className="absolute inset-0 grid place-items-center bg-white/70">
+              <Loader2 className="h-6 w-6 animate-spin text-bronze-600" />
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => void scegli(e)}
+            disabled={lavoro}
+          />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={lavoro}
+            className="flex min-h-[40px] items-center gap-2 rounded-lg bg-night-800 px-3 text-sm font-medium text-paper hover:bg-night-700 disabled:opacity-60"
+          >
+            <ImagePlus className="h-4 w-4" /> {url ? 'Sostituisci' : 'Carica'}
+          </button>
+          {url && (
+            <button
+              type="button"
+              onClick={() => void rimuovi()}
+              disabled={lavoro}
+              className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-red-700 disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" /> Rimuovi
+            </button>
+          )}
+        </div>
+      </div>
+      <p className={`mt-2 text-xs ${msg?.tipo === 'errore' ? 'text-red-700' : msg ? 'text-green-800' : 'text-gray-500'}`} role={msg ? 'status' : undefined}>
+        {msg?.testo ?? aiuto}
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cambio password
+// ---------------------------------------------------------------------------
+
+function CambioPassword({ email }: { email: string }) {
+  const [aperto, setAperto] = useState(false);
+  const [attuale, setAttuale] = useState('');
+  const [nuova, setNuova] = useState('');
+  const [conferma, setConferma] = useState('');
+  const [lavoro, setLavoro] = useState(false);
+  const [msg, setMsg] = useState<Esito>(null);
+
+  const erroreNuova = nuova && !passwordSicura(nuova)
+    ? 'Almeno 8 caratteri, con una maiuscola, una minuscola e un numero.'
+    : nuova && nuova === attuale ? 'La nuova password deve essere diversa da quella attuale.' : null;
+  const erroreConferma = conferma && conferma !== nuova ? 'Le due password non coincidono.' : null;
+
+  const invia = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!attuale || !nuova || erroreNuova || erroreConferma || conferma !== nuova) {
+      setMsg({ tipo: 'errore', testo: 'Compila i tre campi correttamente.' });
+      return;
+    }
+    setLavoro(true);
+    setMsg(null);
+    // Si verifica prima la password attuale: chi trova il telefono sbloccato non può cambiarla.
+    const { error: errLogin } = await supabase.auth.signInWithPassword({ email, password: attuale });
+    if (errLogin) {
+      setLavoro(false);
+      setMsg({ tipo: 'errore', testo: 'La password attuale non è corretta.' });
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: nuova });
+    setLavoro(false);
+    if (error) {
+      const m = error.message.toLowerCase();
+      setMsg({
+        tipo: 'errore',
+        testo: m.includes('weak') || m.includes('at least') || m.includes('pwned')
+          ? 'Password troppo debole o già comparsa in furti di dati: scegline un\'altra.'
+          : 'Cambio password non riuscito. Riprova tra poco.',
+      });
+      return;
+    }
+    setAttuale('');
+    setNuova('');
+    setConferma('');
+    setAperto(false);
+    setMsg({ tipo: 'ok', testo: 'Password aggiornata. Usala dal prossimo accesso.' });
+  };
+
+  const classi = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base sm:text-sm focus:border-bronze-500 focus:outline-none focus:ring-2 focus:ring-bronze-200';
+  return (
+    <div className="border-t border-gray-100 pt-4">
+      {!aperto ? (
+        <button
+          type="button"
+          onClick={() => {
+            setAperto(true);
+            setMsg(null);
+          }}
+          className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 px-4 text-sm text-gray-800 hover:bg-gray-50"
+        >
+          <KeyRound className="h-4 w-4" /> Cambia password
+        </button>
+      ) : (
+        <form onSubmit={invia} className="grid gap-3 sm:grid-cols-3" noValidate>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium text-gray-800">Password attuale</span>
+            <input type="password" autoComplete="current-password" value={attuale} onChange={(e) => setAttuale(e.target.value)} className={classi} />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium text-gray-800">Nuova password</span>
+            <input
+              type="password" autoComplete="new-password" value={nuova} onChange={(e) => setNuova(e.target.value)}
+              aria-invalid={erroreNuova ? true : undefined} className={classi}
+            />
+            {erroreNuova && <span className="mt-1 block text-xs text-red-700">{erroreNuova}</span>}
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium text-gray-800">Ripeti la nuova password</span>
+            <input
+              type="password" autoComplete="new-password" value={conferma} onChange={(e) => setConferma(e.target.value)}
+              aria-invalid={erroreConferma ? true : undefined} className={classi}
+            />
+            {erroreConferma && <span className="mt-1 block text-xs text-red-700">{erroreConferma}</span>}
+          </label>
+          <div className="flex gap-2 sm:col-span-3">
+            <button
+              type="submit"
+              disabled={lavoro}
+              className="flex min-h-[44px] items-center gap-2 rounded-lg bg-night-800 px-4 text-sm font-medium text-paper hover:bg-night-700 disabled:opacity-60"
+            >
+              {lavoro && <Loader2 className="h-4 w-4 animate-spin" />} Aggiorna password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAperto(false);
+                setAttuale('');
+                setNuova('');
+                setConferma('');
+                setMsg(null);
+              }}
+              className="min-h-[44px] rounded-lg px-3 text-sm text-gray-600 hover:text-gray-900"
+            >
+              Annulla
+            </button>
+          </div>
+        </form>
+      )}
+      {msg && (
+        <p role={msg.tipo === 'errore' ? 'alert' : 'status'} className={`mt-2 text-sm ${msg.tipo === 'errore' ? 'text-red-700' : 'text-green-800'}`}>
+          {msg.testo}
+        </p>
+      )}
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+        <Mail className="h-3.5 w-3.5" /> Password dimenticata? Scrivi all'assistenza dall'indirizzo qui sotto.
+      </p>
     </div>
   );
 }

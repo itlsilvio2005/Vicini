@@ -273,6 +273,18 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
     }
   };
 
+  // Archiviato: il link resta leggibile per 12 mesi dal funerale. Su richiesta della famiglia
+  // l'agenzia lo toglie anche dal link (archiviato_il torna vuoto: diventa una bozza invisibile).
+  const handleTogliDalLink = async (manifesto: Manifesto) => {
+    if (!confirm(`Togliere il manifesto di ${manifesto.nome_defunto} anche dal link pubblico? Chi apre il link vedrà «Manifesto non più disponibile».`)) return;
+    const { error } = await supabase.from('manifesti').update({ archiviato_il: null }).eq('id', manifesto.id);
+    if (error) {
+      alert('Operazione non riuscita: ' + error.message);
+    } else {
+      setManifesti((prev) => prev.map((m) => (m.id === manifesto.id ? { ...m, archiviato_il: null } : m)));
+    }
+  };
+
   if (caricamento) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -363,7 +375,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                     {manifesto.pubblicato
                       ? 'Pubblicato'
                       : manifesto.archiviato_il
-                        ? `Archiviato il ${new Date(manifesto.archiviato_il).toLocaleDateString('it-IT')}`
+                        ? `Archiviato il ${new Date(manifesto.archiviato_il).toLocaleDateString('it-IT')} · link attivo per 12 mesi dal funerale`
                         : 'Bozza'}
                   </span>
                   {manifesto.pubblicato ? (
@@ -372,6 +384,13 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                       className="px-3 py-1 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
                     >
                       Ritira
+                    </button>
+                  ) : manifesto.archiviato_il ? (
+                    <button
+                      onClick={() => void handleTogliDalLink(manifesto)}
+                      className="px-3 py-1 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
+                    >
+                      Togli dal link
                     </button>
                   ) : (
                     <button

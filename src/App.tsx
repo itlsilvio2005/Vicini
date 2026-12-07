@@ -28,6 +28,7 @@ import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
 const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
+const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
 const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })));
 const B2C = lazy(() => import("./B2C").then((m) => ({ default: m.B2C })));
 const LoginUnificato = lazy(() => import("./components/LoginUnificato").then((m) => ({ default: m.LoginUnificato })));
@@ -51,6 +52,7 @@ const TITOLI: Record<string, string> = {
   "/volonta-nucleo": "Le Mie Volontà & Il Nucleo",
   "/area-riservata": "Area Riservata",
   "/admin": "Amministrazione",
+  "/agenzia": "Scheda dell'impresa",
 };
 
 /* In alcuni iframe sandbox la History API non è disponibile:
@@ -66,7 +68,7 @@ const historyDisponibile = (() => {
 })();
 
 function Shell() {
-  const { utente, logout } = useAuth();
+  const { utente, logout, caricamento: authInCorso } = useAuth();
   const [prefill, setPrefill] = useState<{ id: string; ts: number } | null>(null);
   const toast = useToast();
   const navigate = useNavigate();
@@ -221,6 +223,7 @@ function Shell() {
             element={<ManifestoDettaglio />}
           />
           <Route path="/imprese" element={<Imprese onScegli={scegliAgenzia} />} />
+          <Route path="/agenzia/:id" element={<AgenziaPubblica />} />
           <Route path="/mappa" element={<Luoghi />} />
           <Route path="/volonta-nucleo" element={<B2C prefillAgenzia={prefill} />} />
           <Route path="/login" element={<LoginUnificato />} />
@@ -232,7 +235,9 @@ function Shell() {
           <Route
             path="/area-riservata"
             element={
-              utente ? (
+              authInCorso ? (
+                <div className="py-24 text-center text-sm text-ink-faint" role="status">Caricamento…</div>
+              ) : utente ? (
                 utente.ruolo === "agenzia" ? (
                   <DashboardAgenzia />
                 ) : utente.ruolo === "admin" ? (

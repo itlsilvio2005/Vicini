@@ -46,7 +46,19 @@ test('manifesto pubblicato: titolo, descrizione e dominio corretti', async () =>
   assert.match(out.corpo, /Di anni 80 · Modena\. Funerale: Sabato 5 dicembre 2026, ore 10:30, Chiesa di prova\./);
   assert.match(out.corpo, /og:url" content="https:\/\/vicini\.example\/manifesto\/0b5c3a52/);
   assert.match(out.corpo, /og:image" content="https:\/\/vicini\.example\/og-manifesto-default\.png"/);
-  assert.match(out.urlChiesto, /pubblicato=eq\.true/, 'deve leggere solo manifesti pubblicati');
+  const filtro = new URL(out.urlChiesto).searchParams.get('or');
+  assert.equal(filtro, '(pubblicato.eq.true,archiviato_il.not.is.null)', 'solo pubblicati o archiviati, mai bozze');
+});
+
+test('manifesto archiviato: anteprima con la dicitura di sola lettura', async () => {
+  const out = await chiama(ID, [{
+    nome_defunto: 'Persona di Prova', anni: 80, comune: 'Modena',
+    funerale_giorno: 'Sabato 5 dicembre 2026', funerale_ora: '10:30', funerale_luogo: 'Chiesa di prova',
+    camera_ardente_luogo: 'Sala', pubblicato: false, archiviato_il: '2027-01-05T01:30:00Z',
+  }]);
+  assert.equal(out.stato, 200);
+  assert.match(out.corpo, /Manifesto archiviato, consultabile in sola lettura su Vicini\./);
+  assert.doesNotMatch(out.corpo, /pensieri di cordoglio/);
 });
 
 test('id inesistente o bozza: 404 con anteprima generica', async () => {
