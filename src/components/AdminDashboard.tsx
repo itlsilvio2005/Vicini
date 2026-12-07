@@ -1,8 +1,5 @@
-import { ModerazionePensieri } from './ModerazionePensieri';
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
-import { Navigate } from 'react-router-dom';
 import {
   Loader2,
   AlertCircle,
@@ -88,7 +85,6 @@ function Kpi({ icona, titolo, valore, sub }: { icona: React.ReactNode; titolo: s
 }
 
 export function AdminDashboard() {
-  const { utente, caricamento: caricamentoAuth } = useAuth();
   const [periodo, setPeriodo] = useState<Periodo>(30);
   const [righe, setRighe] = useState<RigaAgenzia[]>([]);
   const [richieste, setRichieste] = useState<Richiesta[]>([]);
@@ -131,12 +127,10 @@ export function AdminDashboard() {
   }, [periodo, agenziaPerManifesto]);
 
   useEffect(() => {
-    if (utente?.ruolo === 'admin') carica();
-  }, [utente, carica]);
+    // L'accesso è già controllato dall'area /admin (sono_super_admin) e da ogni funzione nel database.
+    carica();
+  }, [carica]);
 
-  if (caricamentoAuth) return null;
-  if (!utente) return <Navigate to="/login" replace />;
-  if (utente.ruolo !== 'admin') return <Navigate to="/bacheca" replace />;
 
   const approva = async (id: string) => {
     setInApprovazione(id);
@@ -157,10 +151,10 @@ export function AdminDashboard() {
     statSito.domande_bot;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-semibold text-ink">
-          Pannello <span className="text-bronze-600">Amministratore</span>
+          Andamento <span className="text-bronze-600">per agenzia</span>
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           {righe.length > 0 && (
@@ -390,11 +384,9 @@ export function AdminDashboard() {
         </ul>
       )}
 
-      <div className="mb-10 mt-10">
-        <ModerazionePensieri />
-      </div>
-
-      <ErroriSito />
+      <p className="mt-8 text-[12.5px] text-ink-faint">
+        Cordogli e manifesti di tutte le agenzie: sezione «Moderazione». Errori del sito: sezione «Audit e log».
+      </p>
 
       {mostraFormManifesto && (
         <FormManifesto
@@ -414,9 +406,9 @@ export function AdminDashboard() {
 type ErroreSito = { id: number; creato_il: string; messaggio: string; pagina: string | null; origine: string | null; versione: string | null };
 
 /** Ultimi errori registrati dai browser dei visitatori (tabella errori_client, conservati 30 giorni). */
-function ErroriSito() {
+export function ErroriSito({ apertoAllInizio = false }: { apertoAllInizio?: boolean } = {}) {
   const [errori, setErrori] = useState<ErroreSito[] | null>(null);
-  const [aperto, setAperto] = useState(false);
+  const [aperto, setAperto] = useState(apertoAllInizio);
 
   useEffect(() => {
     if (!aperto || errori) return;

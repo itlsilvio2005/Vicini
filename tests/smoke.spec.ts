@@ -289,8 +289,7 @@ test('vista profilo in dashboard: sezioni, completezza, validazione e salvataggi
     agenziaPropria: propria,
     patch: (c) => patch.push(c),
   });
-  await page.goto('/dashboard-agenzia');
-  await page.getByRole('button', { name: 'Profilo' }).click();
+  await page.goto('/dashboard-agenzia/dati-aziendali');
 
   await expect(page.getByRole('heading', { name: "Profilo dell'impresa" })).toBeVisible();
   for (const s of ["Identità dell'impresa", 'Contatti operativi', 'Sede principale', 'Scheda pubblica', 'Account e sicurezza']) {
@@ -425,7 +424,7 @@ test('agenzia senza manifesti: guida ai primi passi; con manifesti: numeri di vi
     agenzia: propria,
     manifesti: [],
   });
-  await page.goto('/dashboard-agenzia');
+  await page.goto('/dashboard-agenzia/manifesti');
   await expect(page.getByTestId('primi-passi')).toBeVisible();
   await expect(page.getByText('Il primo manifesto in 10 minuti')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Crea il primo manifesto' })).toBeVisible();
@@ -528,8 +527,11 @@ test('cruscotto admin: aperture per agenzia e iscritti agli avvisi, niente fiori
       body: JSON.stringify({ totale: 3, per_comune: [{ comune: 'Modena', iscritti: 2 }, { comune: 'Carpi', iscritti: 1 }] }),
     }),
   );
-  await page.goto('/admin');
-  await expect(page.getByRole('heading', { name: /Pannello Amministratore/ })).toBeVisible();
+  await page.route('https://test.supabase.co/rest/v1/rpc/sono_super_admin', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: 'true' }),
+  );
+  await page.goto('/admin/andamento');
+  await expect(page.getByRole('heading', { name: /Andamento per agenzia/ })).toBeVisible();
   await expect(page.getByText('11 da QR · 6 da avviso')).toBeVisible();
   await expect(page.getByText('3 telefoni iscritti', { exact: false })).toBeVisible();
   await expect(page.getByText('Carpi 1')).toBeVisible();
@@ -564,4 +566,167 @@ test('service worker delle notifiche servito come JavaScript', async ({ request 
   expect(r.status()).toBe(200);
   expect(r.headers()['content-type']).toContain('javascript');
   expect(await r.text()).toContain("addEventListener('push'");
+});
+
+// Blocco 14 — Fase 1: area agenzia con barra laterale e area super-admin.
+const AGENZIA_PROPRIA = { ...SCHEDA, user_id: UTENTE_AG, logo_url: null, scheda_pubblica: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
+const PROFILO_AG = { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'agenzia', nome_completo: null, telefono: null };
+
+test('area agenzia: KPI reali, azioni rapide, QR, ricerca rapida e voci senza 404', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, {
+    profilo: PROFILO_AG,
+    agenziaPropria: AGENZIA_PROPRIA,
+    manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID, archiviato_il: null }],
+  });
+  const json = (route: any, d: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+  let periodoChiesto: number[] = [];
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_andamento', (route) => {
+    periodoChiesto.push(JSON.parse(route.request().postData() || '{}').p_giorni);
+    return json(route, [{ nome: 'Agenzia di Prova', pensieri_periodo: 4, omaggi_periodo: 9, aperture_periodo: 27, manifesti_periodo: 1 }]);
+  });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_pensieri', (route) =>
+    json(route, [
+      { pensiero_id: 'p1', manifesto_id: ID, nome_defunto: 'Persona di Prova', nome: 'Anna', relazione: null, testo: 'Un abbraccio', approvato: false, creato_il: '2026-12-01T09:00:00Z' },
+      { pensiero_id: 'p2', manifesto_id: ID, nome_defunto: 'Persona di Prova', nome: 'Bruno', relazione: null, testo: 'Ciao', approvato: true, creato_il: '2026-12-01T09:00:00Z' },
+    ]),
+  );
+  await page.route('https://test.supabase.co/rest/v1/rpc/mia_configurazione_agenzia', (route) =>
+    json(route, { stato: 'attiva', moduli: { whatsapp: true, stanze: false, fiori: false, altri_servizi: false } }),
+  );
+  await page.route('https://test.supabase.co/rest/v1/manifesti*', (route) => {
+    if (route.request().method() === 'HEAD') {
+      return route.fulfill({ status: 200, headers: { 'content-range': '*/3', 'access-control-expose-headers': 'content-range' }, body: '' });
+    }
+    return route.fallback();
+  });
+
+  await page.goto('/dashboard-agenzia');
+  await expect(page.getByRole('heading', { name: 'Agenzia di Prova', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('kpi-pubblicati')).toContainText('3');
+  await expect(page.getByTestId('kpi-cordogli')).toContainText('4');
+  await expect(page.getByTestId('kpi-omaggi')).toContainText('9');
+  await expect(page.getByTestId('kpi-visite')).toContainText('27');
+  expect(periodoChiesto).toContain(7);
+  await page.getByRole('tab', { name: '30 giorni' }).click();
+  await expect.poll(() => periodoChiesto.includes(30)).toBe(true);
+
+  // Azioni rapide: badge rosso dei cordogli in attesa, ultimi manifesti con stato
+  await expect(page.getByLabel('1 cordogli in attesa')).toBeVisible();
+  await expect(page.getByTestId('manifesto-recente').first()).toContainText('Persona di Prova');
+  await expect(page.getByTestId('manifesto-recente').first()).toContainText('Pubblicato');
+
+  // Generatore QR: anteprima e link con ?da=qr
+  await page.getByRole('button', { name: /Generatore QR code/ }).click();
+  await expect(page.getByTestId('qr-anteprima').locator('svg')).toBeVisible();
+  await expect(page.getByText(`/manifesto/${ID}?da=qr`)).toBeVisible();
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+
+  // Ricerca rapida Ctrl+K: trova il defunto e i comandi
+  await page.keyboard.press('Control+k');
+  const cerca = page.getByRole('dialog', { name: 'Ricerca rapida' });
+  await expect(cerca).toBeVisible();
+  await cerca.getByLabel('Cerca').fill('prova');
+  await expect(cerca.getByText('Persona di Prova').first()).toBeVisible();
+  await cerca.getByLabel('Cerca').fill('report');
+  await cerca.getByLabel('Cerca').press('Enter');
+  await expect(page).toHaveURL(/\/dashboard-agenzia\/report$/);
+
+  // Voce delle fasi successive: pagina pulita, mai 404; sezione sconosciuta = Dashboard
+  await page.goto('/dashboard-agenzia/anniversari');
+  await expect(page.getByTestId('in-arrivo')).toBeVisible();
+  await page.goto('/dashboard-agenzia/non-esiste');
+  await expect(page.getByTestId('kpi-visite')).toBeVisible();
+
+  // Altri servizi: stato dei moduli deciso dal super-admin
+  await page.goto('/dashboard-agenzia/servizi');
+  await expect(page.getByTestId('modulo-whatsapp')).toContainText('Attivo');
+  await expect(page.getByTestId('modulo-fiori')).toContainText('Non attivo');
+
+  // Menu laterale su telefono: cassetto con le voci e badge
+  await page.getByRole('button', { name: 'Apri menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu.getByRole('button', { name: /Cordogli/ }).first()).toBeVisible();
+  await menu.getByRole('button', { name: /Dati aziendali/ }).click();
+  await expect(page).toHaveURL(/\/dashboard-agenzia\/dati-aziendali$/);
+  expect(errori).toEqual([]);
+});
+
+test('agenzia sospesa: nessun accesso all\'area, messaggio chiaro', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: PROFILO_AG, agenziaPropria: AGENZIA_PROPRIA });
+  await page.route('https://test.supabase.co/rest/v1/rpc/mia_configurazione_agenzia', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stato: 'sospesa', moduli: {} }) }),
+  );
+  await page.goto('/dashboard-agenzia');
+  await expect(page.getByRole('heading', { name: 'Account sospeso' })).toBeVisible();
+  await expect(page.getByTestId('kpi-visite')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('/admin: il ruolo admin nel profilo non basta, serve il super-admin nel database', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { ...PROFILO_AG, ruolo: 'admin' } });
+  await page.route('https://test.supabase.co/rest/v1/rpc/sono_super_admin', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: 'false' }),
+  );
+  await page.goto('/admin/agenzie');
+  await expect(page).toHaveURL(/\/bacheca$/);
+  expect(errori).toEqual([]);
+});
+
+test('/admin super-admin: panoramica, approvazione con registro, rifiuto con nota', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const chiamate: { fn: string; corpo: any }[] = [];
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { ...PROFILO_AG, ruolo: 'admin' } });
+  const json = (route: any, d: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+  await page.route('https://test.supabase.co/rest/v1/rpc/**', (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    const corpo = JSON.parse(route.request().postData() || '{}');
+    chiamate.push({ fn, corpo });
+    if (fn === 'sono_super_admin') return json(route, true);
+    if (fn === 'admin_panoramica') {
+      return json(route, {
+        agenzie_attive: 5, agenzie_in_attesa: 2, agenzie_sospese: 1, agenzie_rifiutate: 0, manifesti_oggi: 3, manifesti_30g: 40,
+        manifesti_online: 12, cordogli_totali: 88, cordogli_in_attesa: 4, errori_24h: 0, errori_7g: 2, richieste_aperte: 1,
+      });
+    }
+    if (fn === 'admin_agenzie') {
+      return json(route, [
+        { utente_id: 'u1', email: 'nuova@example.invalid', nome_completo: 'Onoranze Nuove', registrato_il: '2026-12-01T09:00:00Z', stato: 'in_attesa', nota_interna: null, stato_aggiornato_il: null, agenzia_id: null, nome_agenzia: null, comune: null, telefono: null, moduli: {}, manifesti_totali: 0, manifesti_online: 0, ultimo_manifesto: null },
+        { utente_id: 'u2', email: 'attiva@example.invalid', nome_completo: null, registrato_il: '2026-11-01T09:00:00Z', stato: 'attiva', nota_interna: null, stato_aggiornato_il: null, agenzia_id: AG_ID, nome_agenzia: 'Agenzia di Prova', comune: 'Modena', telefono: '059 000000', moduli: { whatsapp: false, stanze: false, fiori: false, altri_servizi: false }, manifesti_totali: 4, manifesti_online: 2, ultimo_manifesto: null },
+      ]);
+    }
+    return json(route, []);
+  });
+
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Panoramica piattaforma' })).toBeVisible();
+  await expect(page.getByTestId('adm-attive')).toContainText('5');
+  await expect(page.getByTestId('adm-attesa')).toContainText('2');
+
+  await page.goto('/admin/agenzie');
+  await expect(page.getByTestId('riga-agenzia')).toHaveCount(2);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Approva' }).click();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'admin_imposta_stato_agenzia')?.corpo).toEqual({ p_utente: 'u1', p_azione: 'approva', p_nota: null });
+
+  page.once('dialog', (d) => d.accept('Non è del territorio'));
+  await page.getByRole('button', { name: 'Rifiuta' }).click();
+  await expect.poll(() => chiamate.filter((c) => c.fn === 'admin_imposta_stato_agenzia').at(-1)?.corpo).toEqual({ p_utente: 'u1', p_azione: 'rifiuta', p_nota: 'Non è del territorio' });
+
+  // Modulo acceso per l'agenzia attiva
+  await page.getByRole('checkbox', { name: 'WhatsApp' }).check();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'admin_imposta_moduli')?.corpo).toEqual({
+    p_agenzia: AG_ID, p_moduli: { whatsapp: true, stanze: false, fiori: false, altri_servizi: false },
+  });
+  for (const s of ['moderazione', 'richieste', 'audit']) {
+    await page.goto(`/admin/${s}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+  expect(errori).toEqual([]);
 });

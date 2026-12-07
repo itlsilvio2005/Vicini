@@ -627,12 +627,15 @@ export function FormManifesto({
   manifesto,
   onSalvato,
   onAnnullato,
+  avviaScansione = false,
 }: {
   agenziaId: string;
   agenzieDisponibili?: OpzioneAgenzia[];
   manifesto: Manifesto | null;
   onSalvato: () => void;
   onAnnullato: () => void;
+  /** "Crea da epigrafe": apre subito la scelta della foto da leggere con l'OCR (il risultato resta una bozza). */
+  avviaScansione?: boolean;
 }) {
   const [caricamento, setCaricamento] = useState(false);
   const [errore, setErrore] = useState('');
@@ -648,6 +651,11 @@ export function FormManifesto({
   // Stato per la foto del defunto
   const [caricamentoFoto, setCaricamentoFoto] = useState(false);
   const inputFotoRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (avviaScansione && !manifesto) inputFotoRef.current?.click();
+    // solo all'apertura del modulo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [formData, setFormData] = useState({
     nome_defunto: manifesto?.nome_defunto || '',

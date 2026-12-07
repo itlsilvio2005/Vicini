@@ -30,6 +30,10 @@ begin
     (v_uadm, 'test-adm-b13@example.invalid', '{}');
   update public.profilo_utenti set ruolo = 'agenzia' where id = v_ua;
   update public.profilo_utenti set ruolo = 'admin' where id = v_uadm;
+  -- Dal blocco 14 conta solo riservato.super_admin.
+  if to_regclass('riservato.super_admin') is not null then
+    execute 'insert into riservato.super_admin (utente_id) values ($1)' using v_uadm;
+  end if;
   insert into public.agenzie (id, user_id, nome, indirizzo, telefono, email)
     values (v_a, v_ua, 'Agenzia Test B13', 'Via Prova 13, Modena', '059 000013', 'b13@example.invalid');
   insert into public.manifesti (agenzia_id, nome_defunto, comune, rito, data_morte, funerale_data, pubblicato)
