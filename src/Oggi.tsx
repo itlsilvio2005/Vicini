@@ -7,6 +7,7 @@ import { PageMast } from "./lib";
 import { useManifesti } from "./lib/manifesti";
 import { aggiungiGiorni, dataInLettere, oggiRoma } from "./lib/dataFunerale";
 import { funeraliDelGiorno } from "./lib/funerali";
+import { AvvisiComune } from "./components/AvvisiComune";
 
 /**
  * Blocco 9: "Funerali di oggi e domani". Stessi manifesti della bacheca, ordinati
@@ -123,7 +124,11 @@ export function Oggi() {
           </ol>
         )}
 
-        <p className="mt-8 text-[12px] leading-relaxed text-ink-faint">
+        <div className="mt-8">
+          <AvvisiComune comuneIniziale={comuneScelto} />
+        </div>
+
+        <p className="mt-4 text-[12px] leading-relaxed text-ink-faint">
           Sono elencati solo i funerali pubblicati su Vicini dalle imprese funebri. Per conferme sull&apos;orario fa fede
           il manifesto affisso o l&apos;impresa che cura la cerimonia.
         </p>
