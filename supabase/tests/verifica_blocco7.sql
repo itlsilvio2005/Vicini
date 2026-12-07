@@ -196,6 +196,9 @@ begin
   v_ok := false; begin insert into storage.objects (bucket_id, name) values ('agenzie-loghi', 'logo-senza-cartella.png');
   exception when insufficient_privilege then v_ok := true; end;
   if not v_ok then raise exception 'FALLITO: file fuori da ogni cartella accettato'; end if;
+  -- Su Supabase un trigger blocca ogni DELETE diretto se non è impostato storage.allow_delete_query
+  -- (lo imposta la Storage API): lo si imposta qui per verificare le regole come farebbe l'API.
+  perform set_config('storage.allow_delete_query', 'true', true);
   update storage.objects set name = v_a || '/rubato.png' where name = v_b || '/logo-b.png';
   get diagnostics v_n = row_count;
   if v_n <> 0 then raise exception 'FALLITO: l''agenzia sposta un file di un''altra'; end if;
