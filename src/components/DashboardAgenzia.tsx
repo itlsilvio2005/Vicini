@@ -9,7 +9,6 @@ import { supabase, type Agenzia, type Manifesto } from '../lib/supabase';
 import { BachecaManifestiAgenzia, FormManifesto } from './BachecaManifestiAgenzia';
 import { ProfiloAgenzia } from './ProfiloAgenzia';
 import { ArchivioAgenzia } from './ArchivioAgenzia';
-import { BackofficeAgenzia } from './BackofficeAgenzia';
 import { ModerazionePensieri } from './ModerazionePensieri';
 import { COLONNE_AGENZIA_PROPRIA, emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
 import { ShellGestionale, type GruppoMenu } from './gestionale/ShellGestionale';
@@ -17,7 +16,11 @@ import type { RisultatoRicerca } from './gestionale/RicercaRapida';
 import { GeneratoreQr, type ManifestoPerQr } from './gestionale/GeneratoreQr';
 import { InArrivo } from './gestionale/ui';
 import { HomeAgenzia } from './agenzia/HomeAgenzia';
-import { AssistenzaAgenzia, MODULI_SPENTI, NoteRilascio, ServiziAgenzia, leggiModuli, type Moduli } from './agenzia/ServiziAgenzia';
+import { MODULI_SPENTI, PaginaModulo, ServiziAgenzia, leggiModuli, type Moduli } from './agenzia/ServiziAgenzia';
+import { AssistenzaAgenzia, NoteRilascio } from './agenzia/SupportoAgenzia';
+import { ReportAgenzia } from './agenzia/ReportAgenzia';
+import { AnniversariAgenzia } from './agenzia/AnniversariAgenzia';
+import type { DatiEditor } from '../lib/editorManifesto';
 
 /** Sezioni dell'area agenzia (/dashboard-agenzia/:sezione). Una sezione sconosciuta porta alla Dashboard, mai a un 404. */
 export const SEZIONI_AGENZIA = [
@@ -126,7 +129,7 @@ function AreaAgenzia({
   const sezione = sezioneValida(param);
   const [pensieri, setPensieri] = useState<PensieroBreve[]>([]);
   const [profiloSporco, setProfiloSporco] = useState(false);
-  const [form, setForm] = useState<{ manifesto: Manifesto | null; ocr: boolean } | null>(null);
+  const [form, setForm] = useState<{ manifesto: Manifesto | null; ocr: boolean; iniziale?: DatiEditor } | null>(null);
   const [qr, setQr] = useState<ManifestoPerQr[] | null>(null);
   const [versione, setVersione] = useState(0);
 
@@ -263,7 +266,7 @@ function AreaAgenzia({
       case 'manifesti':
         return <BachecaManifestiAgenzia key={versione} agenziaId={agenzia.id} />;
       case 'report':
-        return <BackofficeAgenzia agenziaId={agenzia.id} />;
+        return <ReportAgenzia />;
       case 'cordogli':
         return <ModerazionePensieri />;
       case 'dati-aziendali':
@@ -275,20 +278,20 @@ function AreaAgenzia({
       case 'novita':
         return <NoteRilascio />;
       case 'anniversari':
-        return <InArrivo titolo="Anniversari" descrizione="Promemoria e manifesti di anniversario (trigesimo, primo anniversario) collegati ai manifesti pubblicati." />;
+        return <AnniversariAgenzia agenziaId={agenzia.id} onCrea={(iniziale) => setForm({ manifesto: null, ocr: false, iniziale })} />;
       case 'foto-cordogli':
-        return <InArrivo titolo="Foto cordogli" descrizione="Le foto inviate con i cordogli, da approvare prima che compaiano sul manifesto." />;
+        return <PaginaModulo chiave="foto_cordogli" moduli={moduli} />;
       case 'whatsapp':
-        return <InArrivo titolo="WhatsApp" descrizione={`Invio del manifesto ai contatti della famiglia. Stato del modulo: ${moduli.whatsapp ? 'attivo' : 'non attivo'}.`} />;
+        return <PaginaModulo chiave="whatsapp" moduli={moduli} />;
       case 'stanze':
-        return <InArrivo titolo="Stanze" descrizione={`Sale del commiato con orari e disponibilità. Stato del modulo: ${moduli.stanze ? 'attivo' : 'non attivo'}.`} />;
+        return <PaginaModulo chiave="stanze" moduli={moduli} />;
       case 'fiori':
         return (
-          <InArrivo titolo="Fiori" descrizione={`Ordini di composizioni collegati al manifesto. Stato del modulo: ${moduli.fiori ? 'attivo' : 'non attivo'}. Qui sotto trovi l'archivio di pratiche e ordini già ricevuti.`}>
+          <PaginaModulo chiave="fiori" moduli={moduli}>
             <div className="mt-8">
               <ArchivioAgenzia agenziaId={agenzia.id} />
             </div>
-          </InArrivo>
+          </PaginaModulo>
         );
       case 'sedi':
         return (
@@ -338,6 +341,7 @@ function AreaAgenzia({
           agenziaId={agenzia.id}
           manifesto={form.manifesto}
           avviaScansione={form.ocr}
+          iniziale={form.iniziale}
           onSalvato={() => {
             setForm(null);
             setVersione((v) => v + 1);

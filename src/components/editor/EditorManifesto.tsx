@@ -44,6 +44,7 @@ export function FormManifesto({
   onSalvato,
   onAnnullato,
   avviaScansione = false,
+  iniziale,
 }: {
   agenziaId: string;
   agenzieDisponibili?: OpzioneAgenzia[];
@@ -52,13 +53,15 @@ export function FormManifesto({
   onAnnullato: () => void;
   /** "Crea da epigrafe": apre subito la scelta della foto da leggere con l'OCR (il risultato resta una bozza). */
   avviaScansione?: boolean;
+  /** Bozza precompilata per un manifesto NUOVO (es. anniversario). Ignorata se si modifica un manifesto esistente. */
+  iniziale?: DatiEditor;
 }) {
   const toast = useToast();
   const [agenziaCorrente, setAgenziaCorrente] = useState(manifesto?.agenzia_id || agenziaId || (agenzieDisponibili?.[0]?.id ?? ''));
   const [idSalvato, setIdSalvato] = useState<string | null>(manifesto?.id ?? null);
   const [pubblicato, setPubblicato] = useState(!!manifesto?.pubblicato);
 
-  const iniziali = useMemo(() => datiDaRiga(manifesto), [manifesto]);
+  const iniziali = useMemo(() => (manifesto ? datiDaRiga(manifesto) : (iniziale ?? datiDaRiga(null))), [manifesto, iniziale]);
   const base = useRef<DatiEditor>(iniziali);
   const [d, setD] = useState<DatiEditor>(iniziali);
   const [scheda, setScheda] = useState<IdScheda>('dati');

@@ -6,7 +6,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../lib';
 import { Kpi, STATO_MANIFESTO, TitoloPagina, dataOra, statoManifesto } from '../gestionale/ui';
-import { MODULI, STATO_RICHIESTA, leggiModuli, type ChiaveModulo, type Moduli, type Richiesta } from '../agenzia/ServiziAgenzia';
+import { MODULI, STATO_RICHIESTA, URGENZA, leggiModuli, type ChiaveModulo, type Moduli, type Richiesta } from '../agenzia/ServiziAgenzia';
 import { ErroriSito } from '../AdminDashboard';
 
 /** Chiede una nota interna obbligatoria. null = annullato. */
@@ -570,7 +570,10 @@ export function RichiesteAdmin() {
             <li key={r.id} className="rounded-xl border border-line bg-card p-4" data-testid="richiesta-admin">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATO_RICHIESTA[r.stato].classe}`}>{STATO_RICHIESTA[r.stato].testo}</span>
-                <span className="rounded border border-line px-1.5 text-[11px] text-ink-faint">{r.tipo === 'modulo' ? `Modulo ${r.modulo}` : 'Assistenza'}</span>
+                <span className="rounded border border-line px-1.5 text-[11px] text-ink-faint">{r.tipo === 'modulo' ? `Modulo ${MODULI.find((m) => m.chiave === r.modulo)?.nome ?? r.modulo}` : 'Assistenza'}</span>
+                {r.tipo === 'assistenza' && r.urgenza && r.urgenza !== 'normale' && (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${URGENZA[r.urgenza].classe}`} data-testid="urgenza-admin">Urgenza {URGENZA[r.urgenza].testo.toLowerCase()}</span>
+                )}
                 <span className="text-[14px] font-semibold text-ink">{r.oggetto}</span>
                 <span className="ml-auto text-[12px] text-ink-faint">{dataOra(r.creata_il)}</span>
               </div>

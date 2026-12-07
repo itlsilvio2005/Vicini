@@ -570,6 +570,7 @@ test('service worker delle notifiche servito come JavaScript', async ({ request 
 
 // Blocco 14 — Fase 1: area agenzia con barra laterale e area super-admin.
 const AGENZIA_PROPRIA = { ...SCHEDA, user_id: UTENTE_AG, logo_url: null, scheda_pubblica: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
+const MODULI_BASE = { whatsapp: false, foto_cordogli: false, stanze: false, fiori: false, monitor: false, streaming: false, santini: false, altri_servizi: false };
 const PROFILO_AG = { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'agenzia', nome_completo: null, telefono: null };
 
 test('area agenzia: KPI reali, azioni rapide, QR, ricerca rapida e voci senza 404', async ({ page }) => {
@@ -634,15 +635,15 @@ test('area agenzia: KPI reali, azioni rapide, QR, ricerca rapida e voci senza 40
   await expect(page).toHaveURL(/\/dashboard-agenzia\/report$/);
 
   // Voce delle fasi successive: pagina pulita, mai 404; sezione sconosciuta = Dashboard
-  await page.goto('/dashboard-agenzia/anniversari');
+  await page.goto('/dashboard-agenzia/utenti');
   await expect(page.getByTestId('in-arrivo')).toBeVisible();
   await page.goto('/dashboard-agenzia/non-esiste');
   await expect(page.getByTestId('kpi-visite')).toBeVisible();
 
   // Altri servizi: stato dei moduli deciso dal super-admin
   await page.goto('/dashboard-agenzia/servizi');
-  await expect(page.getByTestId('modulo-whatsapp')).toContainText('Attivo');
-  await expect(page.getByTestId('modulo-fiori')).toContainText('Non attivo');
+  await expect(page.getByTestId('badge-whatsapp')).toHaveText('Attivo');
+  await expect(page.getByTestId('badge-fiori')).toHaveText('Servizio attivabile');
 
   // Menu laterale su telefono: cassetto con le voci e badge
   await page.getByRole('button', { name: 'Apri menu' }).click();
@@ -698,7 +699,7 @@ test('/admin super-admin: panoramica, approvazione con registro, rifiuto con not
     if (fn === 'admin_agenzie') {
       return json(route, [
         { utente_id: 'u1', email: 'nuova@example.invalid', nome_completo: 'Onoranze Nuove', registrato_il: '2026-12-01T09:00:00Z', stato: 'in_attesa', nota_interna: null, stato_aggiornato_il: null, agenzia_id: null, nome_agenzia: null, comune: null, telefono: null, moduli: {}, manifesti_totali: 0, manifesti_online: 0, ultimo_manifesto: null },
-        { utente_id: 'u2', email: 'attiva@example.invalid', nome_completo: null, registrato_il: '2026-11-01T09:00:00Z', stato: 'attiva', nota_interna: null, stato_aggiornato_il: null, agenzia_id: AG_ID, nome_agenzia: 'Agenzia di Prova', comune: 'Modena', telefono: '059 000000', moduli: { whatsapp: false, stanze: false, fiori: false, altri_servizi: false }, manifesti_totali: 4, manifesti_online: 2, ultimo_manifesto: null },
+        { utente_id: 'u2', email: 'attiva@example.invalid', nome_completo: null, registrato_il: '2026-11-01T09:00:00Z', stato: 'attiva', nota_interna: null, stato_aggiornato_il: null, agenzia_id: AG_ID, nome_agenzia: 'Agenzia di Prova', comune: 'Modena', telefono: '059 000000', moduli: { ...MODULI_BASE }, manifesti_totali: 4, manifesti_online: 2, ultimo_manifesto: null },
       ]);
     }
     return json(route, []);
@@ -722,7 +723,7 @@ test('/admin super-admin: panoramica, approvazione con registro, rifiuto con not
   // Modulo acceso per l'agenzia attiva
   await page.getByRole('checkbox', { name: 'WhatsApp' }).check();
   await expect.poll(() => chiamate.find((c) => c.fn === 'admin_imposta_moduli')?.corpo).toEqual({
-    p_agenzia: AG_ID, p_moduli: { whatsapp: true, stanze: false, fiori: false, altri_servizi: false },
+    p_agenzia: AG_ID, p_moduli: { ...MODULI_BASE, whatsapp: true },
   });
   for (const s of ['moderazione', 'richieste', 'audit']) {
     await page.goto(`/admin/${s}`);
@@ -940,5 +941,308 @@ test('editor: opzioni, operatori ed epigrafe', async ({ page }) => {
   await expect(page.getByRole('switch', { name: /Mostra epigrafe sul sito pubblico/ })).toBeDisabled();
   await page.getByRole('tab', { name: 'Operatori' }).click();
   await expect(page.getByText('Non ci sono ancora operatori')).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+// Blocco 16 — Fase 4: report, anniversari, servizi attivabili, assistenza, note di rilascio.
+const jsonRoute = (route: any, d: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(d) });
+
+async function apriAreaAgenzia(page: Page, opz: { manifesti?: unknown[]; moduli?: Record<string, boolean> } = {}) {
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: PROFILO_AG, agenziaPropria: AGENZIA_PROPRIA, manifesti: opz.manifesti ?? [] });
+  await page.route('https://test.supabase.co/rest/v1/rpc/mia_configurazione_agenzia', (route) =>
+    jsonRoute(route, { stato: 'attiva', moduli: { ...MODULI_BASE, ...(opz.moduli ?? {}) } }),
+  );
+}
+
+test('report: 4 numeri reali, andamento 12 mesi e classifica con link al manifesto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  const chiesti: number[] = [];
+  const serie = Array.from({ length: 12 }, (_, i) => ({ mese: `${i < 1 ? 2025 : 2026}-${String(((i + 11) % 12) + 1).padStart(2, '0')}`, manifesti: i === 11 ? 3 : 0, visite: i === 11 ? 40 : i }));
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_report', (route) => {
+    chiesti.push(JSON.parse(route.request().postData() || '{}').p_giorni);
+    return jsonRoute(route, {
+      giorni: 30,
+      kpi: { manifesti_pubblicati: 3, visite_totali: 51, cordogli_ricevuti: 7, omaggi_ricevuti: 12 },
+      serie,
+      top: [
+        { id: ID, nome_defunto: 'Persona di Prova', foto_url: null, comune: 'Modena', visite: 30, cordogli: 4 },
+        { id: ID_PASSATO, nome_defunto: 'Seconda Persona', foto_url: null, comune: null, visite: 1, cordogli: 0 },
+      ],
+    });
+  });
+  await page.goto('/dashboard-agenzia/report');
+  await expect(page.getByRole('heading', { name: 'Report e performance' })).toBeVisible();
+  await expect(page.getByTestId('rep-pubblicati')).toContainText('3');
+  await expect(page.getByTestId('rep-visite')).toContainText('51');
+  await expect(page.getByTestId('rep-cordogli')).toContainText('7');
+  await expect(page.getByTestId('rep-omaggi')).toContainText('12');
+  await expect(page.getByRole('heading', { name: /Andamento ultimi 12 mesi/ })).toBeVisible();
+  await expect(page.getByTestId('andamento-grafico')).toBeVisible();
+  const righe = page.getByTestId('classifica-riga');
+  await expect(righe).toHaveCount(2);
+  await expect(righe.first()).toContainText('30 visite · 4 cordogli');
+  await expect(righe.nth(1)).toContainText('1 visita · 0 cordogli');
+  await expect(righe.first().getByRole('link', { name: 'Persona di Prova' })).toHaveAttribute('href', `/manifesto/${ID}`);
+  expect(chiesti).toContain(30);
+  await page.getByRole('tab', { name: '12 mesi' }).click();
+  await expect.poll(() => chiesti.includes(365)).toBe(true);
+  expect(errori).toEqual([]);
+});
+
+test('report con pochi dati: stato vuoto pulito, senza grafico rotto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_report', (route) =>
+    jsonRoute(route, {
+      giorni: 30,
+      kpi: { manifesti_pubblicati: 0, visite_totali: 0, cordogli_ricevuti: 0, omaggi_ricevuti: 0 },
+      serie: Array.from({ length: 12 }, (_, i) => ({ mese: `2026-${String(i + 1).padStart(2, '0')}`, manifesti: 0, visite: 0 })),
+      top: [],
+    }),
+  );
+  await page.goto('/dashboard-agenzia/report');
+  await expect(page.getByTestId('rep-visite')).toContainText('0');
+  await expect(page.getByTestId('andamento-vuoto')).toBeVisible();
+  await expect(page.getByTestId('top-vuoto')).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('anniversari: elenco dei prossimi 30 giorni e bozza precompilata, non pubblicata', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const anno = Number(isoTraGiorni(0).slice(0, 4));
+  const tra = (g: number, anniFa: number) => {
+    const [, m, d] = isoTraGiorni(g).split('-');
+    return `${anno - anniFa}-${m}-${d}`;
+  };
+  const scritture: string[] = [];
+  await apriAreaAgenzia(page, {
+    manifesti: [
+      { ...MANIFESTO, id: ID, agenzia_id: AG_ID, nome_defunto: 'Anna Rossi', nome: 'Anna', cognome: 'Rossi', nome_visualizzato: 'Anna Rossi', foto_url: 'https://foto.example/anna.jpg', data_nascita: '1940-05-01', data_morte: tra(5, 1), tipo_avviso: 'Annuncio', comune: 'Carpi' },
+      { ...MANIFESTO, id: ID_PASSATO, agenzia_id: AG_ID, nome_defunto: 'Lontano Verdi', data_morte: tra(90, 2), tipo_avviso: 'Annuncio' },
+      { ...MANIFESTO, id: '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a09', agenzia_id: AG_ID, nome_defunto: 'Recente Neri', data_morte: isoTraGiorni(-3), tipo_avviso: 'Annuncio' },
+    ],
+  });
+  page.on('request', (r) => {
+    if (['POST', 'PATCH'].includes(r.method()) && r.url().includes('/rest/v1/manifesti')) scritture.push(r.url());
+  });
+  await page.goto('/dashboard-agenzia/anniversari');
+  const voci = page.getByTestId('anniversario');
+  await expect(voci).toHaveCount(1);
+  await expect(voci.first()).toContainText('Anna Rossi');
+  await expect(voci.first()).toContainText('Primo anniversario');
+  await expect(voci.first()).toContainText('Tra 5 giorni');
+  await voci.first().getByRole('button', { name: 'Crea manifesto anniversario' }).click();
+  await expect(page.getByLabel(/Nome visualizzato/)).toHaveValue('Anna Rossi');
+  await expect(page.getByLabel('Comune *')).toHaveValue('Carpi');
+  await expect(page.getByLabel(/Tipo di avviso/)).toHaveValue('Anniversario');
+  expect(scritture).toEqual([]); // nulla viene scritto finché non si salva la bozza
+  expect(errori).toEqual([]);
+});
+
+test('anniversari: stato vuoto elegante quando nessun decesso ricorre a breve', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page, { manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID, data_morte: isoTraGiorni(-3) }] });
+  await page.goto('/dashboard-agenzia/anniversari');
+  await expect(page.getByTestId('anniversari-vuoto')).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('servizi: 8 schede con badge, cosa include, WhatsApp con 3 opzioni senza prezzi, richiesta reale', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page, { moduli: { streaming: true } });
+  const inviate: any[] = [];
+  let aperta = false;
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_invia_richiesta', (route) => {
+    inviate.push(JSON.parse(route.request().postData() || '{}'));
+    aperta = true;
+    return jsonRoute(route, 1);
+  });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_mie_richieste', (route) =>
+    jsonRoute(route, aperta ? [{ id: 1, tipo: 'modulo', modulo: 'whatsapp', oggetto: 'Attivazione modulo WhatsApp', messaggio: null, stato: 'nuova', nota_admin: null, creata_il: '2026-12-07T10:00:00Z', aggiornata_il: '2026-12-07T10:00:00Z', urgenza: 'normale' }] : []),
+  );
+  await page.goto('/dashboard-agenzia/servizi');
+  for (const k of ['whatsapp', 'foto_cordogli', 'stanze', 'fiori', 'monitor', 'streaming', 'santini', 'altri_servizi']) {
+    await expect(page.getByTestId(`modulo-${k}`)).toBeVisible();
+    await expect(page.getByTestId(`modulo-${k}`).getByText('Cosa include')).toBeVisible();
+  }
+  await expect(page.getByTestId('badge-streaming')).toHaveText('Attivo');
+  await expect(page.getByTestId('badge-santini')).toHaveText('Servizio attivabile');
+  await expect(page.getByTestId('modulo-streaming').getByRole('button', { name: 'Richiedi attivazione' })).toHaveCount(0);
+  const opzioni = page.getByTestId('opzioni-whatsapp');
+  await expect(opzioni).toContainText('Nessuno');
+  await expect(opzioni).toContainText('Numero di servizio Vicini');
+  await expect(opzioni).toContainText('Numero WhatsApp dell’impresa');
+  expect(await page.locator('main').innerText()).not.toMatch(/€|euro|\/mese/i);
+
+  await page.getByTestId('modulo-whatsapp').getByRole('button', { name: 'Richiedi attivazione' }).click();
+  const dlg = page.getByRole('dialog', { name: /Richiedi attivazione WhatsApp/ });
+  await dlg.getByLabel('Numero di servizio Vicini').check();
+  await dlg.getByLabel(/Note per Vicini/).fill('Siamo in tre');
+  await dlg.getByRole('button', { name: 'Invia richiesta' }).click();
+  await expect.poll(() => inviate.length).toBe(1);
+  expect(inviate[0]).toMatchObject({ p_tipo: 'modulo', p_modulo: 'whatsapp', p_oggetto: 'Attivazione modulo WhatsApp' });
+  expect(inviate[0].p_messaggio).toContain('Opzione preferita: Numero di servizio Vicini');
+  expect(inviate[0].p_messaggio).toContain('Siamo in tre');
+  await expect(page.getByTestId('richiesta-aperta-whatsapp')).toContainText('Richiesta inviata');
+  await expect(page.getByTestId('modulo-whatsapp').getByRole('button', { name: 'Richiedi attivazione' })).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('pagina di un modulo (Stanze): stessa scheda, attivabile', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  await page.goto('/dashboard-agenzia/stanze');
+  await expect(page.getByRole('heading', { name: 'Stanze / Sale del commiato', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('badge-stanze')).toHaveText('Servizio attivabile');
+  expect(errori).toEqual([]);
+});
+
+test('assistenza: urgenza inviata, storico con risposta di Vicini e contatto email', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  const inviate: any[] = [];
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_invia_richiesta', (route) => {
+    inviate.push(JSON.parse(route.request().postData() || '{}'));
+    return jsonRoute(route, 2);
+  });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_mie_richieste', (route) =>
+    jsonRoute(route, [
+      { id: 9, tipo: 'assistenza', modulo: null, oggetto: 'Foto che non carica', messaggio: 'Dettagli', stato: 'chiusa', nota_admin: 'Risolto, riprova ora', creata_il: '2026-12-06T10:00:00Z', aggiornata_il: '2026-12-06T11:00:00Z', urgenza: 'alta' },
+      { id: 8, tipo: 'modulo', modulo: 'santini', oggetto: 'Attivazione modulo Santini', messaggio: null, stato: 'nuova', nota_admin: null, creata_il: '2026-12-05T10:00:00Z', aggiornata_il: '2026-12-05T10:00:00Z', urgenza: 'normale' },
+    ]),
+  );
+  await page.goto('/dashboard-agenzia/assistenza');
+  await expect(page.getByTestId('contatti-assistenza').getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:.+@.+/);
+  const storico = page.getByTestId('elenco-richieste');
+  await expect(storico.getByRole('listitem')).toHaveCount(1); // solo l'assistenza, non le attivazioni
+  await expect(storico).toContainText('Risposta di Vicini: Risolto, riprova ora');
+  await expect(storico).toContainText('Urgente');
+  await page.getByLabel('Oggetto').fill('Il manifesto non si pubblica');
+  await page.getByText('Alta', { exact: true }).click();
+  await page.getByLabel('Messaggio').fill('Resta in attesa');
+  await page.getByRole('button', { name: 'Invia richiesta' }).click();
+  await expect.poll(() => inviate.length).toBe(1);
+  expect(inviate[0]).toMatchObject({ p_tipo: 'assistenza', p_oggetto: 'Il manifesto non si pubblica', p_urgenza: 'alta', p_modulo: null });
+  expect(errori).toEqual([]);
+});
+
+test('note di rilascio: versioni reali, ricerca e filtro per tag', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  await page.goto('/dashboard-agenzia/novita');
+  const note = page.getByTestId('nota-rilascio');
+  await expect(note.first()).toContainText('Blocco 16');
+  const tutte = await note.count();
+  expect(tutte).toBeGreaterThanOrEqual(5);
+  await page.getByLabel('Cerca nelle note di rilascio').fill('anniversari');
+  await expect(note).toHaveCount(1);
+  await page.getByLabel('Cerca nelle note di rilascio').fill('zzzz');
+  await expect(page.getByTestId('note-vuote')).toBeVisible();
+  await page.getByLabel('Cerca nelle note di rilascio').fill('');
+  await page.getByRole('button', { name: 'Sicurezza', exact: true }).click();
+  expect(await note.count()).toBeLessThan(tutte);
+  expect(errori).toEqual([]);
+});
+
+test('admin: richiesta di assistenza urgente visibile con agenzia e urgenza', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { ...PROFILO_AG, ruolo: 'admin' } });
+  await page.route('https://test.supabase.co/rest/v1/rpc/**', (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    if (fn === 'sono_super_admin') return jsonRoute(route, true);
+    if (fn === 'admin_richieste_servizi') {
+      return jsonRoute(route, [
+        { id: 1, agenzia_id: AG_ID, nome_agenzia: 'Agenzia di Prova', email: 'a@example.invalid', tipo: 'assistenza', modulo: null, oggetto: 'Non si pubblica', messaggio: 'Aiuto', stato: 'nuova', nota_admin: null, creata_il: '2026-12-07T10:00:00Z', aggiornata_il: '2026-12-07T10:00:00Z', urgenza: 'alta' },
+        { id: 2, agenzia_id: AG_ID, nome_agenzia: 'Agenzia di Prova', email: 'a@example.invalid', tipo: 'modulo', modulo: 'santini', oggetto: 'Attivazione modulo Santini', messaggio: null, stato: 'nuova', nota_admin: null, creata_il: '2026-12-07T09:00:00Z', aggiornata_il: '2026-12-07T09:00:00Z', urgenza: 'normale' },
+      ]);
+    }
+    return jsonRoute(route, []);
+  });
+  await page.goto('/admin/richieste');
+  const r = page.getByTestId('richiesta-admin');
+  await expect(r).toHaveCount(2);
+  await expect(r.first()).toContainText('Agenzia di Prova');
+  await expect(r.first().getByTestId('urgenza-admin')).toContainText('alta');
+  await expect(r.nth(1)).toContainText('Modulo Santini');
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: nessuno scorrimento orizzontale nelle pagine della dashboard agenzia', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await apriAreaAgenzia(page, { manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID, nome_defunto: 'Un nome molto molto lungo di una persona di prova che deve andare a capo' }] });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_report', (route) =>
+    jsonRoute(route, {
+      giorni: 30,
+      kpi: { manifesti_pubblicati: 1234, visite_totali: 98765, cordogli_ricevuti: 321, omaggi_ricevuti: 4567 },
+      serie: Array.from({ length: 12 }, (_, i) => ({ mese: `2026-${String(i + 1).padStart(2, '0')}`, manifesti: i, visite: i * 100 })),
+      top: [{ id: ID, nome_defunto: 'Un nome molto molto lungo di una persona di prova che deve andare a capo', foto_url: null, comune: 'Castelfranco Emilia', visite: 30, cordogli: 4 }],
+    }),
+  );
+  for (const sezione of ['dashboard', 'manifesti', 'report', 'anniversari', 'cordogli', 'servizi', 'whatsapp', 'sedi', 'dati-aziendali', 'assistenza', 'novita']) {
+    await page.goto(`/dashboard-agenzia/${sezione}`);
+    await expect(page.getByRole('heading').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(sw, `scorrimento orizzontale in /${sezione}`).toBeLessThanOrEqual(iw);
+  }
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: cassetto del menu e 6 schede dell\'editor senza scorrimento orizzontale', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  const larghezzaOk = async (dove: string) => {
+    const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(sw, `scorrimento orizzontale: ${dove}`).toBeLessThanOrEqual(iw);
+  };
+  await apriEditorNuovo(page);
+  const dialogo = page.getByRole('dialog', { name: 'Nuovo manifesto' });
+  const schede = page.getByRole('tablist', { name: 'Sezioni del manifesto' }).getByRole('tab');
+  const n = await schede.count();
+  expect(n).toBe(6);
+  for (let i = 0; i < n; i++) {
+    await schede.nth(i).click();
+    await larghezzaOk(`editor, scheda ${i + 1}`);
+    const eccede = await dialogo.evaluate((el) => {
+      // il contenuto del modulo non deve essere più largo dello schermo (la sola riga delle schede può scorrere)
+      const larghi = Array.from(el.querySelectorAll<HTMLElement>('*')).filter((e) => !e.closest('[role="tablist"]') && e.getBoundingClientRect().right > window.innerWidth + 1 && e.getBoundingClientRect().width > 0 && getComputedStyle(e).position !== 'fixed');
+      return larghi.slice(0, 3).map((e) => `${e.tagName}.${e.className}`.slice(0, 80));
+    });
+    expect(eccede, `elementi fuori schermo nella scheda ${i + 1}`).toEqual([]);
+  }
+  await page.getByRole('button', { name: /Annulla|Chiudi/ }).first().click().catch(() => undefined);
+
+  await page.goto('/dashboard-agenzia/servizi');
+  await page.getByRole('button', { name: 'Apri menu' }).click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await larghezzaOk('cassetto menu');
+
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: area admin senza scorrimento orizzontale', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { ...PROFILO_AG, ruolo: 'admin' } });
+  await page.route('https://test.supabase.co/rest/v1/rpc/**', (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    if (fn === 'sono_super_admin') return jsonRoute(route, true);
+    if (fn === 'admin_richieste_servizi') {
+      return jsonRoute(route, [{ id: 1, agenzia_id: AG_ID, nome_agenzia: 'Onoranze Funebri Con Un Nome Molto Lungo', email: 'indirizzo.molto.lungo.di.prova@example.invalid', tipo: 'assistenza', modulo: null, oggetto: 'Una richiesta con un oggetto molto lungo che deve andare a capo', messaggio: 'Aiuto', stato: 'nuova', nota_admin: null, creata_il: '2026-12-07T10:00:00Z', aggiornata_il: '2026-12-07T10:00:00Z', urgenza: 'alta' }]);
+    }
+    return jsonRoute(route, fn === 'admin_panoramica' ? { agenzie_attive: 5, agenzie_in_attesa: 2, agenzie_sospese: 1, agenzie_rifiutate: 0, manifesti_oggi: 3, manifesti_30g: 40, manifesti_online: 12, cordogli_totali: 88, cordogli_in_attesa: 4, errori_24h: 0, errori_7g: 2, richieste_aperte: 1 } : []);
+  });
+  for (const sezione of ['panoramica', 'agenzie', 'moderazione', 'richieste', 'audit']) {
+    await page.goto(`/admin/${sezione}`);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(sw, `scorrimento orizzontale in /admin/${sezione}`).toBeLessThanOrEqual(iw);
+  }
   expect(errori).toEqual([]);
 });
