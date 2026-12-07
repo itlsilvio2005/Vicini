@@ -347,6 +347,8 @@ export interface Manifesto {
   pubblicato: string;
   /** Link (https) alla diretta della cerimonia, se l'agenzia l'ha inserito. */
   diretta?: string;
+  /** Ringraziamento della famiglia, mostrato sul manifesto (Blocco 12). */
+  ringraziamento?: string;
   /** Data (ISO) in cui il job notturno l'ha ritirato: il manifesto è in sola lettura. */
   archiviato?: string | null;
   pensieri: Pensiero[];

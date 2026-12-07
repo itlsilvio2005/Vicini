@@ -46,4 +46,8 @@ echo "== verifica_blocco11.sql"
 out=$(psql -X -f supabase/tests/verifica_blocco11.sql 2>&1 || true)
 echo "$out" | tail -n 3
 echo "$out" | grep -q 'TUTTI I TEST BLOCCO 11 OK' || { echo "VERIFICA FALLITA" >&2; exit 1; }
+echo "== verifica_blocco12.sql"
+out=$(psql -X -f supabase/tests/verifica_blocco12.sql 2>&1 || true)
+echo "$out" | tail -n 3
+echo "$out" | grep -q 'TUTTI I TEST BLOCCO 12 OK' || { echo "VERIFICA FALLITA" >&2; exit 1; }
 echo "OK: schema ricostruito dal repo e test passati."

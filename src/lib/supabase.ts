@@ -102,6 +102,8 @@ export interface Manifesto {
   foto_url?: string | null;
   /** Link https alla diretta della cerimonia (Blocco 9). */
   diretta_url?: string | null;
+  /** Ringraziamento scritto dalla famiglia dal suo link privato (Blocco 12). */
+  ringraziamento?: string | null;
   immagine_manifesto_url?: string | null;
   pubblicato_il: string | null;
   /** Quando il job notturno ha ritirato il manifesto (30 giorni dopo il funerale). */
