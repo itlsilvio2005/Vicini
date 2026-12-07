@@ -34,7 +34,7 @@ const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })
 const B2C = lazy(() => import("./B2C").then((m) => ({ default: m.B2C })));
 const LoginUnificato = lazy(() => import("./components/LoginUnificato").then((m) => ({ default: m.LoginUnificato })));
 const DashboardAgenzia = lazy(() => import("./components/DashboardAgenzia").then((m) => ({ default: m.DashboardAgenzia })));
-const AdminDashboard = lazy(() => import("./components/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
+const AreaAdmin = lazy(() => import("./components/admin/AreaAdmin").then((m) => ({ default: m.AreaAdmin })));
 const AssistenteVicini = lazy(() => import("./components/AssistenteVicini").then((m) => ({ default: m.AssistenteVicini })));
 const PannelloNotifiche = lazy(() => import("./components/NotificheNucleo").then((m) => ({ default: m.PannelloNotifiche })));
 
@@ -128,6 +128,73 @@ function Shell() {
   );
 
   const sezioneCorrente = "/" + (location.pathname.split("/")[1] ?? "bacheca");
+  // Area agenzia e area super-admin hanno il loro guscio (barra laterale): niente intestazione e piè di pagina del sito.
+  const areaGestionale = sezioneCorrente === "/dashboard-agenzia" || sezioneCorrente === "/admin";
+
+  const rotte = (
+      <Routes>
+        <Route path="/" element={<Navigate to="/bacheca" replace />} />
+        <Route
+          path="/bacheca"
+          element={<Bacheca />}
+        />
+        <Route
+          path="/bacheca/:comune"
+          element={<Bacheca />}
+        />
+        <Route
+          path="/manifesto/:id"
+          element={<ManifestoDettaglio />}
+        />
+        <Route path="/oggi" element={<Oggi />} />
+        <Route path="/imprese" element={<Imprese onScegli={scegliAgenzia} />} />
+        <Route path="/agenzia/:id" element={<AgenziaPubblica />} />
+        <Route path="/mappa" element={<Luoghi />} />
+        <Route path="/volonta-nucleo" element={<B2C prefillAgenzia={prefill} />} />
+        <Route path="/login" element={<LoginUnificato />} />
+        <Route path="/dashboard-agenzia" element={<DashboardAgenzia />} />
+        <Route path="/dashboard-agenzia/:sezione" element={<DashboardAgenzia />} />
+        <Route
+          path="/area-privata"
+          element={utente?.ruolo === "admin" ? <Navigate to="/admin" replace /> : <B2C prefillAgenzia={null} />}
+        />
+        <Route
+          path="/area-riservata"
+          element={
+            authInCorso ? (
+              <div className="py-24 text-center text-sm text-ink-faint" role="status">Caricamento…</div>
+            ) : utente ? (
+              utente.ruolo === "agenzia" ? (
+                <Navigate to="/dashboard-agenzia" replace />
+              ) : utente.ruolo === "admin" ? (
+                <Navigate to="/admin" replace />
+              ) : (
+                <Navigate to="/area-privata" replace />
+              )
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/termini" element={<Termini />} />
+        <Route path="/cookie" element={<Navigate to="/privacy#cookie" replace />} />
+        <Route path="/famiglia/:token" element={<Famiglia />} />
+        <Route path="/admin" element={<AreaAdmin />} />
+        <Route path="/admin/:sezione" element={<AreaAdmin />} />
+        <Route path="*" element={<Navigate to="/bacheca" replace />} />
+      </Routes>
+  );
+
+  if (areaGestionale) {
+    return (
+      <Suspense
+        fallback={<div className="flex min-h-screen items-center justify-center text-sm text-ink-faint" role="status">Caricamento…</div>}
+      >
+        {rotte}
+      </Suspense>
+    );
+  }
 
   return (
     <div className="paper-ambient flex min-h-screen flex-col">
@@ -215,56 +282,7 @@ function Shell() {
 
       {/* ---------- Vista attiva ---------- */}
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<Navigate to="/bacheca" replace />} />
-          <Route
-            path="/bacheca"
-            element={<Bacheca />}
-          />
-          <Route
-            path="/bacheca/:comune"
-            element={<Bacheca />}
-          />
-          <Route
-            path="/manifesto/:id"
-            element={<ManifestoDettaglio />}
-          />
-          <Route path="/oggi" element={<Oggi />} />
-          <Route path="/imprese" element={<Imprese onScegli={scegliAgenzia} />} />
-          <Route path="/agenzia/:id" element={<AgenziaPubblica />} />
-          <Route path="/mappa" element={<Luoghi />} />
-          <Route path="/volonta-nucleo" element={<B2C prefillAgenzia={prefill} />} />
-          <Route path="/login" element={<LoginUnificato />} />
-          <Route path="/dashboard-agenzia" element={<DashboardAgenzia />} />
-          <Route
-            path="/area-privata"
-            element={utente?.ruolo === "admin" ? <Navigate to="/admin" replace /> : <B2C prefillAgenzia={null} />}
-          />
-          <Route
-            path="/area-riservata"
-            element={
-              authInCorso ? (
-                <div className="py-24 text-center text-sm text-ink-faint" role="status">Caricamento…</div>
-              ) : utente ? (
-                utente.ruolo === "agenzia" ? (
-                  <DashboardAgenzia />
-                ) : utente.ruolo === "admin" ? (
-                  <Navigate to="/admin" replace />
-                ) : (
-                  <Navigate to="/area-privata" replace />
-                )
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/termini" element={<Termini />} />
-          <Route path="/cookie" element={<Navigate to="/privacy#cookie" replace />} />
-          <Route path="/famiglia/:token" element={<Famiglia />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="*" element={<Navigate to="/bacheca" replace />} />
-        </Routes>
+        {rotte}
       </main>
 
       <Suspense fallback={null}>

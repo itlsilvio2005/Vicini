@@ -1,24 +1,65 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  BarChart3, Building2, CalendarHeart, ExternalLink, FilePlus2, Flower2, HeartHandshake, Home, Images,
+  LayoutDashboard, LifeBuoy, Loader2, MapPin, MessageCircle, Newspaper, QrCode, ScanText, ScrollText, Sparkles, DoorOpen, Users,
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { useNavigate } from 'react-router-dom';
-import { supabase, Agenzia } from '../lib/supabase';
-import { LogOut, FileText, User, Archive, BarChart3, Loader2, HeartHandshake } from 'lucide-react';
-import { BachecaManifestiAgenzia } from './BachecaManifestiAgenzia';
+import { supabase, type Agenzia, type Manifesto } from '../lib/supabase';
+import { BachecaManifestiAgenzia, FormManifesto } from './BachecaManifestiAgenzia';
 import { ProfiloAgenzia } from './ProfiloAgenzia';
 import { ArchivioAgenzia } from './ArchivioAgenzia';
 import { BackofficeAgenzia } from './BackofficeAgenzia';
 import { ModerazionePensieri } from './ModerazionePensieri';
 import { COLONNE_AGENZIA_PROPRIA, emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
+import { ShellGestionale, type GruppoMenu } from './gestionale/ShellGestionale';
+import type { RisultatoRicerca } from './gestionale/RicercaRapida';
+import { GeneratoreQr, type ManifestoPerQr } from './gestionale/GeneratoreQr';
+import { InArrivo } from './gestionale/ui';
+import { HomeAgenzia } from './agenzia/HomeAgenzia';
+import { AssistenzaAgenzia, MODULI_SPENTI, NoteRilascio, ServiziAgenzia, leggiModuli, type Moduli } from './agenzia/ServiziAgenzia';
 
-type SezioneDashboard = 'bacheca' | 'pensieri' | 'profilo' | 'archivio' | 'backoffice';
+/** Sezioni dell'area agenzia (/dashboard-agenzia/:sezione). Una sezione sconosciuta porta alla Dashboard, mai a un 404. */
+export const SEZIONI_AGENZIA = [
+  'dashboard', 'manifesti', 'anniversari', 'report', 'cordogli', 'foto-cordogli',
+  'whatsapp', 'stanze', 'fiori', 'servizi', 'dati-aziendali', 'sedi', 'utenti', 'assistenza', 'novita',
+] as const;
+export type SezioneAgenzia = (typeof SEZIONI_AGENZIA)[number];
+
+export function sezioneValida(s: string | undefined): SezioneAgenzia {
+  return (SEZIONI_AGENZIA as readonly string[]).includes(s ?? '') ? (s as SezioneAgenzia) : 'dashboard';
+}
+
+interface PensieroBreve {
+  pensiero_id: string;
+  nome_defunto: string;
+  nome: string;
+  testo: string;
+  approvato: boolean;
+}
 
 export function DashboardAgenzia() {
   const { utente, logout, caricamento: authInCorso } = useAuth();
   const navigate = useNavigate();
-  const [sezioneAttiva, setSezioneAttiva] = useState<SezioneDashboard>('bacheca');
-  const [sezioneDemo, setSezioneDemo] = useState<SezioneDashboard>('bacheca');
   const [agenzia, setAgenzia] = useState<Agenzia | null>(null);
+  const [stato, setStato] = useState<string>('attiva');
+  const [moduli, setModuli] = useState<Moduli>(MODULI_SPENTI);
   const [caricamento, setCaricamento] = useState(true);
+
+  const caricaAgenzia = useCallback(async () => {
+    // Blocco 8: user_id non è leggibile dal client, la propria agenzia arriva da mia_agenzia().
+    const [a, c] = await Promise.all([
+      supabase.rpc('mia_agenzia').maybeSingle(),
+      supabase.rpc('mia_configurazione_agenzia'),
+    ]);
+    if (a.error) console.error('Errore caricamento agenzia:', a.error);
+    setAgenzia((a.data as Agenzia | null) ?? null);
+    // Blocco 14: stato (attiva/sospesa) e moduli. Se la funzione manca, si resta su "attiva" senza moduli.
+    const conf = c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? (c.data as { stato?: string; moduli?: unknown }) : null;
+    setStato(conf?.stato ?? 'attiva');
+    setModuli(leggiModuli(conf?.moduli));
+    setCaricamento(false);
+  }, []);
 
   useEffect(() => {
     // Si aspetta che la sessione sia letta: ricaricando la pagina non si finisce al login.
@@ -27,19 +68,8 @@ export function DashboardAgenzia() {
       navigate('/login');
       return;
     }
-    caricaAgenzia();
-  }, [utente, authInCorso, navigate]);
-
-  const caricaAgenzia = async () => {
-    if (!utente) return;
-    // L'agenzia non viene più creata in automatico con dati segnaposto:
-    // se manca, l'agenzia approvata compila il profilo (vedi PrimoProfiloAgenzia).
-    // Blocco 8: user_id non è leggibile dal client, la propria agenzia arriva da mia_agenzia().
-    const { data, error } = await supabase.rpc('mia_agenzia').maybeSingle();
-    if (error) console.error('Errore caricamento agenzia:', error);
-    setAgenzia((data as Agenzia | null) ?? null);
-    setCaricamento(false);
-  };
+    void caricaAgenzia();
+  }, [utente, authInCorso, navigate, caricaAgenzia]);
 
   const handleLogout = async () => {
     await logout();
@@ -48,8 +78,24 @@ export function DashboardAgenzia() {
 
   if (caricamento) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin w-8 h-8 text-bronze-500" />
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-bronze-500" />
+      </div>
+    );
+  }
+
+  if (stato === 'sospesa') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
+          <h1 className="font-display text-2xl font-semibold text-ink">Account sospeso</h1>
+          <p className="mt-2 text-[14px] text-ink-soft">
+            L'accesso all'area agenzia è sospeso. I manifesti già pubblicati restano consultabili. Per informazioni contatta Vicini.
+          </p>
+          <button onClick={() => void handleLogout()} className="mt-6 rounded-md border border-line px-5 py-2.5 text-[14px] font-semibold text-ink">
+            Esci
+          </button>
+        </div>
       </div>
     );
   }
@@ -59,166 +105,248 @@ export function DashboardAgenzia() {
     return <PrimoProfiloAgenzia email={utente?.email ?? ''} onCreata={setAgenzia} onEsci={handleLogout} />;
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header Dashboard */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap justify-between items-center gap-2 py-3 sm:h-16 sm:py-0">
-            <div className="flex min-w-0 items-center gap-3">
-              {agenzia.logo_url && (
-                <img src={agenzia.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-md border border-gray-200 object-contain" />
-              )}
-              <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Dashboard Agenzia</h1>
-              <span className="truncate rounded-full bg-paper px-3 py-1 text-sm font-medium text-bronze-700">
-                {agenzia.nome}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-4">
-              <span className="hidden text-sm text-gray-600 sm:inline">{utente?.email}</span>
-              <button
-                onClick={handleLogout}
-                className="flex min-h-[44px] items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <LogOut className="w-5 h-5" />
-                Esci
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Content */}
-      <DashboardContent agenzia={agenzia} sezioneAttiva={sezioneAttiva} setSezioneAttiva={setSezioneAttiva} onAggiornato={caricaAgenzia} />
-    </div>
-  );
+  return <AreaAgenzia agenzia={agenzia} moduli={moduli} email={utente?.email ?? ''} onAggiornato={caricaAgenzia} onEsci={handleLogout} />;
 }
 
-// Componente per il contenuto della dashboard (riutilizzabile)
-function DashboardContent({ 
-  agenzia, 
-  sezioneAttiva, 
-  setSezioneAttiva,
-  onAggiornato 
-}: { 
-  agenzia: Agenzia; 
-  sezioneAttiva: SezioneDashboard;
-  setSezioneAttiva: (s: SezioneDashboard) => void;
+function AreaAgenzia({
+  agenzia,
+  moduli,
+  email,
+  onAggiornato,
+  onEsci,
+}: {
+  agenzia: Agenzia;
+  moduli: Moduli;
+  email: string;
   onAggiornato: () => void;
+  onEsci: () => void;
 }) {
-  const [pensieriInAttesa, setPensieriInAttesa] = useState(0);
+  const navigate = useNavigate();
+  const { sezione: param } = useParams();
+  const sezione = sezioneValida(param);
+  const [pensieri, setPensieri] = useState<PensieroBreve[]>([]);
   const [profiloSporco, setProfiloSporco] = useState(false);
+  const [form, setForm] = useState<{ manifesto: Manifesto | null; ocr: boolean } | null>(null);
+  const [qr, setQr] = useState<ManifestoPerQr[] | null>(null);
+  const [versione, setVersione] = useState(0);
 
-  // Cambio scheda con il profilo modificato e non salvato: si chiede conferma.
-  const vaiA = (s: SezioneDashboard) => {
-    if (s === sezioneAttiva) return;
-    if (sezioneAttiva === 'profilo' && profiloSporco &&
-        !window.confirm('Hai modifiche al profilo non salvate. Uscire senza salvarle?')) return;
-    if (sezioneAttiva === 'profilo') setProfiloSporco(false);
-    setSezioneAttiva(s);
+  // Pensieri dei propri manifesti (filtro lato DB): badge, campanella, ricerca.
+  const caricaPensieri = useCallback(async () => {
+    const { data, error } = await supabase.rpc('agenzia_pensieri');
+    if (!error && Array.isArray(data)) setPensieri(data as PensieroBreve[]);
+  }, []);
+  useEffect(() => {
+    void caricaPensieri();
+  }, [caricaPensieri, sezione, versione]);
+  const inAttesa = useMemo(() => pensieri.filter((p) => !p.approvato), [pensieri]);
+
+  const vai = useCallback(
+    (s: string) => {
+      const prossima = sezioneValida(s);
+      if (prossima === sezione) return;
+      // Profilo modificato e non salvato: si chiede conferma prima di cambiare sezione.
+      if (sezione === 'dati-aziendali' && profiloSporco && !window.confirm('Hai modifiche al profilo non salvate. Uscire senza salvarle?')) return;
+      setProfiloSporco(false);
+      navigate(prossima === 'dashboard' ? '/dashboard-agenzia' : `/dashboard-agenzia/${prossima}`);
+    },
+    [sezione, profiloSporco, navigate],
+  );
+
+  const apriModifica = useCallback(async (id: string) => {
+    const { data } = await supabase.from('manifesti').select('*').eq('id', id).maybeSingle();
+    if (data) setForm({ manifesto: data as Manifesto, ocr: false });
+  }, []);
+
+  const apriQr = useCallback(async () => {
+    const { data } = await supabase
+      .from('manifesti')
+      .select('id, nome_defunto')
+      .eq('agenzia_id', agenzia.id)
+      .eq('pubblicato', true)
+      .order('pubblicato_il', { ascending: false })
+      .limit(100);
+    setQr((data ?? []) as ManifestoPerQr[]);
+  }, [agenzia.id]);
+
+  const gruppi: GruppoMenu[] = [
+    { titolo: 'Principale', voci: [{ id: 'dashboard', etichetta: 'Dashboard', icona: <LayoutDashboard size={18} /> }] },
+    {
+      titolo: 'Manifesti',
+      voci: [
+        { id: 'manifesti', etichetta: 'Manifesti', icona: <ScrollText size={18} /> },
+        { id: 'anniversari', etichetta: 'Anniversari', icona: <CalendarHeart size={18} />, inArrivo: true },
+        { id: 'report', etichetta: 'Report', icona: <BarChart3 size={18} /> },
+      ],
+    },
+    {
+      titolo: 'Interazioni',
+      voci: [
+        { id: 'cordogli', etichetta: 'Cordogli', icona: <HeartHandshake size={18} />, badge: inAttesa.length },
+        { id: 'foto-cordogli', etichetta: 'Foto cordogli', icona: <Images size={18} />, inArrivo: true },
+      ],
+    },
+    {
+      titolo: 'Servizi digitali',
+      voci: [
+        { id: 'whatsapp', etichetta: 'WhatsApp', icona: <MessageCircle size={18} />, inArrivo: true },
+        { id: 'stanze', etichetta: 'Stanze', icona: <DoorOpen size={18} />, inArrivo: true },
+        { id: 'fiori', etichetta: 'Fiori', icona: <Flower2 size={18} />, inArrivo: true },
+        { id: 'servizi', etichetta: 'Altri servizi', icona: <Sparkles size={18} /> },
+      ],
+    },
+    {
+      titolo: 'Azienda',
+      voci: [
+        { id: 'dati-aziendali', etichetta: 'Dati aziendali', icona: <Building2 size={18} /> },
+        { id: 'sedi', etichetta: 'Sedi', icona: <MapPin size={18} />, inArrivo: true },
+        { id: 'utenti', etichetta: 'Utenti e operatori', icona: <Users size={18} />, inArrivo: true },
+      ],
+    },
+    {
+      titolo: 'Supporto',
+      voci: [
+        { id: 'assistenza', etichetta: 'Assistenza', icona: <LifeBuoy size={18} /> },
+        { id: 'novita', etichetta: 'Note di rilascio', icona: <Newspaper size={18} /> },
+      ],
+    },
+  ];
+
+  const comandi: RisultatoRicerca[] = [
+    { id: 'nuovo', gruppo: 'Comandi', titolo: 'Nuovo manifesto', icona: <FilePlus2 size={15} />, azione: () => setForm({ manifesto: null, ocr: false }) },
+    { id: 'ocr', gruppo: 'Comandi', titolo: 'Crea da epigrafe (OCR)', dettaglio: 'Foto del manifesto, salvato come bozza', icona: <ScanText size={15} />, azione: () => setForm({ manifesto: null, ocr: true }) },
+    { id: 'qr', gruppo: 'Comandi', titolo: 'Generatore QR code', icona: <QrCode size={15} />, azione: () => void apriQr() },
+    ...gruppi.flatMap((g) =>
+      g.voci.map((v) => ({ id: `vai-${v.id}`, gruppo: 'Vai a', titolo: v.etichetta, dettaglio: g.titolo, icona: v.icona, azione: () => vai(v.id) })),
+    ),
+  ];
+
+  const caricaRicerca = useCallback(async (): Promise<RisultatoRicerca[]> => {
+    const { data } = await supabase
+      .from('manifesti')
+      .select('id, nome_defunto, comune, pubblicato, archiviato_il')
+      .eq('agenzia_id', agenzia.id)
+      .order('created_at', { ascending: false })
+      .limit(300);
+    const manifesti: RisultatoRicerca[] = ((data ?? []) as { id: string; nome_defunto: string; comune: string; pubblicato: boolean | null; archiviato_il: string | null }[]).map((m) => ({
+      id: m.id,
+      gruppo: 'Defunti e manifesti',
+      titolo: m.nome_defunto,
+      dettaglio: `${m.comune} · ${m.pubblicato ? 'Pubblicato' : m.archiviato_il ? 'Archiviato' : 'Bozza'}`,
+      icona: <ScrollText size={15} />,
+      azione: () => void apriModifica(m.id),
+    }));
+    const cordogli: RisultatoRicerca[] = pensieri.slice(0, 200).map((p) => ({
+      id: p.pensiero_id,
+      gruppo: 'Cordogli',
+      titolo: `${p.nome} per ${p.nome_defunto}`,
+      dettaglio: `${p.approvato ? '' : 'In attesa · '}${p.testo}`,
+      icona: <HeartHandshake size={15} />,
+      azione: () => vai('cordogli'),
+    }));
+    return [...manifesti, ...cordogli];
+  }, [agenzia.id, pensieri, apriModifica, vai]);
+
+  const contenuto = () => {
+    switch (sezione) {
+      case 'dashboard':
+        return (
+          <HomeAgenzia
+            agenzia={agenzia}
+            pensieriInAttesa={inAttesa.length}
+            onNuovoManifesto={(ocr) => setForm({ manifesto: null, ocr })}
+            onModifica={(id) => void apriModifica(id)}
+            onApriQr={() => void apriQr()}
+            onNaviga={vai}
+            versione={versione}
+          />
+        );
+      case 'manifesti':
+        return <BachecaManifestiAgenzia key={versione} agenziaId={agenzia.id} />;
+      case 'report':
+        return <BackofficeAgenzia agenziaId={agenzia.id} />;
+      case 'cordogli':
+        return <ModerazionePensieri />;
+      case 'dati-aziendali':
+        return <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} onModificheNonSalvate={setProfiloSporco} />;
+      case 'servizi':
+        return <ServiziAgenzia moduli={moduli} />;
+      case 'assistenza':
+        return <AssistenzaAgenzia />;
+      case 'novita':
+        return <NoteRilascio />;
+      case 'anniversari':
+        return <InArrivo titolo="Anniversari" descrizione="Promemoria e manifesti di anniversario (trigesimo, primo anniversario) collegati ai manifesti pubblicati." />;
+      case 'foto-cordogli':
+        return <InArrivo titolo="Foto cordogli" descrizione="Le foto inviate con i cordogli, da approvare prima che compaiano sul manifesto." />;
+      case 'whatsapp':
+        return <InArrivo titolo="WhatsApp" descrizione={`Invio del manifesto ai contatti della famiglia. Stato del modulo: ${moduli.whatsapp ? 'attivo' : 'non attivo'}.`} />;
+      case 'stanze':
+        return <InArrivo titolo="Stanze" descrizione={`Sale del commiato con orari e disponibilità. Stato del modulo: ${moduli.stanze ? 'attivo' : 'non attivo'}.`} />;
+      case 'fiori':
+        return (
+          <InArrivo titolo="Fiori" descrizione={`Ordini di composizioni collegati al manifesto. Stato del modulo: ${moduli.fiori ? 'attivo' : 'non attivo'}. Qui sotto trovi l'archivio di pratiche e ordini già ricevuti.`}>
+            <div className="mt-8">
+              <ArchivioAgenzia agenziaId={agenzia.id} />
+            </div>
+          </InArrivo>
+        );
+      case 'sedi':
+        return (
+          <InArrivo titolo="Sedi" descrizione="Più sedi per la stessa impresa. Oggi la sede principale si modifica in Dati aziendali.">
+            <button onClick={() => vai('dati-aziendali')} className="mt-4 rounded-md border border-line px-4 py-2 text-[13px] font-semibold text-ink hover:border-bronze-500">
+              Vai a Dati aziendali
+            </button>
+          </InArrivo>
+        );
+      case 'utenti':
+        return <InArrivo titolo="Utenti e operatori" descrizione="Accessi separati per i collaboratori dell'impresa, con permessi diversi." />;
+    }
   };
 
-  // Numero di pensieri in coda di moderazione (solo manifesti di questa agenzia).
-  useEffect(() => {
-    let annullato = false;
-    void supabase.rpc('agenzia_pensieri').then(({ data, error }) => {
-      if (annullato || error || !Array.isArray(data)) return;
-      setPensieriInAttesa((data as { approvato: boolean }[]).filter((p) => !p.approvato).length);
-    });
-    return () => {
-      annullato = true;
-    };
-  }, [sezioneAttiva]);
   return (
-    <>
-      {/* Navigation Tabs */}
-      <nav className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="nice-scroll -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <button
-              onClick={() => vaiA('bacheca')}
-              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
-                sezioneAttiva === 'bacheca'
-                  ? 'border-bronze-500 text-bronze-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <FileText className="w-5 h-5" />
-              Bacheca Manifesti
-            </button>
-            <button
-              onClick={() => vaiA('pensieri')}
-              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
-                sezioneAttiva === 'pensieri'
-                  ? 'border-bronze-500 text-bronze-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <HeartHandshake className="w-5 h-5" />
-              Pensieri
-              {pensieriInAttesa > 0 && (
-                <span
-                  className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white"
-                  aria-label={`${pensieriInAttesa} pensieri in attesa di verifica`}
-                >
-                  {pensieriInAttesa}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => vaiA('profilo')}
-              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
-                sezioneAttiva === 'profilo'
-                  ? 'border-bronze-500 text-bronze-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <User className="w-5 h-5" />
-              Profilo
-            </button>
-            <button
-              onClick={() => vaiA('archivio')}
-              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
-                sezioneAttiva === 'archivio'
-                  ? 'border-bronze-500 text-bronze-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <Archive className="w-5 h-5" />
-              Archivio
-            </button>
-            <button
-              onClick={() => vaiA('backoffice')}
-              className={`flex shrink-0 items-center gap-2 px-4 py-4 font-medium whitespace-nowrap transition-colors border-b-2 sm:px-6 ${
-                sezioneAttiva === 'backoffice'
-                  ? 'border-bronze-500 text-bronze-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <BarChart3 className="w-5 h-5" />
-              Backoffice
-            </button>
-          </div>
-        </div>
-      </nav>
+    <ShellGestionale
+      marchio={{ nome: agenzia.nome, logoUrl: agenzia.logo_url, nota: agenzia.comune ?? undefined }}
+      etichettaArea="Area agenzia"
+      gruppi={gruppi}
+      attiva={sezione}
+      onNaviga={vai}
+      comandi={comandi}
+      caricaRicerca={caricaRicerca}
+      segnapostoRicerca="Cerca defunti, manifesti, cordogli, comandi…"
+      campanella={{
+        titolo: 'Cordogli in attesa',
+        vuoto: 'Nessun cordoglio da approvare.',
+        avvisi: inAttesa.slice(0, 20).map((p) => ({
+          id: p.pensiero_id,
+          testo: `${p.nome} per ${p.nome_defunto}`,
+          dettaglio: p.testo,
+          azione: () => vai('cordogli'),
+        })),
+      }}
+      email={email}
+      vociUtente={[
+        { etichetta: 'Dati aziendali', icona: <Building2 size={15} />, azione: () => vai('dati-aziendali') },
+        { etichetta: 'Pagina pubblica', icona: <ExternalLink size={15} />, azione: () => window.open(`/agenzia/${agenzia.id}`, '_blank', 'noopener') },
+        { etichetta: 'Sito pubblico', icona: <Home size={15} />, azione: () => navigate('/bacheca') },
+      ]}
+      onEsci={onEsci}
+    >
+      {contenuto()}
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {sezioneAttiva === 'bacheca' && (
-          <BachecaManifestiAgenzia agenziaId={agenzia.id} />
-        )}
-        {sezioneAttiva === 'pensieri' && <ModerazionePensieri />}
-        {sezioneAttiva === 'profilo' && (
-          <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} onModificheNonSalvate={setProfiloSporco} />
-        )}
-        {sezioneAttiva === 'archivio' && (
-          <ArchivioAgenzia agenziaId={agenzia.id} />
-        )}
-        {sezioneAttiva === 'backoffice' && (
-          <BackofficeAgenzia agenziaId={agenzia.id} />
-        )}
-      </main>
-    </>
+      {form && (
+        <FormManifesto
+          agenziaId={agenzia.id}
+          manifesto={form.manifesto}
+          avviaScansione={form.ocr}
+          onSalvato={() => {
+            setForm(null);
+            setVersione((v) => v + 1);
+          }}
+          onAnnullato={() => setForm(null)}
+        />
+      )}
+      {qr && <GeneratoreQr aperto onChiudi={() => setQr(null)} manifesti={qr} agenziaId={agenzia.id} />}
+    </ShellGestionale>
   );
 }
 
