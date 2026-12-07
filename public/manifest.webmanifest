@@ -1,0 +1,16 @@
+{
+  "name": "Vicini · Necrologi della provincia di Modena",
+  "short_name": "Vicini",
+  "description": "I manifesti funebri della provincia di Modena: orari, luoghi e un pensiero per la famiglia.",
+  "lang": "it",
+  "start_url": "/bacheca?origine=home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1424",
+  "theme_color": "#0B1424",
+  "icons": [
+    { "src": "/icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

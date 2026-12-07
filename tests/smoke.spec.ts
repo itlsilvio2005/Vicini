@@ -137,7 +137,7 @@ test('Nucleo senza accesso: niente codice finto, niente recapito, avviso onesto'
   expect(errori).toEqual([]);
 });
 
-for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/mappa', '/imprese']) {
+for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/mappa', '/imprese', '/oggi']) {
   test(`la pagina ${percorso} si apre`, async ({ page }) => {
     const errori = raccogliErrori(page);
     // Le immagini locali mancanti non danno 404: il fallback SPA (vite preview e Vercel)
@@ -320,4 +320,54 @@ test('vista profilo in dashboard: sezioni, completezza, validazione e salvataggi
   for (const vietato of ['id', 'user_id', 'created_at', 'updated_at', 'ruolo']) expect(patch[0]).not.toHaveProperty(vietato);
   await expect(page.getByText('Modifiche non salvate')).toBeHidden();
   expect(errori).toEqual([]);
+});
+
+// Blocco 9: funerali di oggi e domani, link alla diretta, icone per la schermata Home.
+const OGGI_A = { ...MANIFESTO, id: '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a91', nome_defunto: 'Persona Oggi Pomeriggio', funerale_data: isoTraGiorni(0), funerale_ora: '15:00', comune: 'Carpi' };
+const OGGI_B = {
+  ...MANIFESTO, id: '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a92', nome_defunto: 'Persona Oggi Mattina', funerale_data: isoTraGiorni(0), funerale_ora: '9:30',
+  diretta_url: 'https://www.youtube.com/live/prova',
+};
+
+test('funerali di oggi: ordinati per ora, filtro per comune, domani a parte', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [OGGI_A, OGGI_B, FUTURO]);
+  await page.goto('/oggi');
+  const righe = page.locator('ol > li');
+  await expect(righe).toHaveCount(2);
+  await expect(righe.nth(0)).toContainText('Persona Oggi Mattina');
+  await expect(righe.nth(1)).toContainText('Persona Oggi Pomeriggio');
+  await expect(righe.nth(0).getByRole('link', { name: 'Diretta' })).toHaveAttribute('href', 'https://www.youtube.com/live/prova');
+  await page.getByRole('group', { name: 'Comune' }).getByRole('button', { name: /^Carpi/ }).click();
+  await expect(righe).toHaveCount(1);
+  await expect(page).toHaveURL(/comune=Carpi/);
+  await page.getByRole('group', { name: 'Giorno' }).getByRole('button', { name: /^Domani/ }).click();
+  await expect(righe).toHaveCount(1);
+  await expect(righe.nth(0)).toContainText('Persona Funerale Domani');
+  expect(errori).toEqual([]);
+});
+
+test('manifesto con diretta: pulsante che apre il link in un\'altra pagina', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [OGGI_B]);
+  await page.goto(`/manifesto/${OGGI_B.id}`);
+  const link = page.getByRole('link', { name: /Segui la diretta/ });
+  await expect(link).toHaveAttribute('href', 'https://www.youtube.com/live/prova');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toContainText('YouTube');
+  expect(errori).toEqual([]);
+});
+
+test('icone e manifest per la schermata Home', async ({ page, request }) => {
+  await supabaseFinto(page);
+  await page.goto('/bacheca');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(href).toBe('/manifest.webmanifest');
+  const manifest = await (await request.get(href!)).json();
+  expect(manifest.display).toBe('standalone');
+  for (const icona of [...manifest.icons.map((i: { src: string }) => i.src), '/icone/apple-touch-icon.png']) {
+    const r = await request.get(icona);
+    expect(r.status(), icona).toBe(200);
+    expect(r.headers()['content-type'], icona).toContain('image/png');
+  }
 });

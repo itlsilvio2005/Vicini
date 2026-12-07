@@ -33,6 +33,11 @@ Senza `.env`, in sviluppo si vedono manifesti di esempio; in produzione la bache
 
 Le `VITE_*` entrano solo con una nuova build: dopo averle cambiate fare **Redeploy**.
 
+## Icone e schermata Home
+
+`public/manifest.webmanifest` e le icone in `public/icone/` permettono di aggiungere il sito alla schermata Home
+(serve anche alle notifiche su iPhone). I PNG si rigenerano con `node scripts/genera-icone.mjs`.
+
 ## Controlli
 
 ```bash

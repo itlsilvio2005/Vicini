@@ -27,6 +27,7 @@ import { Bacheca, ManifestoDettaglio } from "./Bacheca";
 import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
+const Oggi = lazy(() => import("./Oggi").then((m) => ({ default: m.Oggi })));
 const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
 const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
 const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })));
@@ -53,6 +54,7 @@ const TITOLI: Record<string, string> = {
   "/area-riservata": "Area Riservata",
   "/admin": "Amministrazione",
   "/agenzia": "Scheda dell'impresa",
+  "/oggi": "Funerali di oggi e domani",
 };
 
 /* In alcuni iframe sandbox la History API non è disponibile:
@@ -227,6 +229,7 @@ function Shell() {
             path="/manifesto/:id"
             element={<ManifestoDettaglio />}
           />
+          <Route path="/oggi" element={<Oggi />} />
           <Route path="/imprese" element={<Imprese onScegli={scegliAgenzia} />} />
           <Route path="/agenzia/:id" element={<AgenziaPubblica />} />
           <Route path="/mappa" element={<Luoghi />} />
@@ -303,6 +306,11 @@ function Shell() {
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Comuni</p>
               <ul className="space-y-1.5">
+                <li>
+                  <button onClick={() => navigate("/oggi")} className="link-rule font-semibold text-paper transition hover:text-bronze-300">
+                    Funerali di oggi
+                  </button>
+                </li>
                 {["Modena", "Nonantola", "Vignola", "Carpi", "Formigine", "Sassuolo"].map((c) => (
                   <li key={c}>
                     <button

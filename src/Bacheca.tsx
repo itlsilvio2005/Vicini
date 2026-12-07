@@ -25,6 +25,7 @@ import {
   Share2,
   Building2,
   Archive,
+  Video,
 } from "lucide-react";
 import {
   COMUNI,
@@ -38,6 +39,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
 import { hrefTelefono } from "./lib/profiloAgenzia";
 import { cerimoniaSvolta } from "./lib/dataFunerale";
+import { nomeServizioDiretta } from "./lib/funerali";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { usePensieriDi } from "./lib/pensieri";
@@ -61,7 +63,7 @@ function waLink(m: Manifesto) {
 }
 
 function urlManifesto(m: Manifesto) {
-  return `${window.location.origin}/manifesto/${m.id}`;
+  return `${urlPubblico()}/manifesto/${m.id}`;
 }
 
 /** Condivisione nativa (menu del telefono) o, in alternativa, copia del link negli appunti. */
@@ -190,6 +192,12 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
             >
               Consulta i necrologi <ArrowRight size={15} />
             </a>
+            <Link
+              to="/oggi"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-night-600 px-5 py-2.5 text-[13.5px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300"
+            >
+              <CalendarClock size={15} /> Funerali di oggi
+            </Link>
             <a
               href="#area-agenzie"
               className="link-rule text-[12.5px] font-medium text-mist transition hover:text-bronze-300"
@@ -843,6 +851,26 @@ export function ManifestoDettaglio() {
               rows={[m.commiato.luogo, m.commiato.cimitero]}
             />
           </div>
+
+          {m.diretta && !archiviato && (
+            <a
+              href={m.diretta}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="mt-4 flex items-center gap-3 rounded-xl border border-bronze-500/60 bg-card px-5 py-4 transition hover:border-bronze-500 hover:bg-paper-deep/60"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-night-800 text-bronze-300">
+                <Video size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold text-ink">Segui la diretta della cerimonia</span>
+                <span className="block text-[12px] text-ink-soft">
+                  Per chi non può essere presente{nomeServizioDiretta(m.diretta) ? ` · si apre su ${nomeServizioDiretta(m.diretta)}` : " · si apre in un'altra pagina"}
+                </span>
+              </span>
+              <ArrowRight size={16} className="shrink-0 text-bronze-600" />
+            </a>
+          )}
 
           {/* Gruppo Pensieri (dietro flag) o elenco dei pensieri approvati; niente nei manifesti archiviati */}
           {archiviato ? null : GruppoChatPensieri && isSupabaseConfigured() ? (
