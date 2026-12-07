@@ -37,7 +37,7 @@ const richiesta = (corpo, origine = 'https://vicini.example') =>
 
 test('testo della notifica corto e senza anno', () => {
   const m = messaggioAvviso({ manifesto_id: 'abc', nome_defunto: 'Mario Rossi', comune: 'Carpi', funerale_giorno: 'Sabato 12 dicembre 2026', funerale_ora: '10:30', funerale_luogo: 'Duomo di Carpi' });
-  assert.deepEqual(m, { titolo: 'Manifesto a Carpi', testo: 'Mario Rossi. Funerale Sabato 12 dicembre, ore 10:30 · Duomo di Carpi', url: '/manifesto/abc', tag: 'manifesto-abc' });
+  assert.deepEqual(m, { titolo: 'Manifesto a Carpi', testo: 'Mario Rossi. Funerale Sabato 12 dicembre, ore 10:30 · Duomo di Carpi', url: '/manifesto/abc?da=avviso', tag: 'manifesto-abc' });
   assert.equal(messaggioAvviso({ manifesto_id: 'x', nome_defunto: 'Anna', comune: 'Vignola', funerale_giorno: null, funerale_ora: null, funerale_luogo: null }).testo, 'Anna');
 });
 

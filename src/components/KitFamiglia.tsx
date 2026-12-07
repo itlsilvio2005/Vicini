@@ -29,6 +29,8 @@ export function KitFamiglia({ manifestoId, nomeDefunto, pubblicato }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   // Sempre il dominio pubblico (VITE_PUBLIC_URL), mai quello da cui l'agenzia sta lavorando.
   const url = `${urlPubblico()}/manifesto/${manifestoId}`;
+  // Il QR porta "?da=qr": così l'agenzia sa quante persone arrivano dal manifesto di carta.
+  const urlQr = `${url}?da=qr`;
   const dominioProvvisorio = /\.vercel\.app$/i.test(new URL(url).hostname);
 
   const svgQr = () => qrRef.current?.querySelector('svg')?.outerHTML ?? '';
@@ -147,7 +149,7 @@ ${svgQr()}
       {aperto && (
         <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
           <div ref={qrRef} className="shrink-0 rounded-md border border-stone-200 bg-white p-2">
-            <QRCodeSVG value={url} size={132} level="M" marginSize={0} />
+            <QRCodeSVG value={urlQr} size={132} level="M" marginSize={0} />
           </div>
           <div className="min-w-0 flex-1 space-y-3">
             {!pubblicato && (

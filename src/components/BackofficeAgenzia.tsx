@@ -1,6 +1,6 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { Loader2, FileText, Flower2, MessageCircle, TrendingUp, AlertCircle, RefreshCw, Building2 } from 'lucide-react';
+import { Loader2, FileText, Eye, QrCode, MessageCircle, Bell, AlertCircle, RefreshCw, Building2 } from 'lucide-react';
 
 type Periodo = 1 | 7 | 30;
 const PERIODI: { giorni: Periodo; etichetta: string; testo: string }[] = [
@@ -14,20 +14,32 @@ interface Props {
 }
 
 interface StatisticheAgenzia {
-  agenzia_id: string;
   nome: string;
-  email: string;
   iscritta_il: string;
   manifesti_periodo: number;
   manifesti_totali: number;
+  pubblicati_ora: number;
+  aperture_periodo: number;
+  dal_qr_periodo: number;
+  da_avviso_periodo: number;
   pensieri_periodo: number;
-  ordini_periodo: number;
-  importo_ordini_periodo: number;
+  omaggi_periodo: number;
+  iscritti_avvisi: number;
   ultimo_manifesto: string | null;
 }
 
-const euro = (n: number) =>
-  Number(n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+function Kpi({ icona, titolo, valore, nota }: { icona: ReactNode; titolo: string; valore: number; nota: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-card p-5 shadow-sm">
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
+        {icona} {titolo}
+      </div>
+      <p className="mt-2 font-display text-3xl font-semibold text-ink">{valore}</p>
+      <p className="mt-1 text-xs text-ink-faint">{nota}</p>
+    </div>
+  );
+}
+
 const data = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
@@ -47,7 +59,7 @@ export function BackofficeAgenzia({ agenziaId }: Props) {
     }
 
     try {
-      const { data, error } = await supabase.rpc('agenzia_mio_andamento', { p_giorni: periodo });
+      const { data, error } = await supabase.rpc('agenzia_andamento', { p_giorni: periodo });
 
       if (error) {
         console.error('Errore caricamento andamento agenzia:', error);
@@ -59,7 +71,7 @@ export function BackofficeAgenzia({ agenziaId }: Props) {
       setDati(record || null);
     } catch (err) {
       console.error('Errore caricamento statistiche agenzia:', err);
-      setErrore('Impossibile caricare le statistiche. Assicurati di aver eseguito lo script SQL agenzia_mio_andamento su Supabase.');
+      setErrore('Impossibile caricare le statistiche. Riprova tra poco.');
     } finally {
       setCaricamento(false);
     }
@@ -118,38 +130,12 @@ export function BackofficeAgenzia({ agenziaId }: Props) {
       ) : (
         <>
           {/* KPI Cards */}
-          <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-xl border border-line bg-card p-5 shadow-sm">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                <FileText className="h-4 w-4 text-blue-600" /> Manifesti ({PERIODI.find((p) => p.giorni === periodo)!.etichetta})
-              </div>
-              <p className="mt-2 font-display text-3xl font-semibold text-ink">{dati.manifesti_periodo}</p>
-              <p className="mt-1 text-xs text-ink-faint">Totale complessivo: {dati.manifesti_totali}</p>
-            </div>
-
-            <div className="rounded-xl border border-line bg-card p-5 shadow-sm">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                <MessageCircle className="h-4 w-4 text-green-600" /> Pensieri ricevuti
-              </div>
-              <p className="mt-2 font-display text-3xl font-semibold text-ink">{dati.pensieri_periodo}</p>
-              <p className="mt-1 text-xs text-ink-faint">Nei manifesti del periodo</p>
-            </div>
-
-            <div className="rounded-xl border border-line bg-card p-5 shadow-sm">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                <Flower2 className="h-4 w-4 text-purple-600" /> Ordini fiori
-              </div>
-              <p className="mt-2 font-display text-3xl font-semibold text-ink">{dati.ordini_periodo}</p>
-              <p className="mt-1 text-xs text-ink-faint">Richieste floreali collegate</p>
-            </div>
-
-            <div className="rounded-xl border border-line bg-card p-5 shadow-sm">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                <TrendingUp className="h-4 w-4 text-bronze-600" /> Importo ordini
-              </div>
-              <p className="mt-2 font-display text-3xl font-semibold text-ink">{euro(dati.importo_ordini_periodo)}</p>
-              <p className="mt-1 text-xs text-ink-faint">Valore totale nel periodo</p>
-            </div>
+          <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
+            <Kpi icona={<FileText className="h-4 w-4 text-blue-600" />} titolo={`Manifesti (${PERIODI.find((p) => p.giorni === periodo)!.etichetta})`} valore={dati.manifesti_periodo} nota={`Totale: ${dati.manifesti_totali} · online ora: ${dati.pubblicati_ora}`} />
+            <Kpi icona={<Eye className="h-4 w-4 text-green-600" />} titolo="Aperture" valore={dati.aperture_periodo} nota="Una per persona ogni 30 minuti" />
+            <Kpi icona={<QrCode className="h-4 w-4 text-purple-600" />} titolo="Dal QR di carta" valore={dati.dal_qr_periodo} nota={`Da notifica: ${dati.da_avviso_periodo}`} />
+            <Kpi icona={<MessageCircle className="h-4 w-4 text-green-600" />} titolo="Pensieri ricevuti" valore={dati.pensieri_periodo} nota={`Omaggi: ${dati.omaggi_periodo}`} />
+            <Kpi icona={<Bell className="h-4 w-4 text-bronze-600" />} titolo="Persone avvisate" valore={dati.iscritti_avvisi} nota="Iscritte agli avvisi dei tuoi comuni" />
           </div>
 
           {/* Scheda Dettaglio Agenzia */}
@@ -161,7 +147,6 @@ export function BackofficeAgenzia({ agenziaId }: Props) {
                 </div>
                 <div>
                   <h3 className="font-display text-xl font-semibold text-ink">{dati.nome}</h3>
-                  <p className="text-sm text-ink-soft">{dati.email}</p>
                 </div>
               </div>
               <span className="text-xs font-semibold text-ink-faint">Iscritta dal {data(dati.iscritta_il)}</span>

@@ -394,6 +394,64 @@ test('avvisi: la finestra propone il comune della pagina, nessun dato personale 
   expect(errori).toEqual([]);
 });
 
+// Blocco 11: conteggio aperture, statistiche e primi passi per l'agenzia.
+test('visita da QR: si conta una sola volta e "?da=qr" sparisce dall\'indirizzo', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const chiamate: any[] = [];
+  await supabaseFinto(page);
+  await page.route('https://test.supabase.co/rest/v1/rpc/registra_visita_manifesto', async (route) => {
+    chiamate.push(JSON.parse(route.request().postData() || '{}'));
+    return route.fulfill({ status: 200, contentType: 'application/json', body: 'true' });
+  });
+  await page.goto(`/manifesto/${ID}?da=qr`);
+  await expect(page.getByRole('heading', { name: 'Persona di Prova' }).first()).toBeVisible();
+  await expect.poll(() => chiamate.length).toBe(1);
+  expect(chiamate[0]).toEqual({ p_manifesto: ID, p_origine: 'qr' });
+  await expect.poll(() => new URL(page.url()).search).toBe('');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Persona di Prova' }).first()).toBeVisible();
+  await expect.poll(() => chiamate.length).toBe(2);
+  expect(chiamate[1].p_origine).toBe('link');
+  expect(errori).toEqual([]);
+});
+
+test('agenzia senza manifesti: guida ai primi passi; con manifesti: numeri di visita', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const propria = { ...SCHEDA, user_id: UTENTE_AG, logo_url: null, scheda_pubblica: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, {
+    profilo: { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'agenzia', nome_completo: null, telefono: null },
+    agenziaPropria: propria,
+    agenzia: propria,
+    manifesti: [],
+  });
+  await page.goto('/dashboard-agenzia');
+  await expect(page.getByTestId('primi-passi')).toBeVisible();
+  await expect(page.getByText('Il primo manifesto in 10 minuti')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crea il primo manifesto' })).toBeVisible();
+
+  await page.unroute('https://test.supabase.co/**');
+  await supabaseCompleto(page, {
+    profilo: { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'agenzia', nome_completo: null, telefono: null },
+    agenziaPropria: propria,
+    agenzia: propria,
+    manifesti: [{ ...MANIFESTO, agenzia_id: propria.id, updated_at: '2026-12-01T09:00:00Z' }],
+  });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_statistiche_manifesti', (route) =>
+    route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify([{ manifesto_id: ID, aperture: 12, dal_qr: 4, da_avviso: 3, pensieri: 2, omaggi: 1, avvisati: 7 }]),
+    }),
+  );
+  await page.reload();
+  const riga = page.getByTestId('statistiche-manifesto');
+  await expect(riga).toContainText('12 aperture');
+  await expect(riga).toContainText('4 dal QR');
+  await expect(riga).toContainText('3 da notifica');
+  await expect(riga).toContainText('avvisate 7 persone');
+  expect(errori).toEqual([]);
+});
+
 test('service worker delle notifiche servito come JavaScript', async ({ request }) => {
   const r = await request.get('/sw.js');
   expect(r.status()).toBe(200);

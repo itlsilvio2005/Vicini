@@ -65,6 +65,12 @@ export function Privacy() {
               defunto, giorno e luogo del funerale, già pubblici sul manifesto) passa cifrato da quel servizio fino al tuo
               dispositivo.
             </li>
+            <li id="visite">
+              <strong className="text-ink">Numero di aperture dei manifesti:</strong> per ogni manifesto contiamo quante volte viene
+              aperto al giorno e se si arriva dal link, dal QR del manifesto di carta o da una notifica. Sono solo numeri, mostrati
+              all’agenzia che lo ha pubblicato. Per non contare due volte la stessa persona si usa per 30 minuti l’impronta cifrata
+              dell’indirizzo IP, cancellata dopo due ore. Nessun cookie e nessun dato che ti identifichi.
+            </li>
             <li>
               <strong className="text-ink">Account:</strong> email, nome e password. La password è gestita dal servizio di accesso
               in forma protetta e non è leggibile da noi.

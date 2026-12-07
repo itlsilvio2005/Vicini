@@ -43,7 +43,7 @@ export function messaggioAvviso(m: Prenotato): { titolo: string; testo: string; 
   return {
     titolo: `Manifesto a ${m.comune}`,
     testo: dettagli ? `${m.nome_defunto}. Funerale ${dettagli}` : m.nome_defunto,
-    url: `/manifesto/${m.manifesto_id}`,
+    url: `/manifesto/${m.manifesto_id}?da=avviso`,
     tag: `manifesto-${m.manifesto_id}`,
   };
 }

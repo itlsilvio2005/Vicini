@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
   HeartHandshake,
@@ -33,6 +33,7 @@ import {
   type Comune,
   type Manifesto,
 } from "./data";
+import { origineDaUrl, registraVisita } from "./lib/visite";
 import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -638,7 +639,7 @@ function ManifestoCard({
           >
             <div className="overflow-hidden">
               <div className="flex items-center gap-4 rounded-lg border border-dashed border-bronze-500/60 bg-card p-3.5">
-                <QrVisual url={urlManifesto(m)} />
+                <QrVisual url={`${urlManifesto(m)}?da=qr`} />
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-bronze-700">QR Code Manifesto</p>
                   <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
@@ -706,6 +707,17 @@ export function ManifestoDettaglio() {
   const trovato = singolo && singolo.id === id && singolo.m && singolo.m !== "errore" ? singolo.m : undefined;
   const m = dallElenco ?? trovato;
   const pensieriM = usePensieriDi(m);
+
+  // Conteggio anonimo delle aperture (Blocco 11). "?da=qr" / "?da=avviso" dicono da dove si arriva
+  // e si tolgono dall'indirizzo, così chi copia il link dalla barra non gonfia i numeri del QR.
+  const { pathname, search } = useLocation();
+  const idVisibile = m?.id;
+  useEffect(() => {
+    if (!idVisibile) return;
+    registraVisita(idVisibile, origineDaUrl(search));
+    if (/[?&]da=/.test(search)) navigate(pathname, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idVisibile]);
 
   // Finché l'elenco o il singolo manifesto si stanno caricando non si manda via il visitatore.
   if (!m && (stato === "caricamento" || (daCercare && singolo?.id !== id))) {
@@ -962,7 +974,7 @@ export function ManifestoDettaglio() {
           <div className="rounded-xl border border-dashed border-bronze-500/60 bg-card p-6 text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-700">QR Code Manifesto</p>
             <div className="mt-3 flex justify-center">
-              <QrVisual url={urlManifesto(m)} size={150} />
+              <QrVisual url={`${urlManifesto(m)}?da=qr`} size={150} />
             </div>
             <p className="mt-3 text-[12.5px] leading-relaxed text-ink-soft">
               Inquadra per lasciare un pensiero dal cellulare.
