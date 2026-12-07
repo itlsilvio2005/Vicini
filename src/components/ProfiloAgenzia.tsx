@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { useToast } from '../lib';
 import { EMAIL_CONTATTO } from '../data';
 import { passwordSicura } from '../lib/validazione';
+import { comprimiImmagine } from '../lib/immagini';
 import {
   COLONNE_AGENZIA_PROPRIA, completezzaProfilo, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
   payloadProfilo, percorsoDaUrl, percorsoImmagine, profiloModificato, validaProfilo,
@@ -642,9 +643,20 @@ function CaricaImmagine({
     const locale = URL.createObjectURL(file);
     setAnteprima(locale);
     setLavoro(true);
-    const percorso = percorsoImmagine(agenziaId, tipo, file.type);
+    // La foto della sede si riduce nel browser (lato lungo 1800 px): il logo resta com'è (può avere la trasparenza).
+    let daCaricare: Blob = file;
+    let mime = file.type;
+    if (tipo === 'sede' && (file.size > 700 * 1024 || Math.max(dim.w, dim.h) > 1800)) {
+      try {
+        daCaricare = (await comprimiImmagine(file, 1800, 0.85)).blob;
+        mime = 'image/jpeg';
+      } catch {
+        /* se la compressione non riesce si carica l'originale (entro i 5 MB già controllati) */
+      }
+    }
+    const percorso = percorsoImmagine(agenziaId, tipo, mime);
     const bucket = supabase.storage.from(BUCKET[tipo]);
-    const { error: errUp } = await bucket.upload(percorso, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+    const { error: errUp } = await bucket.upload(percorso, daCaricare, { contentType: mime, cacheControl: '31536000', upsert: false });
     if (errUp) {
       console.error('Errore caricamento immagine:', errUp);
       setLavoro(false);

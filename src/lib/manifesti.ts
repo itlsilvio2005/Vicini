@@ -72,6 +72,7 @@ export function daRiga(m: any): Manifesto {
           logo: ag.logo_url ?? null,
         }
       : undefined,
+    diretta: m.diretta_url || undefined,
     pubblicato: m.pubblicato_il ? new Date(m.pubblicato_il).toLocaleDateString('it-IT') : '',
     archiviato: m.pubblicato === false && m.archiviato_il ? m.archiviato_il : null,
     pensieri: [],
@@ -86,6 +87,7 @@ const COLONNE_PUBBLICHE = [
   'funerale_giorno', 'funerale_ora', 'funerale_luogo', 'funerale_indirizzo', 'funerale_dettagli',
   'commiato_tipo', 'commiato_luogo', 'commiato_cimitero',
   'pubblicato', 'pubblicato_il', 'created_at', 'foto_url', 'immagine_manifesto_url', 'funerale_data',
+  'diretta_url',
 ].join(',');
 
 export async function ricaricaManifesti(): Promise<void> {

@@ -10,7 +10,7 @@
 import { dominioProduzione } from './_dominio.js';
 
 export const COMUNI = ['modena', 'nonantola', 'vignola', 'carpi', 'formigine', 'sassuolo'];
-export const PAGINE = ['/bacheca', ...COMUNI.map((c) => `/bacheca/${c}`), '/imprese', '/mappa', '/volonta-nucleo', '/privacy', '/termini'];
+export const PAGINE = ['/bacheca', ...COMUNI.map((c) => `/bacheca/${c}`), '/oggi', '/imprese', '/mappa', '/volonta-nucleo', '/privacy', '/termini'];
 
 const AREE_RISERVATE = ['/login', '/admin', '/area-privata', '/area-riservata', '/dashboard-agenzia', '/famiglia/'];
 

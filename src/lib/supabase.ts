@@ -100,6 +100,8 @@ export interface Manifesto {
   commiato_cimitero: string | null;
   pubblicato: boolean;
   foto_url?: string | null;
+  /** Link https alla diretta della cerimonia (Blocco 9). */
+  diretta_url?: string | null;
   immagine_manifesto_url?: string | null;
   pubblicato_il: string | null;
   /** Quando il job notturno ha ritirato il manifesto (30 giorni dopo il funerale). */
