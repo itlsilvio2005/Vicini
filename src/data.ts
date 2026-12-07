@@ -27,7 +27,9 @@ export interface Agenzia {
   gruppi: string[];
   indirizzo: string;
   descrizione: string;
+  /** Vuoto finché il numero non è verificato alla fonte (sito dell'impresa o conferma diretta). Mai un numero inventato. */
   telefono: string;
+  /** Vuoto finché l'indirizzo non è verificato alla fonte. */
   email: string;
 }
 
@@ -38,8 +40,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena", "vignola-nonantola"],
     indirizzo: "Via Nonantolana, 555 — 41122 Modena (MO)",
     descrizione: "Opera nei comuni di Modena, Nonantola e Ravarino organizzando funerali completi con serietà e discrezione.",
-    telefono: "059 364 218",
-    email: "info@onoranzefunebripecorari.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "borsari",
@@ -47,8 +49,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena"],
     indirizzo: "Strada Cimitero San Cataldo, 131 — 41123 Modena (MO)",
     descrizione: "Servizio discreto e professionale h24 con sede a San Cataldo.",
-    telefono: "059 826 115",
-    email: "segreteria@onoranziborsari.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "farri",
@@ -56,8 +58,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena"],
     indirizzo: "Viale Gaetano Moreali, 229 — 41124 Modena (MO)",
     descrizione: "Supporto completo per l'organizzazione del funerale nel momento del lutto.",
-    telefono: "059 301 577",
-    email: "info@onoranzefarri.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "gibellini",
@@ -65,8 +67,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena"],
     indirizzo: "Via del Pozzo, 101/a — 41124 Modena (MO)",
     descrizione: "Impresa di onoranze funebri che offre servizi per l'organizzazione di funerali completi.",
-    telefono: "059 373 892",
-    email: "gibellini@onoranzemodena.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "roffi",
@@ -74,8 +76,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena"],
     indirizzo: "Via Giardini, 452 — 41124 Modena (MO)",
     descrizione: "Storica impresa modenese: cerimonie complete, trasporti e pratiche con esperienza pluridecennale.",
-    telefono: "059 352 046",
-    email: "info@onoranziroffi.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "croceblu",
@@ -83,8 +85,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["modena"],
     indirizzo: "Via del Lancillotto, 10 — 41122 Modena (MO)",
     descrizione: "Società di mutuo soccorso convenzionata: funerali completi e assistenza continuativa alla famiglia.",
-    telefono: "059 366 022",
-    email: "segreteria@croceblumodena.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "sanmartino",
@@ -92,8 +94,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["formigine"],
     indirizzo: "Via Don Adelmo Martinelli, 23 — 41043 Formigine (MO)",
     descrizione: "Servizio 24h per cerimonie complete dalla preparazione e vestizione al trasporto.",
-    telefono: "059 512 340",
-    email: "info@onoranzesanmartino.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "gibellini-formigine",
@@ -101,8 +103,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["formigine"],
     indirizzo: "Via Giardini Nord, 33 — 41043 Formigine (MO)",
     descrizione: "Impresa familiare attiva nel distretto ceramico: funerali completi, cremazioni e pratiche cimiteriali.",
-    telefono: "059 558 130",
-    email: "info@gibellini.formigine.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "salvioli",
@@ -110,8 +112,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["carpi"],
     indirizzo: "Corso Alberto Pio, 68 — 41012 Carpi (MO)",
     descrizione: "Impresa storica carpigiana: onoranze complete, vestizione e trasporti in tutta la provincia.",
-    telefono: "059 642 873",
-    email: "info@onoranzisalvioli.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "bellodi",
@@ -119,8 +121,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["carpi"],
     indirizzo: "Via Cattani, 45 — 41012 Carpi (MO)",
     descrizione: "Accompagnamento discreto delle famiglie di Carpi con reperibilità continuativa giorno e notte.",
-    telefono: "059 655 410",
-    email: "bellodi@onoranzecarpi.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "lugli",
@@ -128,8 +130,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["carpi"],
     indirizzo: "Via Pezzana, 8 — 41012 Carpi (MO)",
     descrizione: "Servizi funebri completi e disbrigo delle pratiche cimiteriali per Carpi e le sue frazioni.",
-    telefono: "059 661 224",
-    email: "info@onoranzilugli.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "depietri",
@@ -137,8 +139,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["sassuolo"],
     indirizzo: "Via Radici in Piano, 27 — 41049 Sassuolo (MO)",
     descrizione: "Riferimento per Sassuolo e il distretto ceramico: funerali completi, cremazioni e rimpatri.",
-    telefono: "0536 807 315",
-    email: "info@onoranzidepietri.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "gibellini-falcinelli",
@@ -146,8 +148,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["sassuolo"],
     indirizzo: "Via Mazzini, 74 — 41049 Sassuolo (MO)",
     descrizione: "Due famiglie, un'unica cura: cerimonie religiose e civili nel comprensorio di Sassuolo.",
-    telefono: "0536 884 502",
-    email: "segreteria@gibellinifalcinelli.it",
+    telefono: "",
+    email: "",
   },
   {
     id: "muratori",
@@ -155,8 +157,8 @@ export const AGENZIE: Agenzia[] = [
     gruppi: ["vignola-nonantola"],
     indirizzo: "Via Libertà, 55 — 41058 Vignola (MO) · sede anche a Nonantola, Via Marconi 3",
     descrizione: "Presente tra Vignola e Nonantola: funerali completi con attenzione alle tradizioni locali.",
-    telefono: "059 771 368",
-    email: "info@onoranzimuratori.it",
+    telefono: "",
+    email: "",
   },
 ];
 
@@ -181,7 +183,9 @@ export interface Luogo {
   indirizzo: string;
   descrizione: string;
   servizi: string[];
+  /** Vuoto finché non è verificato alla fonte: meglio nessun numero che un numero sbagliato. */
   telefono: string;
+  /** Vuoto finché non è verificato alla fonte. */
   orari: string;
   x: number;
   y: number;
@@ -195,62 +199,62 @@ export const LUOGHI: Luogo[] = [
     id: "l-duomo", nome: "Duomo di Modena — Cattedrale di Santa Maria Assunta", categoria: "chiese",
     indirizzo: "Corso Duomo / Piazza Grande — Modena",
     descrizione: "La Cattedrale romanica, patrimonio UNESCO, accoglie le celebrazioni solenni più importanti della città.",
-    servizi: ["Celebrazioni solenni", "S. Rosario", "Cappella musicale"], telefono: "059 216 070",
-    orari: "Aperto tutti i giorni 7:00 – 19:00", x: 418, y: 228,
+    servizi: ["Celebrazioni solenni", "S. Rosario", "Cappella musicale"], telefono: "",
+    orari: "", x: 418, y: 228,
   },
   {
     id: "l-sanpietro", nome: "Abbazia di San Pietro", categoria: "chiese",
     indirizzo: "Largo San Pietro, 1 — Modena",
     descrizione: "Complesso benedettino nel cuore della città, spesso scelto dalle famiglie per l'ampiezza e la sobrietà.",
-    servizi: servChiesa, telefono: "059 222 482", orari: "7:30 – 12:00 · 15:30 – 19:00", x: 436, y: 244,
+    servizi: servChiesa, telefono: "", orari: "", x: 436, y: 244,
   },
   {
     id: "l-sanfrancesco", nome: "Chiesa di San Francesco", categoria: "chiese",
     indirizzo: "Piazzale San Francesco — Modena",
     descrizione: "Chiesa gotica tra le più amate dai modenesi per le esequie, con ampia capienza.",
-    servizi: servChiesa, telefono: "059 222 042", orari: "7:00 – 12:30 · 15:00 – 19:30", x: 402, y: 246,
+    servizi: servChiesa, telefono: "", orari: "", x: 402, y: 246,
   },
   {
     id: "l-santagostino", nome: "Chiesa di Sant'Agostino", categoria: "chiese",
     indirizzo: "Via Emilia Centro, 315 — Modena",
     descrizione: "La «Pantheon degli Estensi» in pieno centro storico, affacciata su Largo Sant'Agostino.",
-    servizi: servChiesa, telefono: "059 236 511", orari: "8:00 – 12:00 · 16:00 – 19:00", x: 426, y: 258,
+    servizi: servChiesa, telefono: "", orari: "", x: 426, y: 258,
   },
   {
     id: "l-sanvincenzo", nome: "Chiesa di San Vincenzo", categoria: "chiese",
     indirizzo: "Corso Canalgrande — Modena",
     descrizione: "Chiesa barocca annessa all'ex convento dei Teatini, luogo di forte raccoglimento.",
-    servizi: servChiesa, telefono: "059 217 411", orari: "8:00 – 18:30", x: 444, y: 220,
+    servizi: servChiesa, telefono: "", orari: "", x: 444, y: 220,
   },
   {
     id: "l-sangiuseppe", nome: "Chiesa di San Giuseppe", categoria: "chiese",
     indirizzo: "Via San Giuseppe — Modena",
     descrizione: "Parrocchia del quartiere ovest, punto di riferimento per le famiglie della zona.",
-    servizi: servChiesa, telefono: "059 333 710", orari: "7:30 – 19:00", x: 392, y: 230,
+    servizi: servChiesa, telefono: "", orari: "", x: 392, y: 230,
   },
   {
     id: "l-sanpiox", nome: "Chiesa di San Pio X", categoria: "chiese",
     indirizzo: "Viale Gramsci, 78 — Modena",
     descrizione: "Parrocchia moderna del quartiere Crocetta, con sala del commiato attigua.",
-    servizi: servChiesa, telefono: "059 306 222", orari: "8:00 – 19:30", x: 466, y: 252,
+    servizi: servChiesa, telefono: "", orari: "", x: 466, y: 252,
   },
   {
     id: "l-madonnina", nome: "Chiesa della Madonna Pellegrina", categoria: "chiese",
     indirizzo: "Via Panni, 202 — Modena",
     descrizione: "Santuario mariano molto frequentato, scelto spesso per il Santo Rosario e le esequie.",
-    servizi: servChiesa, telefono: "059 355 118", orari: "6:30 – 19:30", x: 452, y: 270,
+    servizi: servChiesa, telefono: "", orari: "", x: 452, y: 270,
   },
   {
     id: "l-sanbiagio", nome: "Chiesa di San Biagio", categoria: "chiese",
     indirizzo: "Via del Voltone — Modena",
     descrizione: "Antica parrocchia del centro, sobria e raccolta, con sagrato accessibile.",
-    servizi: servChiesa, telefono: "059 224 331", orari: "8:00 – 18:00", x: 386, y: 254,
+    servizi: servChiesa, telefono: "", orari: "", x: 386, y: 254,
   },
   {
     id: "l-sanfaustino", nome: "Chiesa di San Faustino", categoria: "chiese",
     indirizzo: "Piazza San Faustino — Modena",
     descrizione: "Parrocchia storica dell'omonimo quartiere, sede del Tempio monumentale dei caduti.",
-    servizi: servChiesa, telefono: "059 218 633", orari: "7:30 – 12:00 · 16:00 – 19:00", x: 408, y: 212,
+    servizi: servChiesa, telefono: "", orari: "", x: 408, y: 212,
   },
   /* ---- Ospedali e case funerarie ---- */
   {
@@ -258,21 +262,21 @@ export const LUOGHI: Luogo[] = [
     indirizzo: "Via Emilia Ovest, 1380 — Modena",
     descrizione: "Casa funeraria di riferimento per la città: quattro sale del commiato personalizzabili, tanatocosmesi e area di raccoglimento riservata alle famiglie.",
     servizi: ["Sale del commiato", "Tanatocosmesi", "Sala rinfreschi per famiglie", "Parcheggio interno"],
-    telefono: "059 336 0142", orari: "Tutti i giorni 8:00 – 20:00", x: 296, y: 262,
+    telefono: "", orari: "", x: 296, y: 262,
   },
   {
     id: "l-policlinico", nome: "Ospedale Policlinico di Modena", categoria: "sanitarie",
     indirizzo: "Via del Pozzo, 71 — Modena",
     descrizione: "Presidio ospedaliero universitario. In caso di decesso, la salma è accolta nelle camere ardenti interne fino alla presa in carico dell'agenzia scelta.",
     servizi: ["Obitorio", "Medicina legale", "Assistenza spirituale multiconfessionale"],
-    telefono: "059 422 2111", orari: "Camere ardenti 8:00 – 19:00", x: 474, y: 206,
+    telefono: "", orari: "", x: 474, y: 206,
   },
   {
     id: "l-baggiovara", nome: "Ospedale Civile di Baggiovara", categoria: "sanitarie",
     indirizzo: "Largo del Pozzo — Baggiovara, Modena",
     descrizione: "Ospedale Sant'Agostino–Estense: camere ardenti sobrie e raccolte per l'ultimo saluto prima della cerimonia, con accesso carro funebre dedicato.",
     servizi: ["Camere ardenti", "Veglia funebre", "Assistenza h24"],
-    telefono: "059 396 1111", orari: "Camere ardenti 8:00 – 19:00", x: 336, y: 330,
+    telefono: "", orari: "", x: 336, y: 330,
   },
   /* ---- Luogo ortodosso ---- */
   {
@@ -280,7 +284,7 @@ export const LUOGHI: Luogo[] = [
     indirizzo: "Viale Amendola — Modena",
     descrizione: "Parrocchia ortodossa rumena di Modena: celebrazione del funerale secondo la tradizione bizantina, con veglia (parastas) e divina liturgia. Il rito non prevede la cremazione.",
     servizi: ["Veglia funebre (parastas)", "Divina liturgia funebre", "Sacerdote di lingua rumena e italiana", "Cordoglio comunitario"],
-    telefono: "059 877 620", orari: "Su appuntamento con il parroco", x: 452, y: 194,
+    telefono: "", orari: "", x: 452, y: 194,
   },
   /* ---- Luoghi musulmani ---- */
   {
@@ -288,28 +292,28 @@ export const LUOGHI: Luogo[] = [
     indirizzo: "Strada Cimitero San Cataldo — Modena",
     descrizione: "Area dedicata alla sepoltura secondo il rito islamico, con tombe orientate verso la qibla, nel rispetto della normativa comunale e delle tradizioni religiose.",
     servizi: ["Inumazione secondo la qibla", "Area dedicata", "Coordinamento con le moschee cittadine"],
-    telefono: "059 826 115", orari: "Cimitero: tutti i giorni 8:00 – 17:30", x: 352, y: 186,
+    telefono: "", orari: "", x: 352, y: 186,
   },
   {
     id: "l-misericordia", nome: "Moschea La Misericordia (Masjid Ar-Rahma)", categoria: "musulmano",
     indirizzo: "Via Sgarzeria / Via delle Suore — Modena",
     descrizione: "Uno dei principali luoghi di culto islamici di Modena: qui si tiene la preghiera funebre collettiva (Ṣalāt al-Janāza) e il supporto spirituale alla famiglia.",
     servizi: ["Preghiera funebre (Ṣalāt al-Janāza)", "Sala per l'abluzione rituale", "Imam per le cerimonie"],
-    telefono: "059 218 903", orari: "Aperta per le cinque preghiere quotidiane", x: 416, y: 272,
+    telefono: "", orari: "", x: 416, y: 272,
   },
   {
     id: "l-takwah", nome: "Moschea Takwah", categoria: "musulmano",
     indirizzo: "Via Canaletto Sud — Modena",
     descrizione: "Luogo di culto e centro comunitario nella zona est della città: accoglie la preghiera funebre e accompagna le famiglie nel percorso di commiato.",
     servizi: ["Preghiera funebre", "Lavaggio rituale su richiesta (Ghusl)", "Spazi per la veglia"],
-    telefono: "059 309 447", orari: "Aperta per le cinque preghiere quotidiane", x: 486, y: 240,
+    telefono: "", orari: "", x: 486, y: 240,
   },
   {
     id: "l-turco", nome: "Centro Culturale Islamico Turco", categoria: "musulmano",
     indirizzo: "Via Pellegrino Munari — Modena",
     descrizione: "Centro culturale e religioso della comunità turca: supporto per il rimpatrio della salma e per le cerimonie secondo la tradizione.",
     servizi: ["Assistenza per il rimpatrio", "Preghiera funebre", "Contatti consolari"],
-    telefono: "059 224 561", orari: "Tutti i giorni 9:00 – 21:00", x: 380, y: 196,
+    telefono: "", orari: "", x: 380, y: 196,
   },
 ];
 
@@ -450,7 +454,11 @@ export const PAESI_RIMPATRIO = [
   "Tunisia", "Ucraina", "Altro Paese",
 ];
 
-export const REPERIBILITA = "059 203 4060";
+/**
+ * Numero di reperibilità 24h di Vicini. Si imposta con VITE_REPERIBILITA su Vercel SOLO quando
+ * il numero è attivo e qualcuno risponde davvero 24 ore su 24. Vuoto = pulsante e riferimenti nascosti.
+ */
+export const REPERIBILITA: string = (import.meta.env.VITE_REPERIBILITA as string | undefined)?.trim() || "";
 
 /**
  * Email di contatto pubblica (footer, privacy, assistente, richieste di rettifica/rimozione).

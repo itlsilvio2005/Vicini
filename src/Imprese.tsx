@@ -102,22 +102,26 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
                             <MapPin size={13} className="mt-0.5 shrink-0 text-bronze-600" />
                             <span className="text-ink-soft">{a.indirizzo}</span>
                           </li>
-                          <li>
-                            <a
-                              href={`tel:${a.telefono.replace(/\s/g, "")}`}
-                              className="flex items-center gap-2 font-semibold text-ink-soft transition hover:text-bronze-600"
-                            >
-                              <Phone size={13} className="text-bronze-600" /> {a.telefono}
-                            </a>
-                          </li>
-                          <li>
-                            <a
-                              href={`mailto:${a.email}`}
-                              className="link-rule inline-flex items-center gap-2 hover:text-bronze-600"
-                            >
-                              <Mail size={13} className="text-bronze-600" /> {a.email}
-                            </a>
-                          </li>
+                          {a.telefono && (
+                            <li>
+                              <a
+                                href={`tel:${a.telefono.replace(/\s/g, "")}`}
+                                className="flex items-center gap-2 font-semibold text-ink-soft transition hover:text-bronze-600"
+                              >
+                                <Phone size={13} className="text-bronze-600" /> {a.telefono}
+                              </a>
+                            </li>
+                          )}
+                          {a.email && (
+                            <li>
+                              <a
+                                href={`mailto:${a.email}`}
+                                className="link-rule inline-flex items-center gap-2 hover:text-bronze-600"
+                              >
+                                <Mail size={13} className="text-bronze-600" /> {a.email}
+                              </a>
+                            </li>
+                          )}
                         </ul>
 
                         <button

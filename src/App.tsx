@@ -148,16 +148,21 @@ function Shell() {
             {/* Pannello Notifiche (solo per utenti loggati) */}
             {utente && <PannelloNotifiche />}
 
-            <p className="hidden items-center gap-2 text-[11.5px] text-mist lg:flex">
-              <span className="blink-dot inline-block h-1.5 w-1.5 rounded-full bg-bronze-400" />
-              Reperibilità 24h · {oggi}
-            </p>
-            <a
-              href={`tel:${REPERIBILITA.replace(/\s/g, "")}`}
-              className="flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-md border border-night-600 px-3 py-1.5 text-[13px] font-semibold text-bronze-300 transition hover:border-bronze-500 hover:text-bronze-200"
-            >
-              <Phone size={14} /> <span className="sm:hidden">Chiama 24h</span><span className="hidden sm:inline">{REPERIBILITA}</span>
-            </a>
+            {/* Reperibilità 24h solo se il numero è configurato (VITE_REPERIBILITA) e quindi verificato. */}
+            {REPERIBILITA && (
+              <>
+                <p className="hidden items-center gap-2 text-[11.5px] text-mist lg:flex">
+                  <span className="blink-dot inline-block h-1.5 w-1.5 rounded-full bg-bronze-400" />
+                  Reperibilità 24h · {oggi}
+                </p>
+                <a
+                  href={`tel:${REPERIBILITA.replace(/\s/g, "")}`}
+                  className="flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-md border border-night-600 px-3 py-1.5 text-[13px] font-semibold text-bronze-300 transition hover:border-bronze-500 hover:text-bronze-200"
+                >
+                  <Phone size={14} /> <span className="sm:hidden">Chiama 24h</span><span className="hidden sm:inline">{REPERIBILITA}</span>
+                </a>
+              </>
+            )}
           </div>
         </div>
 
@@ -313,12 +318,14 @@ function Shell() {
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Contatti</p>
               <ul className="space-y-1.5">
-                <li>
-                  Reperibilità:{" "}
-                  <a href={`tel:${REPERIBILITA.replace(/\s/g, "")}`} className="font-semibold text-bronze-300">
-                    {REPERIBILITA}
-                  </a>
-                </li>
+                {REPERIBILITA && (
+                  <li>
+                    Reperibilità:{" "}
+                    <a href={`tel:${REPERIBILITA.replace(/\s/g, "")}`} className="font-semibold text-bronze-300">
+                      {REPERIBILITA}
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a href={`mailto:${EMAIL_CONTATTO}`} className="link-rule text-paper/85 hover:text-bronze-300">
                     {EMAIL_CONTATTO}

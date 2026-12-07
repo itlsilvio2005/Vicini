@@ -347,23 +347,27 @@ export function Luoghi() {
                   </p>
                   <p className="mt-1.5 text-[13.5px] font-semibold text-ink">{sel.indirizzo}</p>
                 </div>
-                <div className="rounded-lg border border-line bg-paper p-4">
-                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">
-                    <Clock3 size={13} className="text-bronze-600" /> Orari
-                  </p>
-                  <p className="mt-1.5 text-[13.5px] font-semibold text-ink">{sel.orari}</p>
-                </div>
-                <div className="rounded-lg border border-line bg-paper p-4">
-                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">
-                    <Phone size={13} className="text-bronze-600" /> Contatti
-                  </p>
-                  <a
-                    href={`tel:${sel.telefono.replace(/[^\d+]/g, "").slice(0, 12)}`}
-                    className="mt-1.5 block text-[13.5px] font-semibold text-bronze-700 hover:underline"
-                  >
-                    {sel.telefono}
-                  </a>
-                </div>
+                {sel.orari && (
+                  <div className="rounded-lg border border-line bg-paper p-4">
+                    <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">
+                      <Clock3 size={13} className="text-bronze-600" /> Orari
+                    </p>
+                    <p className="mt-1.5 text-[13.5px] font-semibold text-ink">{sel.orari}</p>
+                  </div>
+                )}
+                {sel.telefono && (
+                  <div className="rounded-lg border border-line bg-paper p-4">
+                    <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">
+                      <Phone size={13} className="text-bronze-600" /> Contatti
+                    </p>
+                    <a
+                      href={`tel:${sel.telefono.replace(/[^\d+]/g, "").slice(0, 12)}`}
+                      className="mt-1.5 block text-[13.5px] font-semibold text-bronze-700 hover:underline"
+                    >
+                      {sel.telefono}
+                    </a>
+                  </div>
+                )}
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sel.nome + " " + sel.indirizzo)}`}
                   target="_blank"
