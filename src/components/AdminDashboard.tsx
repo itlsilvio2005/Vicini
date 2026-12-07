@@ -8,7 +8,8 @@ import {
   AlertCircle,
   ScrollText,
   MessageCircle,
-  Flower2,
+  QrCode,
+  BellRing,
   Building2,
   Check,
   RefreshCw,
@@ -35,8 +36,9 @@ interface RigaAgenzia {
   manifesti_periodo: number;
   manifesti_totali: number;
   pensieri_periodo: number;
-  ordini_periodo: number;
-  importo_ordini_periodo: number;
+  aperture_periodo: number;
+  aperture_qr: number;
+  aperture_avviso: number;
   ultimo_manifesto: string | null;
 }
 
@@ -51,7 +53,6 @@ interface StatisticheSito {
   visite_sito: number;
   aperture_manifesti: number;
   ricerche_mappa: number;
-  click_fiori: number;
   domande_bot: number;
   membri_nucleo_totali: number;
   volonta_registrate: number;
@@ -61,14 +62,15 @@ const STAT_VUOTE: StatisticheSito = {
   visite_sito: 0,
   aperture_manifesti: 0,
   ricerche_mappa: 0,
-  click_fiori: 0,
   domande_bot: 0,
   membri_nucleo_totali: 0,
   volonta_registrate: 0,
 };
 
-const euro = (n: number) =>
-  Number(n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+interface IscrittiAvvisi {
+  totale: number;
+  per_comune: { comune: string; iscritti: number }[];
+}
 const data = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
@@ -91,6 +93,7 @@ export function AdminDashboard() {
   const [righe, setRighe] = useState<RigaAgenzia[]>([]);
   const [richieste, setRichieste] = useState<Richiesta[]>([]);
   const [statSito, setStatSito] = useState<StatisticheSito>(STAT_VUOTE);
+  const [avvisi, setAvvisi] = useState<IscrittiAvvisi | null>(null);
   const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState('');
   const [inApprovazione, setInApprovazione] = useState<string | null>(null);
@@ -101,10 +104,11 @@ export function AdminDashboard() {
   const carica = useCallback(async () => {
     setCaricamento(true);
     setErrore('');
-    const [a, r, s] = await Promise.all([
-      supabase.rpc('admin_andamento_agenzie', { p_giorni: periodo }),
+    const [a, r, s, av] = await Promise.all([
+      supabase.rpc('admin_andamento', { p_giorni: periodo }),
       supabase.rpc('admin_richieste_agenzia'),
       supabase.rpc('admin_statistiche_sito', { p_giorni: periodo }),
+      supabase.rpc('admin_iscritti_avvisi'),
     ]);
 
     if (a.error || r.error) {
@@ -121,6 +125,7 @@ export function AdminDashboard() {
     if (!s.error && s.data) {
       setStatSito(s.data as StatisticheSito);
     }
+    setAvvisi(!av.error && av.data ? (av.data as IscrittiAvvisi) : null);
 
     setCaricamento(false);
   }, [periodo, agenziaPerManifesto]);
@@ -148,7 +153,6 @@ export function AdminDashboard() {
   const interazioniTotali =
     statSito.aperture_manifesti +
     somma('pensieri_periodo') +
-    somma('ordini_periodo') +
     statSito.ricerche_mappa +
     statSito.domande_bot;
 
@@ -294,8 +298,37 @@ export function AdminDashboard() {
         <Kpi icona={<Building2 className="h-4 w-4" />} titolo="Agenzie attive" valore={String(righe.length)} />
         <Kpi icona={<ScrollText className="h-4 w-4" />} titolo={`Manifesti (${etichettaPeriodo})`} valore={String(somma('manifesti_periodo'))} />
         <Kpi icona={<MessageCircle className="h-4 w-4" />} titolo="Pensieri lasciati" valore={String(somma('pensieri_periodo'))} />
-        <Kpi icona={<Flower2 className="h-4 w-4" />} titolo="Ordini fiori" valore={`${somma('ordini_periodo')} · ${euro(somma('importo_ordini_periodo'))}`} />
+        <Kpi
+          icona={<Eye className="h-4 w-4" />}
+          titolo="Aperture manifesti"
+          valore={String(somma('aperture_periodo'))}
+          sub={`${somma('aperture_qr')} da QR · ${somma('aperture_avviso')} da avviso`}
+        />
       </div>
+
+      <section className="mb-8 rounded-xl border border-line bg-card p-4 shadow-sm">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-ink-faint">
+          <BellRing className="h-4 w-4 text-bronze-600" /> Iscritti agli avvisi per comune
+        </h2>
+        {!avvisi ? (
+          <p className="text-sm text-ink-soft">Dato non disponibile.</p>
+        ) : avvisi.totale === 0 ? (
+          <p className="text-sm text-ink-soft">Ancora nessun telefono iscritto agli avvisi.</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-ink-soft">
+              {avvisi.totale} {avvisi.totale === 1 ? 'telefono iscritto' : 'telefoni iscritti'} (ognuno può seguire fino a 6 comuni).
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {avvisi.per_comune.map((c) => (
+                <li key={c.comune} className="rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink">
+                  {c.comune} <span className="text-bronze-600">{c.iscritti}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-ink-faint">
         Dettaglio per agenzia — {testoPeriodo}
@@ -317,8 +350,8 @@ export function AdminDashboard() {
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
                 <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Manifesti</dt><dd className="text-lg font-semibold text-ink">{r.manifesti_periodo}</dd></div>
                 <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Pensieri</dt><dd className="text-lg font-semibold text-ink">{r.pensieri_periodo}</dd></div>
-                <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Ordini</dt><dd className="text-lg font-semibold text-ink">{r.ordini_periodo}</dd></div>
-                <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Importo</dt><dd className="text-lg font-semibold text-ink">{euro(r.importo_ordini_periodo)}</dd></div>
+                <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Aperture</dt><dd className="text-lg font-semibold text-ink">{r.aperture_periodo}</dd></div>
+                <div><dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-faint"><QrCode className="h-3 w-3" /> Da QR</dt><dd className="text-lg font-semibold text-ink">{r.aperture_qr}</dd></div>
                 <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">Ultimo manifesto</dt><dd className="text-lg font-semibold text-ink">{data(r.ultimo_manifesto)}</dd></div>
               </dl>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">

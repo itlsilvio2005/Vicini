@@ -507,6 +507,37 @@ test('pagina famiglia: ringraziamento salvato con il token e libro solo con i pe
   expect(errori).toEqual([]);
 });
 
+// Blocco 13: cruscotto admin con aperture e iscritti agli avvisi, senza fiori.
+test('cruscotto admin: aperture per agenzia e iscritti agli avvisi, niente fiori', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'admin', nome_completo: null, telefono: null } });
+  await page.route('https://test.supabase.co/rest/v1/rpc/admin_andamento', (route) =>
+    route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify([{
+        agenzia_id: AG_ID, nome: 'Agenzia di Prova', email: 'ag@example.invalid', iscritta_il: '2026-11-01T00:00:00Z',
+        manifesti_periodo: 2, manifesti_totali: 5, pensieri_periodo: 3,
+        aperture_periodo: 40, aperture_qr: 11, aperture_avviso: 6, ultimo_manifesto: '2026-12-01T09:00:00Z',
+      }]),
+    }),
+  );
+  await page.route('https://test.supabase.co/rest/v1/rpc/admin_iscritti_avvisi', (route) =>
+    route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ totale: 3, per_comune: [{ comune: 'Modena', iscritti: 2 }, { comune: 'Carpi', iscritti: 1 }] }),
+    }),
+  );
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: /Pannello Amministratore/ })).toBeVisible();
+  await expect(page.getByText('11 da QR · 6 da avviso')).toBeVisible();
+  await expect(page.getByText('3 telefoni iscritti', { exact: false })).toBeVisible();
+  await expect(page.getByText('Carpi 1')).toBeVisible();
+  await expect(page.getByText(/fiori/i)).toHaveCount(0);
+  await expect(page.getByText('Importo')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
 // Pannello della campanella: non deve finire sotto il contenuto della pagina.
 test('campanella: il pannello degli avvisi sta sopra la pagina', async ({ page }) => {
   const errori = raccogliErrori(page);

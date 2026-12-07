@@ -151,7 +151,7 @@ export function AssistenteVicini() {
           <div className="flex shrink-0 items-center justify-between bg-night-800 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-paper sm:pt-3">
             <div>
               <p className="font-display text-lg font-semibold leading-tight">Assistente Vicini</p>
-              <p className="text-[11px] text-mist">{consensoIA ? 'Assistente avanzato attivo · non scrivere dati personali' : 'Informazioni generali · non salva ciò che scrivi'}</p>
+              <p className="text-[11px] text-mist">{consensoIA ? 'Usa l’intelligenza artificiale di Google · non scrivere dati personali' : 'Informazioni generali · non salva ciò che scrivi'}</p>
             </div>
             <button onClick={() => setAperto(false)} aria-label="Chiudi l’assistente" className="grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-night-700">
               <X className="h-5 w-5" />
