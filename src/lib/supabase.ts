@@ -105,6 +105,41 @@ export interface Manifesto {
   /** Ringraziamento scritto dalla famiglia dal suo link privato (Blocco 12). */
   ringraziamento?: string | null;
   immagine_manifesto_url?: string | null;
+  /** Campi dell'editor a schede (Blocco 15), tutti facoltativi. */
+  tipo_avviso?: 'Annuncio' | 'Ringraziamento' | 'Trigesimo' | 'Anniversario';
+  sede_nome?: string | null;
+  nome?: string | null;
+  cognome?: string | null;
+  nome_visualizzato?: string | null;
+  titolo?: string | null;
+  seconda_riga?: string | null;
+  terza_riga?: string | null;
+  localita?: string | null;
+  altri_comuni?: string[] | null;
+  scadenza_visibilita?: string | null;
+  citazione?: string | null;
+  apertura?: string | null;
+  corpo_testo?: string | null;
+  firma_impresa?: string | null;
+  chiusura_feretro_ora?: string | null;
+  partenza_data?: string | null;
+  partenza_ora?: string | null;
+  partenza_luogo?: string | null;
+  partenza_maps_url?: string | null;
+  funerale_maps_url?: string | null;
+  rosario_data?: string | null;
+  rosario_ora?: string | null;
+  rosario_luogo?: string | null;
+  rosario_maps_url?: string | null;
+  commiato_data?: string | null;
+  commiato_ora?: string | null;
+  commiato_maps_url?: string | null;
+  commiato_posizione?: string | null;
+  commiato_accompagnamento?: string | null;
+  camera_ardente_maps_url?: string | null;
+  mostra_epigrafe?: boolean;
+  cordogli_nascosti?: boolean;
+  omaggi_nascosti?: boolean;
   pubblicato_il: string | null;
   /** Quando il job notturno ha ritirato il manifesto (30 giorni dopo il funerale). */
   archiviato_il?: string | null;

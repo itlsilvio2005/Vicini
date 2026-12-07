@@ -351,6 +351,28 @@ export interface Manifesto {
   ringraziamento?: string;
   /** Data (ISO) in cui il job notturno l'ha ritirato: il manifesto è in sola lettura. */
   archiviato?: string | null;
+  /** Campi dell'editor a schede (Blocco 15): tutti facoltativi, i manifesti vecchi non li hanno. */
+  tipoAvviso?: "Annuncio" | "Ringraziamento" | "Trigesimo" | "Anniversario";
+  titolo?: string;
+  secondaRiga?: string;
+  terzaRiga?: string;
+  localita?: string;
+  altriComuni?: string[];
+  citazione?: string;
+  apertura?: string;
+  corpo?: string;
+  firma?: string;
+  foto?: string;
+  epigrafe?: string;
+  partenza?: { data?: string; ora?: string; luogo?: string; maps?: string; chiusuraOra?: string };
+  rosario?: { data?: string; ora?: string; luogo?: string; maps?: string };
+  mapsFunerale?: string;
+  mapsCameraArdente?: string;
+  sepoltura?: { data?: string; ora?: string; maps?: string; posizione?: string; accompagnamento?: string };
+  /** Scadenza di visibilità scelta dall'agenzia (AAAA-MM-GG): dopo, il manifesto esce dalla bacheca. */
+  scadenza?: string;
+  cordogliNascosti?: boolean;
+  omaggiNascosti?: boolean;
   pensieri: Pensiero[];
 }
 

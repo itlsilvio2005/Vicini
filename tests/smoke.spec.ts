@@ -730,3 +730,215 @@ test('/admin super-admin: panoramica, approvazione con registro, rifiuto con not
   }
   expect(errori).toEqual([]);
 });
+
+// ---------------------------------------------------------------------------
+// Fase 2 (Blocco 15): editor manifesti a 6 schede, anteprima, pagina pubblica con i nuovi campi
+// ---------------------------------------------------------------------------
+const NUOVI_CAMPI = {
+  tipo_avviso: 'Trigesimo', titolo: 'Dott.', seconda_riga: 'ved. Verdi', terza_riga: 'già insegnante', localita: 'Baggiovara',
+  altri_comuni: ['Carpi'], citazione: 'Nel cuore di chi resta', apertura: "È mancato all'affetto dei suoi cari",
+  corpo_testo: 'Lo ricordano **con affetto** i familiari.\n\nSecondo paragrafo.', firma_impresa: 'Agenzia di Prova',
+  partenza_data: isoTraGiorni(1), partenza_ora: '09:15', partenza_luogo: 'Casa del defunto', chiusura_feretro_ora: '09:00',
+  funerale_maps_url: 'https://www.google.com/maps/search/?api=1&query=Chiesa', rosario_data: isoTraGiorni(0), rosario_ora: '18:00',
+  rosario_luogo: 'Chiesa del rosario di prova', commiato_posizione: 'Campo 4', foto_url: 'https://test.supabase.co/storage/v1/object/public/manifesti-foto/x/foto.jpg',
+  mostra_epigrafe: true, immagine_manifesto_url: 'https://test.supabase.co/storage/v1/object/public/manifesti-foto/x/epigrafe.jpg',
+  nome_visualizzato: 'Mario Verdi',
+};
+
+test('pagina pubblica: nuovi campi dell\'editor, link Maps, foto ed epigrafe', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [{ ...MANIFESTO, ...NUOVI_CAMPI }]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByRole('heading', { name: /Dott\. Persona di Prova/ })).toBeVisible();
+  await expect(page.getByText('ved. Verdi')).toBeVisible();
+  await expect(page.getByText('Trigesimo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nel cuore di chi resta')).toBeVisible();
+  await expect(page.locator('strong', { hasText: 'con affetto' })).toBeVisible();
+  await expect(page.getByText('Chiusura feretro e partenza')).toBeVisible();
+  await expect(page.getByText('Chiesa del rosario di prova')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Apri su Google Maps/ })).toHaveAttribute('href', /google\.com\/maps/);
+  await expect(page.getByAltText(/Fotografia di/)).toBeVisible();
+  await expect(page.getByAltText('Epigrafe del manifesto')).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('pagina pubblica: cordogli e omaggi nascosti non compaiono', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page, [{ ...MANIFESTO, cordogli_nascosti: true, omaggi_nascosti: true }]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByRole('heading', { name: /Persona di Prova/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lascia un Pensiero/ })).toHaveCount(0);
+  await expect(page.getByText(/Pensieri e cordogli/)).toHaveCount(0);
+  await expect(page.getByText(/Deponi un fiore|Un fiore/)).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('anteprima: usa la pagina pubblica vera, senza recapiti, non indicizzabile', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.addInitScript(() =>
+    sessionStorage.setItem('vicini:anteprima-manifesto', JSON.stringify({
+      id: 'anteprima', nome: 'Luigi Anteprima', anni: 70, nascita: '', morte: '1 dicembre 2026', comune: 'Modena', rito: 'Civile',
+      cameraArdente: { luogo: '', indirizzo: '', orari: '', indicazioni: '' },
+      funerale: { giorno: 'Sabato 5 dicembre 2026', ora: '10:00', luogo: 'Chiesa di Anteprima', indirizzo: '', dettagli: '' },
+      commiato: { tipo: 'Cremazione', luogo: '', cimitero: '' }, agenzia: '', pubblicato: 'oggi', pensieri: [], citazione: 'Una citazione di prova',
+    })),
+  );
+  await page.goto('/anteprima-manifesto');
+  await expect(page.getByRole('heading', { name: /Luigi Anteprima/ })).toBeVisible();
+  await expect(page.getByText('Una citazione di prova')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  expect(errori).toEqual([]);
+});
+
+async function apriEditorNuovo(page: Page, extra: Record<string, unknown> = {}) {
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: PROFILO_AG, agenziaPropria: AGENZIA_PROPRIA, manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID, archiviato_il: null }], ...extra });
+  await page.goto('/dashboard-agenzia');
+  await page.getByRole('button', { name: /Nuovo manifesto/ }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Nuovo manifesto' })).toBeVisible();
+}
+
+test('editor: 6 schede, nome e età automatici, scorciatoie di data, pubblicazione bloccata', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriEditorNuovo(page);
+  const schede = page.getByRole('tablist', { name: 'Sezioni del manifesto' }).getByRole('tab');
+  await expect(schede).toHaveText([/Dati/, /Testi/, /Cerimonia e Luoghi/, /Immagini/, /Opzioni/, /Operatori/]);
+  await expect(page.getByRole('button', { name: 'Importa da Epigrafe (AI OCR)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anteprima pubblicazione' })).toBeVisible();
+
+  // nome visualizzato compilato da nome e cognome, ma modificabile
+  await page.getByLabel('Nome', { exact: true }).fill('Mario');
+  await page.getByLabel('Cognome', { exact: true }).fill('Verdi');
+  await expect(page.getByLabel(/Nome visualizzato/)).toHaveValue('Mario Verdi');
+  await page.getByLabel(/Nome visualizzato/).fill('Mario Verdi detto Lino');
+  await page.getByLabel('Nome', { exact: true }).fill('Marione');
+  await expect(page.getByLabel(/Nome visualizzato/)).toHaveValue('Mario Verdi detto Lino');
+
+  // età calcolata dalle date; "Ieri" e "Oggi" riempiono la data del decesso
+  await page.getByLabel('Data di nascita').fill('1940-01-01');
+  await page.getByRole('button', { name: 'Ieri', exact: true }).click();
+  const ieri = isoTraGiorni(-1);
+  await expect(page.getByLabel(/Data del decesso/)).toHaveValue(ieri);
+  const eta = new Date(`${ieri}T12:00:00Z`).getUTCFullYear() - 1940 - (ieri.slice(5) < '01-01' ? 1 : 0);
+  await expect(page.getByLabel(/^Età/)).toHaveValue(String(eta));
+  await page.getByLabel(/^Età/).fill('99');
+  await page.getByLabel('Data di nascita').fill('1941-01-01');
+  await expect(page.getByLabel(/^Età/)).toHaveValue('99'); // modificata a mano: non si tocca più
+
+  // scheda Cerimonia: +1gg e link Maps generato
+  await page.getByRole('tab', { name: /Cerimonia e Luoghi/ }).click();
+  await page.getByRole('button', { name: '+1gg' }).nth(1).click();
+  await expect(page.getByLabel(/Data del funerale/)).toHaveValue(isoTraGiorni(1));
+  await page.getByLabel(/Chiesa \/ luogo del funerale/).fill('Chiesa di San Pietro');
+  await page.getByRole('button', { name: 'Genera link Maps' }).nth(1).click();
+  await expect(page.locator('#ed-fun-maps')).toHaveValue(/google\.com\/maps\/search\/\?api=1&query=Chiesa%20di%20San%20Pietro/);
+
+  // Pubblica con campi mancanti: finestra di blocco, nessuna chiamata di pubblicazione
+  let pubblicazioni = 0;
+  await page.route('https://test.supabase.co/rest/v1/manifesti*', (route) => {
+    const r = route.request();
+    if (r.method() !== 'GET' && r.method() !== 'HEAD') pubblicazioni += 1;
+    return route.fallback();
+  });
+  await page.getByRole('button', { name: 'Pubblica', exact: true }).click();
+  const blocco = page.getByRole('alertdialog', { name: /Non si può ancora pubblicare/ });
+  await expect(blocco).toBeVisible();
+  await expect(blocco).toContainText('Comune');
+  await expect(blocco).toContainText('Rito');
+  await blocco.getByRole('button', { name: 'Ho capito' }).click();
+  expect(pubblicazioni).toBe(0);
+  expect(errori).toEqual([]);
+});
+
+test('editor: salva bozza, recapiti famiglia solo nella tabella riservata, mai in manifesti né nel browser', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriEditorNuovo(page);
+  const corpi: { url: string; metodo: string; corpo: any }[] = [];
+  await page.route('https://test.supabase.co/rest/v1/**', (route) => {
+    const r = route.request();
+    if (r.method() === 'POST' || r.method() === 'PATCH') {
+      corpi.push({ url: new URL(r.url()).pathname, metodo: r.method(), corpo: JSON.parse(r.postData() || '{}') });
+      if (new URL(r.url()).pathname.startsWith('/rest/v1/manifesti_riservati')) return route.fulfill({ status: 201, body: '' });
+    }
+    return route.fallback();
+  });
+
+  await page.getByLabel('Nome', { exact: true }).fill('Anna');
+  await page.getByLabel('Cognome', { exact: true }).fill('Bianchi');
+  await page.getByLabel('Email famiglia').fill('famiglia@example.invalid');
+  await page.getByLabel('Email famiglia').press('Enter');
+  await page.getByLabel(/Telefono \/ WhatsApp famiglia/).fill('+39 333 1234567');
+  await page.getByLabel(/Telefono \/ WhatsApp famiglia/).press('Enter');
+  await expect(page.getByText('famiglia@example.invalid')).toBeVisible();
+
+  // la copia nel browser non contiene i recapiti
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vicini:bozza-editor:')).length)).toBe(1);
+  const locale = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('vicini:bozza-editor:')).map(([, v]) => v).join('|'));
+  expect(locale).toContain('Anna');
+  expect(locale).not.toContain('famiglia@example.invalid');
+  expect(locale).not.toContain('1234567');
+
+  await page.getByRole('button', { name: 'Salva bozza' }).click();
+  await expect.poll(() => corpi.some((c) => c.url.startsWith('/rest/v1/manifesti_riservati'))).toBe(true);
+  const manif = corpi.find((c) => c.url === '/rest/v1/manifesti');
+  const riserv = corpi.find((c) => c.url.startsWith('/rest/v1/manifesti_riservati'));
+  expect(manif).toBeTruthy();
+  // il manifesto nuovo è sempre una bozza e non contiene recapiti né operatori
+  const riga = Array.isArray(manif!.corpo) ? manif!.corpo[0] : manif!.corpo;
+  expect(riga.pubblicato).toBe(false);
+  expect(riga.nome_defunto).toBe('Anna Bianchi');
+  expect(JSON.stringify(riga)).not.toContain('famiglia@example.invalid');
+  for (const k of ['email_famiglia', 'telefono_famiglia', 'operatori']) expect(riga).not.toHaveProperty(k);
+  const r = Array.isArray(riserv!.corpo) ? riserv!.corpo[0] : riserv!.corpo;
+  expect(r.email_famiglia).toEqual(['famiglia@example.invalid']);
+  expect(r.telefono_famiglia).toEqual(['+39 333 1234567']);
+  // salvato nel database: la copia locale sparisce
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vicini:bozza-editor:')).length)).toBe(0);
+  expect(errori).toEqual([]);
+});
+
+test('editor: bozza locale ritrovata, ripristina e scarta', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const bozza = { salvata: Date.now() - 60000, dati: { nome: 'Piero', cognome: 'Locale', nome_visualizzato: 'Piero Locale', comune: 'Carpi' } };
+  await page.addInitScript((b) => localStorage.setItem(`vicini:bozza-editor:${'a0000000-0000-4000-8000-000000000001'}:nuovo`, b), JSON.stringify(bozza));
+  await apriEditorNuovo(page);
+  const banner = page.getByRole('status').filter({ hasText: 'Bozza locale disponibile' });
+  await expect(banner).toBeVisible();
+  await banner.getByRole('button', { name: 'Ripristina' }).click();
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByLabel(/Nome visualizzato/)).toHaveValue('Piero Locale');
+  await expect(page.getByLabel(/Comune/).first()).toHaveValue('Carpi');
+  expect(errori).toEqual([]);
+});
+
+test('editor: anteprima in una finestra con la pagina pubblica, computer e telefono', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriEditorNuovo(page);
+  await page.getByLabel('Nome', { exact: true }).fill('Carla');
+  await page.getByLabel('Cognome', { exact: true }).fill('Anteprimi');
+  await page.getByRole('button', { name: 'Anteprima pubblicazione' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Anteprima pubblicazione' });
+  await expect(finestra).toBeVisible();
+  const cornice = page.frameLocator('iframe[title="Anteprima computer"]');
+  await expect(cornice.getByRole('heading', { name: /Carla Anteprimi/ })).toBeVisible();
+  await finestra.getByRole('button', { name: 'Telefono' }).click();
+  await expect(page.frameLocator('iframe[title="Anteprima telefono"]').getByRole('heading', { name: /Carla Anteprimi/ })).toBeVisible();
+  await finestra.getByRole('button', { name: 'Chiudi anteprima' }).click();
+  await expect(finestra).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('editor: opzioni, operatori ed epigrafe', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriEditorNuovo(page);
+  await page.getByRole('tab', { name: 'Opzioni' }).click();
+  const cordogli = page.getByRole('switch', { name: /Nascondi i cordogli/ });
+  await cordogli.click();
+  await expect(cordogli).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('tab', { name: 'Immagini' }).click();
+  await expect(page.getByRole('switch', { name: /Mostra epigrafe sul sito pubblico/ })).toBeDisabled();
+  await page.getByRole('tab', { name: 'Operatori' }).click();
+  await expect(page.getByText('Non ci sono ancora operatori')).toBeVisible();
+  expect(errori).toEqual([]);
+});

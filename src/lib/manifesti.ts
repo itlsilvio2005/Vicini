@@ -32,6 +32,37 @@ function imposta(nuovo: Stato) {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+const t = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+/** Campi dell'editor a schede (Blocco 15) in formato sito. Solo ciò che c'è: i manifesti vecchi restano identici. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function campiEditor(m: any): Partial<Manifesto> {
+  const parte = <T extends Record<string, string | undefined>>(o: T): T | undefined =>
+    Object.values(o).some(Boolean) ? o : undefined;
+  return {
+    tipoAvviso: ['Annuncio', 'Ringraziamento', 'Trigesimo', 'Anniversario'].includes(m.tipo_avviso) ? m.tipo_avviso : undefined,
+    titolo: t(m.titolo),
+    secondaRiga: t(m.seconda_riga),
+    terzaRiga: t(m.terza_riga),
+    localita: t(m.localita),
+    altriComuni: Array.isArray(m.altri_comuni) && m.altri_comuni.length ? m.altri_comuni : undefined,
+    citazione: t(m.citazione),
+    apertura: t(m.apertura),
+    corpo: t(m.corpo_testo),
+    firma: t(m.firma_impresa),
+    foto: t(m.foto_url),
+    epigrafe: m.mostra_epigrafe ? t(m.immagine_manifesto_url) : undefined,
+    partenza: parte({ data: t(m.partenza_data), ora: t(m.partenza_ora), luogo: t(m.partenza_luogo), maps: t(m.partenza_maps_url), chiusuraOra: t(m.chiusura_feretro_ora) }),
+    rosario: parte({ data: t(m.rosario_data), ora: t(m.rosario_ora), luogo: t(m.rosario_luogo), maps: t(m.rosario_maps_url) }),
+    mapsFunerale: t(m.funerale_maps_url),
+    mapsCameraArdente: t(m.camera_ardente_maps_url),
+    sepoltura: parte({ data: t(m.commiato_data), ora: t(m.commiato_ora), maps: t(m.commiato_maps_url), posizione: t(m.commiato_posizione), accompagnamento: t(m.commiato_accompagnamento) }),
+    cordogliNascosti: m.cordogli_nascosti === true ? true : undefined,
+    omaggiNascosti: m.omaggi_nascosti === true ? true : undefined,
+    scadenza: t(m.scadenza_visibilita),
+  };
+}
+
 /** Converte una riga della tabella `manifesti` (con l'agenzia collegata) nel formato usato dal sito. */
 export function daRiga(m: any): Manifesto {
   const ag = m.agenzie ?? null;
@@ -74,6 +105,7 @@ export function daRiga(m: any): Manifesto {
       : undefined,
     diretta: m.diretta_url || undefined,
     ringraziamento: m.ringraziamento || undefined,
+    ...campiEditor(m),
     pubblicato: m.pubblicato_il ? new Date(m.pubblicato_il).toLocaleDateString('it-IT') : '',
     archiviato: m.pubblicato === false && m.archiviato_il ? m.archiviato_il : null,
     pensieri: [],
@@ -89,6 +121,14 @@ const COLONNE_PUBBLICHE = [
   'commiato_tipo', 'commiato_luogo', 'commiato_cimitero',
   'pubblicato', 'pubblicato_il', 'created_at', 'foto_url', 'immagine_manifesto_url', 'funerale_data',
   'diretta_url', 'ringraziamento',
+  // Campi dell'editor a schede (Blocco 15). I recapiti della famiglia e gli operatori NON sono qui:
+  // stanno in tabelle riservate (manifesti_riservati) che anon non può leggere.
+  'tipo_avviso', 'sede_nome', 'nome_visualizzato', 'titolo', 'seconda_riga', 'terza_riga', 'localita',
+  'altri_comuni', 'scadenza_visibilita', 'citazione', 'apertura', 'corpo_testo', 'firma_impresa',
+  'chiusura_feretro_ora', 'partenza_data', 'partenza_ora', 'partenza_luogo', 'partenza_maps_url',
+  'funerale_maps_url', 'rosario_data', 'rosario_ora', 'rosario_luogo', 'rosario_maps_url',
+  'commiato_data', 'commiato_ora', 'commiato_maps_url', 'commiato_posizione', 'commiato_accompagnamento',
+  'camera_ardente_maps_url', 'mostra_epigrafe', 'cordogli_nascosti', 'omaggi_nascosti',
 ].join(',');
 
 export async function ricaricaManifesti(): Promise<void> {
@@ -168,7 +208,7 @@ export function useManifesti(): Stato & { tutti: Manifesto[] } {
     return {
       stato: snapshot.stato,
       tutti: snapshot.manifesti,
-      manifesti: snapshot.manifesti.filter((m) => inBacheca(m.funeraleData, oggi)),
+      manifesti: snapshot.manifesti.filter((m) => inBacheca(m.funeraleData, oggi) && !(m.scadenza && m.scadenza < oggi)),
     };
   }, [snapshot]);
 }
