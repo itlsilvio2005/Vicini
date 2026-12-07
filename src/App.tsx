@@ -27,6 +27,7 @@ import { Bacheca, ManifestoDettaglio } from "./Bacheca";
 import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
+const AnteprimaManifesto = lazy(() => import("./AnteprimaManifesto").then((m) => ({ default: m.AnteprimaManifesto })));
 const Oggi = lazy(() => import("./Oggi").then((m) => ({ default: m.Oggi })));
 const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
 const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
@@ -93,7 +94,7 @@ function Shell() {
     }
 
     // Tracciamento anonimo GDPR-safe per il pannello Admin (esclude le navigazioni dell'admin stesso)
-    if (isSupabaseConfigured() && utente?.ruolo !== "admin" && segmento !== "admin") {
+    if (isSupabaseConfigured() && utente?.ruolo !== "admin" && segmento !== "admin" && segmento !== "anteprima-manifesto") {
       if (segmento === "manifesto") {
         supabase.rpc("registra_interazione", { p_evento: "apertura_manifesto" }).then(() => {});
       } else {
@@ -129,7 +130,7 @@ function Shell() {
 
   const sezioneCorrente = "/" + (location.pathname.split("/")[1] ?? "bacheca");
   // Area agenzia e area super-admin hanno il loro guscio (barra laterale): niente intestazione e piè di pagina del sito.
-  const areaGestionale = sezioneCorrente === "/dashboard-agenzia" || sezioneCorrente === "/admin";
+  const areaGestionale = sezioneCorrente === "/dashboard-agenzia" || sezioneCorrente === "/admin" || sezioneCorrente === "/anteprima-manifesto";
 
   const rotte = (
       <Routes>
@@ -147,6 +148,7 @@ function Shell() {
           element={<ManifestoDettaglio />}
         />
         <Route path="/oggi" element={<Oggi />} />
+        <Route path="/anteprima-manifesto" element={<AnteprimaManifesto />} />
         <Route path="/imprese" element={<Imprese onScegli={scegliAgenzia} />} />
         <Route path="/agenzia/:id" element={<AgenziaPubblica />} />
         <Route path="/mappa" element={<Luoghi />} />

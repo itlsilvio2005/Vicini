@@ -131,6 +131,12 @@ export function Privacy() {
             tue domande: conta soltanto quante richieste arrivano ogni giorno. L’assistente non viene mai chiamato senza il tuo
             consenso.
           </p>
+          <p>
+            <strong className="text-ink">Per le agenzie:</strong> il pulsante «Migliora forma con AI» dell’editor manifesti invia a
+            Google Gemini il testo che l’agenzia ha scritto (citazione, apertura o corpo del manifesto) solo quando l’agenzia lo
+            preme, per correggere ortografia e punteggiatura. Non viene inviato nient’altro e non ha alcun effetto sul manifesto
+            finché l’agenzia non accetta la correzione. I recapiti della famiglia non vengono mai inviati.
+          </p>
         </Sezione>
 
         <Sezione titolo="Perché li usiamo">
