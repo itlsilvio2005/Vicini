@@ -560,7 +560,7 @@ function ManifestoCard({
                   <MapPin size={11} /> {m.comune}
                 </Badge>
                 <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
-                  <IconRito size={11} /> Rito {m.rito.toLowerCase()}
+                  <IconRito size={11} /> Rito {(m.rito ?? "").toLowerCase()}
                 </Badge>
                 <Badge tone="neutral">{m.pubblicato}</Badge>
                 {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
@@ -888,9 +888,11 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                     <MapPin size={11} /> {c}
                   </Badge>
                 ))}
-                <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
-                  <IconRito size={11} /> Rito {m.rito.toLowerCase()}
-                </Badge>
+                {m.rito && (
+                  <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
+                    <IconRito size={11} /> Rito {(m.rito ?? "").toLowerCase()}
+                  </Badge>
+                )}
                 <Badge tone="neutral">Pubblicato {m.pubblicato.toLowerCase()}</Badge>
                 {archiviato && (
                   <Badge tone="amber">
