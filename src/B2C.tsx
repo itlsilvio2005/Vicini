@@ -43,6 +43,9 @@ import {
 import { Badge, Field, inputCls, Modal, ModalHeader, PageMast, Reveal, Switch, useToast } from "./lib";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { useAuth } from "./lib/auth";
+import { PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, nomeAgenzia as nomeDaElenco } from "./lib/volonta";
+
+const nomeAgenzia = (id: string) => nomeDaElenco(id, AGENZIE);
 
 /* ================= TIPI ================= */
 
@@ -173,17 +176,18 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
           .single();
 
         if (data && !error) {
+          const letta = leggiAgenziaVolonta(data.agenzia_id, data.dettagli_rito, AGENZIE);
           const v: VolontaSalvata = {
             nome: utente.nome_completo || utente.email,
             email: utente.email,
-            agenzia: data.agenzia_id || "",
+            agenzia: letta.agenzia,
             rito: data.rito as Rito,
             destinazione: data.destinazione || "",
             trasporto: data.trasporto_fuori_comune
               ? { comune: data.trasporto_comune || "", citta: data.trasporto_citta || "" }
               : undefined,
             rimpatrio: data.rimpatrio_estero ? { paese: data.rimpatrio_paese || "" } : undefined,
-            ritoDettagli: data.dettagli_rito ? Object.values(data.dettagli_rito) : undefined,
+            ritoDettagli: letta.dettagli.length ? letta.dettagli : undefined,
             note: data.note || undefined,
             salvataIl: new Date(data.updated_at).toLocaleDateString("it-IT"),
           };
@@ -298,7 +302,8 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
       const { error } = await supabase.from("volonta").upsert([
         {
           user_id: utente.id,
-          agenzia_id: agenzia,
+          // uuid solo se l'agenzia è registrata su Vicini; altrimenti il nome va nei dettagli (vedi PREFISSO_AGENZIA)
+          agenzia_id: UUID_RE.test(agenzia) ? agenzia : null,
           rito: rito as string,
           destinazione,
           trasporto_fuori_comune: trasportoOn,
@@ -306,10 +311,10 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
           trasporto_citta: trasportoOn ? tCitta.trim() : null,
           rimpatrio_estero: rimpatrioOn,
           rimpatrio_paese: rimpatrioOn ? paese : null,
-          dettagli_rito: dettagli.length ? dettagli : null,
+          dettagli_rito: [...dettagli, ...(UUID_RE.test(agenzia) ? [] : [PREFISSO_AGENZIA + nomeAgenzia(agenzia)])],
           note: note.trim() || null,
         },
-      ]);
+      ], { onConflict: "user_id" });
 
       if (error) {
         console.error("Errore salvataggio volontà:", error);
@@ -322,7 +327,11 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
 
     setSalvata(v);
     setRiepilogo(v);
-    toast("Le tue volontà sono state registrate in forma riservata.");
+    toast(
+      isSupabaseConfigured() && utente
+        ? "Le tue volontà sono state registrate in forma riservata nel tuo account."
+        : "Volontà salvate solo su questo dispositivo: per conservarle nel tuo account accedi o registrati.",
+    );
   };
 
   return (
@@ -362,7 +371,8 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             <p className="anim-fade mt-2 flex items-start gap-2 rounded-md border border-line-soft bg-paper px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
               <ShieldCheck size={14} className="mt-0.5 shrink-0 text-bronze-600" />
               <span>
-                <strong>{agenziaById(agenzia).nome}</strong> — {agenziaById(agenzia).indirizzo} · {agenziaById(agenzia).telefono}.
+                <strong>{agenziaById(agenzia).nome}</strong> — {agenziaById(agenzia).indirizzo}
+                {agenziaById(agenzia).telefono ? ` · ${agenziaById(agenzia).telefono}` : ""}.
               </span>
             </p>
           )}
@@ -644,7 +654,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
           <p className="mt-4 rounded-md border border-line-soft bg-paper px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
             <Badge tone="green"><ShieldCheck size={11} /> Attive</Badge>{" "}
             Volontà di <strong className="text-ink">{salvata.nome}</strong> registrate il {salvata.salvataIl} · rito{" "}
-            <Badge tone="bronze">{salvata.rito}</Badge> · agenzia {agenziaById(salvata.agenzia).nome}. Ricompila per aggiornarle.
+            <Badge tone="bronze">{salvata.rito}</Badge> · agenzia {nomeAgenzia(salvata.agenzia)}. Ricompila per aggiornarle.
           </p>
         )}
       </form>
@@ -662,7 +672,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
               <dl className="space-y-3 text-[13.5px]">
                 {[
                   ["Titolare", `${riepilogo.nome} · ${riepilogo.email}`],
-                  ["Agenzia di fiducia", agenziaById(riepilogo.agenzia).nome],
+                  ["Agenzia di fiducia", nomeAgenzia(riepilogo.agenzia)],
                   ["Rito", riepilogo.rito],
                   ["Destinazione finale", riepilogo.destinazione],
                   riepilogo.trasporto ? ["Trasporto fuori comune", `${riepilogo.trasporto.comune} — ${riepilogo.trasporto.citta}`] : null,

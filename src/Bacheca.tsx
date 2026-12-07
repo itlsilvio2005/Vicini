@@ -639,10 +639,15 @@ function ManifestoCard({
 
         <p className="flex items-center justify-between gap-3 border-t border-line-soft bg-card px-5 py-2 text-[11px] text-ink-faint sm:px-6">
           <span>
-            Pratica curata da <strong className="font-semibold text-ink-soft">{agenzia.nome}</strong> ·{" "}
-            <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="text-bronze-600 hover:underline">
-              {agenzia.telefono}
-            </a>
+            Pratica curata da <strong className="font-semibold text-ink-soft">{agenzia.nome}</strong>
+            {agenzia.telefono && (
+              <>
+                {" · "}
+                <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="text-bronze-600 hover:underline">
+                  {agenzia.telefono}
+                </a>
+              </>
+            )}
           </span>
           <Link to={`/manifesto/${m.id}`} className="flex shrink-0 items-center gap-1 font-bold text-bronze-600 hover:text-bronze-700">
             Scheda <ArrowRight size={11} />

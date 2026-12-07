@@ -27,6 +27,7 @@ Senza `.env`, in sviluppo si vedono manifesti di esempio; in produzione la bache
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | collegamento a Supabase (chiave pubblica) |
 | `VITE_CONTATTO_EMAIL` | email mostrata in footer, privacy, termini, assistente |
+| `VITE_REPERIBILITA` | numero 24h di Vicini (pulsante "Chiama 24h", footer, assistente). Vuoto = nascosto: impostarlo solo se verificato |
 | `SITE_URL`, `VITE_PUBLIC_URL` | dominio definitivo (anteprime social, QR, sitemap). Senza, si usa il dominio Vercel |
 | `VITE_ENABLE_GRUPPO_PENSIERI` | `true` riattiva il Gruppo Pensieri (spento per il pilota) |
 

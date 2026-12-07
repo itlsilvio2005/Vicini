@@ -1,5 +1,8 @@
 import { AGENZIE, EMAIL_CONTATTO, REPERIBILITA } from '../data';
 
+/** Riga sulla reperibilità di Vicini, solo se il numero è configurato (VITE_REPERIBILITA). */
+const frasereperibilita = (): string => (REPERIBILITA ? `\n\nReperibilità Vicini: ${REPERIBILITA}.` : '');
+
 
 /* ============================================================================
    ASSISTENTE DI VICINI — risposte a domande frequenti dei visitatori.
@@ -175,9 +178,10 @@ const ARGOMENTI: Argomento[] = [
     rispondi: () => ({
       id: 'parlare-persona',
       testo:
-        'Se preferisci parlare con una persona, chiama la reperibilità di Vicini: ' +
-        REPERIBILITA +
-        '. Oppure chiama direttamente un’agenzia del tuo comune: molte sono raggiungibili a qualsiasi ora.',
+        (REPERIBILITA
+          ? 'Se preferisci parlare con una persona, chiama la reperibilità di Vicini: ' + REPERIBILITA + '. Oppure '
+          : 'Se preferisci parlare con una persona, scrivi a ' + EMAIL_CONTATTO + ', oppure ') +
+        'chiama direttamente un’agenzia del tuo comune: molte sono raggiungibili a qualsiasi ora.',
       link: [{ etichetta: 'Vedi le agenzie del territorio', to: '/imprese' }],
     }),
   },
@@ -187,7 +191,7 @@ const ARGOMENTI: Argomento[] = [
     rispondi: () => ({
       id: 'fiori',
       testo:
-        'Su Vicini non si ordinano fiori veri online, ma sul manifesto puoi deporre gratis un omaggio simbolico (fiore bianco, rosa o candela) con il pulsante “Deponi un fiore”: la famiglia vede quante persone hanno partecipato. Per fiori veri puoi chiedere all’agenzia che cura il funerale (trovi telefono e indirizzo nella pagina Imprese) oppure a un fiorista di tua fiducia: meglio chiedere subito entro quando vanno consegnati.\n\nPuoi anche lasciare un pensiero sul manifesto.',
+        'Su Vicini non si ordinano fiori veri online, ma sul manifesto puoi deporre gratis un omaggio simbolico (fiore bianco, rosa o candela) con il pulsante “Deponi un fiore”: la famiglia vede quante persone hanno partecipato. Per fiori veri puoi chiedere all’agenzia che cura il funerale (trovi l’elenco nella pagina Imprese) oppure a un fiorista di tua fiducia: meglio chiedere subito entro quando vanno consegnati.\n\nPuoi anche lasciare un pensiero sul manifesto.',
       link: [{ etichetta: 'Contatta un’agenzia', to: '/imprese' }],
       seguiti: ['Come lascio un pensiero per la famiglia?'],
     }),
@@ -226,8 +230,8 @@ const ARGOMENTI: Argomento[] = [
             id: 'agenzie',
             testo:
               `Agenzie che operano a ${NOMI_COMUNI[trovato]}:\n` +
-              lista.map((a) => `• ${a.nome} — ${a.telefono}`).join('\n') +
-              `\n\nTrovi indirizzi e dettagli nella sezione Imprese. Reperibilità Vicini: ${REPERIBILITA}.`,
+              lista.map((a) => `• ${a.nome}${a.telefono ? ` — ${a.telefono}` : ''}`).join('\n') +
+              `\n\nTrovi gli indirizzi nella sezione Imprese.${frasereperibilita()}`,
             link: [{ etichetta: 'Vedi tutte le imprese', to: '/imprese' }],
           };
         }
@@ -235,9 +239,8 @@ const ARGOMENTI: Argomento[] = [
       return {
         id: 'agenzie',
         testo:
-          'Nella sezione Imprese trovi le agenzie del territorio, raggruppate per comune, con indirizzo, telefono ed email. Scrivimi il tuo comune (Modena, Carpi, Sassuolo, Formigine, Vignola, Nonantola) e ti indico quelle della zona.\n\nReperibilità Vicini: ' +
-          REPERIBILITA +
-          '.',
+          'Nella sezione Imprese trovi le agenzie del territorio, raggruppate per comune, con l’indirizzo. Scrivimi il tuo comune (Modena, Carpi, Sassuolo, Formigine, Vignola, Nonantola) e ti indico quelle della zona.' +
+          frasereperibilita(),
         link: [{ etichetta: 'Vedi le imprese', to: '/imprese' }],
       };
     },
@@ -334,9 +337,8 @@ export function rispondi(testoUtente: string): Risposta {
   return {
     id: 'non-capito',
     testo:
-      'Non sono sicuro di aver capito. Posso aiutarti su: primi passi dopo un lutto, documenti, costi, fiori e pensieri, manifesti, agenzie per comune, volontà anticipate.\n\nPer una situazione urgente o una domanda specifica è meglio sentire direttamente un’agenzia. Reperibilità Vicini: ' +
-      REPERIBILITA +
-      '.',
+      'Non sono sicuro di aver capito. Posso aiutarti su: primi passi dopo un lutto, documenti, costi, fiori e pensieri, manifesti, agenzie per comune, volontà anticipate.\n\nPer una situazione urgente o una domanda specifica è meglio sentire direttamente un’agenzia.' +
+      frasereperibilita(),
     link: [{ etichetta: 'Vedi le agenzie', to: '/imprese' }],
     seguiti: DOMANDE_RAPIDE.slice(0, 4),
   };
