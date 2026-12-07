@@ -100,19 +100,34 @@ body {
 }
 
 /* ---- animations ---- */
-@keyframes flicker {
-  0%, 100% { transform: scale(1) rotate(-1.2deg); opacity: 0.95; }
-  22% { transform: scale(1.07, 0.93) rotate(1.6deg); opacity: 0.82; }
-  47% { transform: scale(0.93, 1.09) rotate(-2.2deg); opacity: 1; }
-  71% { transform: scale(1.04, 0.96) rotate(0.9deg); opacity: 0.88; }
+/* Candela della bacheca: la fiamma oscilla attorno alla propria base. */
+@keyframes candelaFiamma {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  20% { transform: scale(0.97, 1.04) skewX(1.5deg); }
+  45% { transform: scale(1.02, 0.97) skewX(-1.8deg); }
+  70% { transform: scale(0.98, 1.05) skewX(1deg); }
 }
-.flame-flicker {
-  animation: flicker 2.6s ease-in-out infinite;
-  transform-origin: 50% 90%;
+@keyframes candelaAlone {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  45% { opacity: 1; transform: scale(1.05); }
+  70% { opacity: 0.8; transform: scale(0.97); }
 }
-.flame-glow {
-  animation: flicker 2.6s ease-in-out infinite reverse;
-  transform-origin: 50% 90%;
+@keyframes candelaCuore {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.6; }
+}
+.candela-fiamma {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: candelaFiamma 3.4s ease-in-out infinite;
+}
+.candela-alone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: candelaAlone 3.4s ease-in-out infinite;
+}
+.candela-cuore {
+  animation: candelaCuore 1.7s ease-in-out infinite;
 }
 
 @keyframes tickerX {

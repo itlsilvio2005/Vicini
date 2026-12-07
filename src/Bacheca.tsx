@@ -112,40 +112,81 @@ const slug = (c: string) => c.toLowerCase();
 
 /* ---------------- Candela ---------------- */
 
-function Candle({ className = "h-32 sm:h-40" }: { className?: string }) {
+function Candle({ className = "h-36 sm:h-44" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 190" className={`w-auto ${className}`} aria-hidden="true">
+    <svg viewBox="0 0 120 200" className={`w-auto overflow-visible ${className}`} aria-hidden="true">
       <defs>
-        <radialGradient id="bc-glow" cx="50%" cy="42%" r="60%">
-          <stop offset="0%" stopColor="#ddc38d" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#ddc38d" stopOpacity="0" />
+        {/* luce calda attorno alla fiamma */}
+        <radialGradient id="cv-alone" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffd98a" stopOpacity="0.7" />
+          <stop offset="30%" stopColor="#f2b75b" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#f2b75b" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="bc-wax" x1="0" x2="1">
-          <stop offset="0%" stopColor="#2c4674" />
-          <stop offset="50%" stopColor="#172a4a" />
-          <stop offset="100%" stopColor="#101d33" />
+        {/* fiamma: cuore chiaro in basso, bordo ambra */}
+        <radialGradient id="cv-fiamma" cx="50%" cy="78%" r="70%" fx="50%" fy="82%">
+          <stop offset="0%" stopColor="#fffdf2" />
+          <stop offset="28%" stopColor="#fff1c4" />
+          <stop offset="62%" stopColor="#ffc35c" />
+          <stop offset="100%" stopColor="#e8822f" stopOpacity="0.85" />
+        </radialGradient>
+        <linearGradient id="cv-base-fiamma" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7aa2ff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#5b86f0" stopOpacity="0.75" />
+        </linearGradient>
+        {/* cera avorio, illuminata da sinistra */}
+        <linearGradient id="cv-cera" x1="0" x2="1">
+          <stop offset="0%" stopColor="#e2d3b4" />
+          <stop offset="30%" stopColor="#fffaf0" />
+          <stop offset="55%" stopColor="#f3e7cf" />
+          <stop offset="100%" stopColor="#b9a47d" />
+        </linearGradient>
+        <linearGradient id="cv-riflesso" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffcf7a" stopOpacity="0.45" />
+          <stop offset="45%" stopColor="#ffcf7a" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="cv-pozza" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stopColor="#fff6dc" />
+          <stop offset="100%" stopColor="#e6d2a6" />
+        </radialGradient>
+        <linearGradient id="cv-ottone" x1="0" x2="1">
+          <stop offset="0%" stopColor="#7a5a26" />
+          <stop offset="35%" stopColor="#e3c88f" />
+          <stop offset="60%" stopColor="#b08a45" />
+          <stop offset="100%" stopColor="#5e4419" />
         </linearGradient>
       </defs>
-      <circle cx="60" cy="62" r="52" fill="url(#bc-glow)" className="flame-glow" />
-      <g className="flame-flicker">
-        <path
-          d="M60 26c7 14 14 20 14 32a14 14 0 0 1-28 0c0-8 4.5-13 7.5-18.5 1.6 3.4 3.4 5.4 5.5 6C57.6 39.5 58.4 33 60 26Z"
-          fill="#ddc38d"
-        />
-        <path
-          d="M60 42c3.4 7 6.5 10 6.5 16a6.5 6.5 0 0 1-13 0c0-5 3.5-8 4.5-12 .8 2 1.6 3 2.6 3.4.6-2.6.5-4.8-.6-7.4Z"
-          fill="#b08a45"
-        />
+
+      <circle cx="60" cy="44" r="54" fill="url(#cv-alone)" className="candela-alone" />
+
+      {/* stoppino */}
+      <path d="M60 70c0-3 .4-5.5 1.4-7.6" stroke="#2a1d10" strokeWidth="1.7" strokeLinecap="round" fill="none" />
+      <circle cx="61.4" cy="62.4" r="1.1" fill="#ff8a3d" />
+
+      <g className="candela-fiamma">
+        <path d="M60.6 16c5.6 11 11.4 19.5 11.4 31.5C72 56.3 66.8 63 60.6 63S49.2 56.3 49.2 47.5C49.2 35.5 55 27 60.6 16Z" fill="url(#cv-fiamma)" />
+        <ellipse cx="60.6" cy="59.5" rx="3.6" ry="3.8" fill="url(#cv-base-fiamma)" opacity="0.7" />
+        <ellipse cx="60.6" cy="49" rx="3.2" ry="7.5" fill="#fffef8" opacity="0.85" className="candela-cuore" />
       </g>
-      <rect x="58.6" y="74" width="2.8" height="10" rx="1.4" fill="#0b1424" />
-      <rect x="42" y="84" width="36" height="92" rx="4" fill="url(#bc-wax)" stroke="#2c4674" />
-      <path d="M42 92c4 3 8 3 12 0 4-3 8-3 12 0 4 3 8 3 12 0v-4H42v4Z" fill="#21375f" />
-      <rect x="42" y="130" width="36" height="14" fill="#b08a45" opacity="0.9" />
-      <text x="60" y="140.5" textAnchor="middle" fontFamily="Cormorant Garamond, serif" fontSize="10" fontStyle="italic" fill="#0b1424">
-        Vicini
-      </text>
-      <ellipse cx="60" cy="178" rx="30" ry="5" fill="#101d33" />
-      <rect x="34" y="172" width="52" height="7" rx="2" fill="#172a4a" stroke="#2c4674" />
+
+      {/* corpo della candela */}
+      <path d="M40 76h40v100a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V76Z" fill="url(#cv-cera)" />
+      <path d="M40 76h40v100a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V76Z" fill="url(#cv-riflesso)" />
+      {/* bordo superiore con cera colata */}
+      <path
+        d="M40 76c0-3.2 9-5.6 20-5.6s20 2.4 20 5.6v4c-1.2 0-1.6 1.4-1.6 5.5v7.5a1.9 1.9 0 0 1-3.8 0v-9c0-2-1.6-2.6-4-2.9-3.4-.4-7-.6-10.6-.6s-8 .3-11.3.9c-2.4.4-3.3 1.4-3.3 3.6v14.5a2.1 2.1 0 0 1-4.2 0V84c0-2.3-.4-4-1.2-4V76Z"
+        fill="#fbf3e2"
+      />
+      <ellipse cx="60" cy="76" rx="18.5" ry="4.2" fill="url(#cv-pozza)" />
+      <ellipse cx="60" cy="75.4" rx="12" ry="2.2" fill="#fffaf0" opacity="0.7" />
+      {/* filetti oro */}
+      <rect x="40" y="150" width="40" height="1.2" fill="#b08a45" opacity="0.85" />
+      <rect x="40" y="153.5" width="40" height="0.6" fill="#b08a45" opacity="0.6" />
+
+      {/* piattino in ottone */}
+      <ellipse cx="60" cy="188" rx="40" ry="6" fill="#050b16" opacity="0.55" />
+      <path d="M24 181c0 4.4 16 8 36 8s36-3.6 36-8v-1.5H24V181Z" fill="url(#cv-ottone)" />
+      <ellipse cx="60" cy="179.5" rx="36" ry="6.5" fill="url(#cv-ottone)" />
+      <ellipse cx="60" cy="179" rx="28" ry="4.2" fill="#3d2c10" opacity="0.35" />
     </svg>
   );
 }
