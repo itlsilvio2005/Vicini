@@ -342,3 +342,11 @@ function sottraiGiorni(iso: string, n: number): string {
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
 }
+
+/** Link a Google Maps: coordinate verificate se ci sono, altrimenti l'indirizzo. */
+export function urlApriMaps(indirizzo: string, comune: string, lat: number | null | undefined, lng: number | null | undefined): string | null {
+  if (lat != null && lng != null) return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const q = [indirizzo, comune].filter((x) => x && x.trim()).join(', ');
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
+}
+

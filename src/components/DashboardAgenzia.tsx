@@ -14,7 +14,8 @@ import { COLONNE_AGENZIA_PROPRIA, emailValida, formattaTelefono, telefonoValido 
 import { ShellGestionale, type GruppoMenu } from './gestionale/ShellGestionale';
 import type { RisultatoRicerca } from './gestionale/RicercaRapida';
 import { GeneratoreQr, type ManifestoPerQr } from './gestionale/GeneratoreQr';
-import { InArrivo } from './gestionale/ui';
+import { SediAgenzia } from './agenzia/SediAgenzia';
+import { UtentiAgenzia } from './agenzia/UtentiAgenzia';
 import { HomeAgenzia } from './agenzia/HomeAgenzia';
 import { MODULI_SPENTI, PaginaModulo, ServiziAgenzia, leggiModuli, type Moduli } from './agenzia/ServiziAgenzia';
 import { AssistenzaAgenzia, NoteRilascio } from './agenzia/SupportoAgenzia';
@@ -39,7 +40,10 @@ interface PensieroBreve {
   nome: string;
   testo: string;
   approvato: boolean;
+  stato?: string | null;
 }
+
+export type RuoloImpresa = 'titolare' | 'agency_admin' | 'agency_staff';
 
 export function DashboardAgenzia() {
   const { utente, logout, caricamento: authInCorso } = useAuth();
@@ -47,6 +51,9 @@ export function DashboardAgenzia() {
   const [agenzia, setAgenzia] = useState<Agenzia | null>(null);
   const [stato, setStato] = useState<string>('attiva');
   const [moduli, setModuli] = useState<Moduli>(MODULI_SPENTI);
+  const [piano, setPiano] = useState<string>('pilota');
+  const [ruoloAg, setRuoloAg] = useState<RuoloImpresa>('titolare');
+  const [estraneo, setEstraneo] = useState(false);
   const [caricamento, setCaricamento] = useState(true);
 
   const caricaAgenzia = useCallback(async () => {
@@ -58,20 +65,31 @@ export function DashboardAgenzia() {
     if (a.error) console.error('Errore caricamento agenzia:', a.error);
     setAgenzia((a.data as Agenzia | null) ?? null);
     // Blocco 14: stato (attiva/sospesa) e moduli. Se la funzione manca, si resta su "attiva" senza moduli.
-    const conf = c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? (c.data as { stato?: string; moduli?: unknown }) : null;
+    const conf =
+      c.data && typeof c.data === 'object' && !Array.isArray(c.data)
+        ? (c.data as { stato?: string; moduli?: unknown; piano?: string; ruolo_agenzia?: string | null })
+        : null;
     setStato(conf?.stato ?? 'attiva');
     setModuli(leggiModuli(conf?.moduli));
+    setPiano(conf?.piano ?? 'pilota');
+    setRuoloAg(conf?.ruolo_agenzia === 'agency_staff' || conf?.ruolo_agenzia === 'agency_admin' ? conf.ruolo_agenzia : 'titolare');
+    // Un account che non è un'agenzia né un collaboratore non ha nulla da fare qui.
+    setEstraneo(conf?.stato === 'non_agenzia');
     setCaricamento(false);
   }, []);
 
   useEffect(() => {
     // Si aspetta che la sessione sia letta: ricaricando la pagina non si finisce al login.
     if (authInCorso) return;
-    if (!utente || utente.ruolo !== 'agenzia') {
+    if (!utente) {
       navigate('/login');
       return;
     }
-    void caricaAgenzia();
+    void (async () => {
+      // Fase 3: i collaboratori invitati entrano con la loro email; l'invito si accetta qui.
+      if (utente.ruolo !== 'agenzia') await supabase.rpc('accetta_inviti_agenzia');
+      await caricaAgenzia();
+    })();
   }, [utente, authInCorso, navigate, caricaAgenzia]);
 
   const handleLogout = async () => {
@@ -103,23 +121,43 @@ export function DashboardAgenzia() {
     );
   }
 
+  if (estraneo && !agenzia) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
+          <h1 className="font-display text-2xl font-semibold text-ink">Nessuna impresa collegata</h1>
+          <p className="mt-2 text-[14px] text-ink-soft">
+            Questo account non è collegato a un’impresa. Se ti hanno invitato, accedi con l’email che hanno usato per l’invito.
+          </p>
+          <button onClick={() => void handleLogout()} className="mt-6 rounded-md border border-line px-5 py-2.5 text-[13px] font-semibold text-ink">
+            Esci
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Primo accesso dopo l'approvazione: profilo dell'agenzia da compilare con dati veri.
   if (!agenzia) {
     return <PrimoProfiloAgenzia email={utente?.email ?? ''} onCreata={setAgenzia} onEsci={handleLogout} />;
   }
 
-  return <AreaAgenzia agenzia={agenzia} moduli={moduli} email={utente?.email ?? ''} onAggiornato={caricaAgenzia} onEsci={handleLogout} />;
+  return <AreaAgenzia agenzia={agenzia} moduli={moduli} piano={piano} ruoloAg={ruoloAg} email={utente?.email ?? ''} onAggiornato={caricaAgenzia} onEsci={handleLogout} />;
 }
 
 function AreaAgenzia({
   agenzia,
   moduli,
+  piano,
+  ruoloAg,
   email,
   onAggiornato,
   onEsci,
 }: {
   agenzia: Agenzia;
   moduli: Moduli;
+  piano: string;
+  ruoloAg: RuoloImpresa;
   email: string;
   onAggiornato: () => void;
   onEsci: () => void;
@@ -141,7 +179,7 @@ function AreaAgenzia({
   useEffect(() => {
     void caricaPensieri();
   }, [caricaPensieri, sezione, versione]);
-  const inAttesa = useMemo(() => pensieri.filter((p) => !p.approvato), [pensieri]);
+  const inAttesa = useMemo(() => pensieri.filter((p) => (p.stato ? p.stato === 'attesa' : !p.approvato)), [pensieri]);
 
   const vai = useCallback(
     (s: string) => {
@@ -201,8 +239,8 @@ function AreaAgenzia({
       titolo: 'Azienda',
       voci: [
         { id: 'dati-aziendali', etichetta: 'Dati aziendali', icona: <Building2 size={18} /> },
-        { id: 'sedi', etichetta: 'Sedi', icona: <MapPin size={18} />, inArrivo: true },
-        { id: 'utenti', etichetta: 'Utenti e operatori', icona: <Users size={18} />, inArrivo: true },
+        { id: 'sedi', etichetta: 'Sedi', icona: <MapPin size={18} /> },
+        { id: 'utenti', etichetta: 'Utenti e operatori', icona: <Users size={18} /> },
       ],
     },
     {
@@ -242,7 +280,7 @@ function AreaAgenzia({
       id: p.pensiero_id,
       gruppo: 'Cordogli',
       titolo: `${p.nome} per ${p.nome_defunto}`,
-      dettaglio: `${p.approvato ? '' : 'In attesa · '}${p.testo}`,
+      dettaglio: `${p.approvato || p.stato === 'respinto' ? '' : 'In attesa · '}${p.testo}`,
       icona: <HeartHandshake size={15} />,
       azione: () => vai('cordogli'),
     }));
@@ -270,7 +308,7 @@ function AreaAgenzia({
       case 'cordogli':
         return <ModerazionePensieri />;
       case 'dati-aziendali':
-        return <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} onModificheNonSalvate={setProfiloSporco} />;
+        return <ProfiloAgenzia agenzia={agenzia} onAggiornato={onAggiornato} onModificheNonSalvate={setProfiloSporco} piano={piano} ruoloAg={ruoloAg} moduli={moduli} />;
       case 'servizi':
         return <ServiziAgenzia moduli={moduli} />;
       case 'assistenza':
@@ -294,15 +332,9 @@ function AreaAgenzia({
           </PaginaModulo>
         );
       case 'sedi':
-        return (
-          <InArrivo titolo="Sedi" descrizione="Più sedi per la stessa impresa. Oggi la sede principale si modifica in Dati aziendali.">
-            <button onClick={() => vai('dati-aziendali')} className="mt-4 rounded-md border border-line px-4 py-2 text-[13px] font-semibold text-ink hover:border-bronze-500">
-              Vai a Dati aziendali
-            </button>
-          </InArrivo>
-        );
+        return <SediAgenzia agenzia={agenzia} puoModificare={ruoloAg !== 'agency_staff'} onNaviga={vai} />;
       case 'utenti':
-        return <InArrivo titolo="Utenti e operatori" descrizione="Accessi separati per i collaboratori dell'impresa, con permessi diversi." />;
+        return <UtentiAgenzia agenziaId={agenzia.id} puoModificare={ruoloAg !== 'agency_staff'} />;
     }
   };
 

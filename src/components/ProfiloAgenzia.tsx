@@ -1,9 +1,14 @@
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle, BadgeCheck, Building2, CheckCircle, ExternalLink, Globe, ImagePlus, KeyRound, Loader2, LogOut,
-  Mail, MapPin, Phone, Save, ShieldCheck, Trash2, Undo2,
+  AlertCircle, BadgeCheck, Building2, CheckCircle, ExternalLink, FileText, Globe, ImagePlus, KeyRound, Loader2, Lock,
+  LogOut, Mail, MapPin, Navigation, Phone, Save, ShieldCheck, Trash2, Undo2,
 } from 'lucide-react';
+import { MODULI, type Moduli } from './agenzia/ServiziAgenzia';
+import {
+  FISCALI_VUOTI, fiscaliDaRiga, payloadFiscali, validaFiscali,
+  type DatiFiscali, type ErroriFiscali,
+} from '../lib/datiFiscali';
 import { supabase, type Agenzia } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib';
@@ -11,7 +16,7 @@ import { EMAIL_CONTATTO } from '../data';
 import { passwordSicura } from '../lib/validazione';
 import { comprimiImmagine } from '../lib/immagini';
 import {
-  COLONNE_AGENZIA_PROPRIA, completezzaProfilo, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
+  COLONNE_AGENZIA_PROPRIA, completezzaProfilo, urlApriMaps, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
   payloadProfilo, percorsoDaUrl, percorsoImmagine, profiloModificato, validaProfilo,
   type DatiProfilo, type ErroriProfilo,
 } from '../lib/profiloAgenzia';
@@ -24,7 +29,22 @@ interface Props {
   onAggiornato: () => void;
   /** Avvisa il genitore (cambio scheda della dashboard) se ci sono modifiche non salvate. */
   onModificheNonSalvate?: (sporco: boolean) => void;
+  /** Fase 3: piano, ruolo nell'impresa e moduli (per le tre schede). */
+  piano?: string;
+  ruoloAg?: 'titolare' | 'agency_admin' | 'agency_staff';
+  moduli?: Moduli;
 }
+
+type Scheda = 'generale' | 'contatti' | 'servizi';
+const SCHEDE: { id: Scheda; etichetta: string }[] = [
+  { id: 'generale', etichetta: 'Generale' },
+  { id: 'contatti', etichetta: 'Contatti' },
+  { id: 'servizi', etichetta: 'Servizi & GDPR' },
+];
+const CAMPI_SCHEDA: Partial<Record<keyof DatiProfilo, Scheda>> = {
+  nome: 'generale', descrizione: 'generale', indirizzo: 'generale', comune: 'generale', lat: 'generale', lng: 'generale',
+};
+const ETICHETTA_PIANO: Record<string, string> = { pilota: 'Pilota', base: 'Base', pro: 'Pro', gruppo: 'Gruppo' };
 
 type Esito = { tipo: 'ok' | 'errore'; testo: string } | null;
 type TipoImmagine = 'logo' | 'sede';
@@ -44,7 +64,7 @@ function messaggioErrore(err: { code?: string; message?: string } | null): strin
   return 'Salvataggio non riuscito. Riprova tra poco.';
 }
 
-export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }: Props) {
+export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, piano = 'pilota', ruoloAg = 'titolare', moduli }: Props) {
   const { utente, logout } = useAuth();
   const toast = useToast();
   const [salvato, setSalvato] = useState<DatiProfilo>(() => daAgenzia(agenzia));
@@ -54,8 +74,41 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
   const [tentato, setTentato] = useState(false);
   const [salvataggio, setSalvataggio] = useState(false);
   const [esito, setEsito] = useState<Esito>(null);
+  const [scheda, setScheda] = useState<Scheda>('generale');
+  // Dati fiscali: tabella riservata (agenzia_fiscali), la leggono solo titolare e amministratori dell'impresa.
+  const puoModificareProfilo = ruoloAg === 'titolare';
+  const puoVedereFiscali = ruoloAg !== 'agency_staff';
+  const [fiscaliSalvati, setFiscaliSalvati] = useState<DatiFiscali>(FISCALI_VUOTI);
+  const [fiscali, setFiscali] = useState<DatiFiscali>(FISCALI_VUOTI);
+  const [fiscaliCaricati, setFiscaliCaricati] = useState(!puoVedereFiscali);
 
-  const sporco = useMemo(() => profiloModificato(dati, salvato), [dati, salvato]);
+  useEffect(() => {
+    if (!puoVedereFiscali) return;
+    let vivo = true;
+    void supabase
+      .from('agenzia_fiscali')
+      .select('*')
+      .eq('agenzia_id', agenzia.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!vivo) return;
+        if (error) console.error('Errore lettura dati fiscali:', error);
+        const d = fiscaliDaRiga(data as Record<string, unknown> | null);
+        setFiscaliSalvati(d);
+        setFiscali(d);
+        setFiscaliCaricati(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [agenzia.id, puoVedereFiscali]);
+
+  const fiscaliSporchi = useMemo(
+    () => JSON.stringify(payloadFiscali(fiscali)) !== JSON.stringify(payloadFiscali(fiscaliSalvati)),
+    [fiscali, fiscaliSalvati],
+  );
+  const erroriFiscali = useMemo(() => validaFiscali(fiscali), [fiscali]);
+  const sporco = useMemo(() => profiloModificato(dati, salvato), [dati, salvato]) || fiscaliSporchi;
   const errori = useMemo(() => validaProfilo(dati), [dati]);
   const completezza = useMemo(() => completezzaProfilo(dati, immagini.logo_url), [dati, immagini.logo_url]);
 
@@ -94,6 +147,7 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
 
   const annulla = () => {
     setDati(salvato);
+    setFiscali(fiscaliSalvati);
     setToccati(new Set());
     setTentato(false);
     setEsito(null);
@@ -102,55 +156,120 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
   const salva = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setTentato(true);
-    const chiavi = Object.keys(errori) as (keyof ErroriProfilo)[];
-    if (chiavi.length > 0) {
+    const errAgenzia = puoModificareProfilo ? errori : {};
+    const chiavi = Object.keys(errAgenzia) as (keyof ErroriProfilo)[];
+    const chiaviFis = Object.keys(erroriFiscali) as (keyof DatiFiscali)[];
+    if (chiavi.length > 0 || (puoVedereFiscali && chiaviFis.length > 0)) {
       setEsito({ tipo: 'errore', testo: 'Correggi i campi evidenziati prima di salvare.' });
-      document.getElementById(`campo-${chiavi[0]}`)?.focus();
+      const primo = chiavi[0] ?? chiaviFis[0];
+      const schedaErrore: Scheda = chiavi[0] ? (CAMPI_SCHEDA[chiavi[0]] ?? 'contatti') : 'generale';
+      setScheda(schedaErrore);
+      setTimeout(() => document.getElementById(chiavi[0] ? `campo-${primo}` : `fiscale-${primo}`)?.focus(), 50);
       return;
     }
     setSalvataggio(true);
     setEsito(null);
-    const { data, error } = await supabase
-      .from('agenzie')
-      .update(payloadProfilo(dati))
-      .eq('id', agenzia.id)
-      .select(COLONNE_AGENZIA_PROPRIA.join(','))
-      .single();
-    setSalvataggio(false);
-    if (error || !data) {
-      console.error('Errore salvataggio profilo:', error);
-      setEsito({ tipo: 'errore', testo: messaggioErrore(error) });
-      return;
+    if (puoModificareProfilo && profiloModificato(dati, salvato)) {
+      const { data, error } = await supabase
+        .from('agenzie')
+        .update(payloadProfilo(dati))
+        .eq('id', agenzia.id)
+        .select(COLONNE_AGENZIA_PROPRIA.join(','))
+        .single();
+      if (error || !data) {
+        setSalvataggio(false);
+        console.error('Errore salvataggio profilo:', error);
+        setEsito({ tipo: 'errore', testo: messaggioErrore(error) });
+        return;
+      }
+      const d = daAgenzia(data as unknown as Agenzia);
+      setSalvato(d);
+      setDati(d);
     }
-    const d = daAgenzia(data as unknown as Agenzia);
-    setSalvato(d);
-    setDati(d);
+    if (puoVedereFiscali && fiscaliSporchi) {
+      const { error } = await supabase
+        .from('agenzia_fiscali')
+        .upsert({ agenzia_id: agenzia.id, ...payloadFiscali(fiscali), aggiornato_il: new Date().toISOString() }, { onConflict: 'agenzia_id' });
+      if (error) {
+        setSalvataggio(false);
+        console.error('Errore salvataggio dati fiscali:', error);
+        setEsito({ tipo: 'errore', testo: error.code === '23514' ? 'Un dato fiscale non è nel formato corretto.' : messaggioErrore(error) });
+        return;
+      }
+      setFiscaliSalvati(fiscali);
+    }
+    setSalvataggio(false);
     setToccati(new Set());
     setTentato(false);
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    setEsito({ tipo: 'ok', testo: `Profilo salvato alle ${ora}.` });
-    toast('Profilo salvato.');
+    setEsito({ tipo: 'ok', testo: `Dati aziendali salvati alle ${ora}.` });
+    toast('Dati aziendali salvati.');
     onAggiornato();
   };
 
+  const sedeLegale = [dati.indirizzo, dati.comune].filter((x) => x.trim()).join(', ');
+  const nomeBanner = fiscali.ragione_sociale.trim() || dati.nome;
+  const urlMaps = urlApriMaps(dati.indirizzo, dati.comune, dati.lat, dati.lng);
+  const campo = (k: keyof DatiFiscali, etichetta: string, extra?: { tipo?: 'text' | 'email'; aiuto?: string; max?: number; segnaposto?: string }) => (
+    <CampoFiscale
+      k={k} etichetta={etichetta} valore={fiscali[k]} errore={tentato || fiscali[k] ? erroriFiscali[k] : undefined}
+      onCambia={(v) => { setFiscali((f) => ({ ...f, [k]: v })); setEsito(null); }}
+      disabled={!puoVedereFiscali || !fiscaliCaricati} {...extra}
+    />
+  );
+
   return (
     <div className="mx-auto max-w-3xl pb-28">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Profilo dell'impresa</h2>
-          <p className="text-sm text-gray-600">Dati che i cittadini vedono sui manifesti e sulla scheda pubblica.</p>
+      {/* Banner di intestazione: sola lettura */}
+      <header className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-card p-4 sm:p-5" data-testid="banner-azienda">
+        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-white">
+          {immagini.logo_url ? <img src={immagini.logo_url} alt="Logo dell'impresa" className="h-full w-full object-contain p-1" /> : <Building2 className="h-7 w-7 text-gray-300" aria-hidden="true" />}
         </div>
-        <a
-          href={`/agenzia/${agenzia.id}`}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-bronze-700 hover:underline"
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-2xl font-semibold text-ink">{nomeBanner || 'Impresa'}</h2>
+          <p className="text-[13px] text-ink-soft">
+            {sedeLegale || 'Sede non indicata'}
+            {puoVedereFiscali && salvatoFiscale(fiscaliSalvati) ? ` · P.IVA ${fiscaliSalvati.partita_iva}` : ''}
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold ${
+            utente?.ruolo === 'agenzia' || ruoloAg !== 'titolare' ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'
+          }`}
         >
-          Vedi la scheda pubblica <ExternalLink className="h-4 w-4" />
+          <BadgeCheck className="h-4 w-4" /> {utente?.ruolo === 'agenzia' || ruoloAg !== 'titolare' ? 'Impresa accreditata' : 'In attesa di verifica'}
+        </span>
+        <a href={`/agenzia/${agenzia.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-medium text-bronze-700 hover:underline">
+          Scheda pubblica <ExternalLink className="h-4 w-4" />
         </a>
-      </div>
+      </header>
 
       <Completezza percentuale={completezza.percentuale} frase={fraseCompletezza(completezza)} />
+
+      <div role="tablist" aria-label="Sezioni dei dati aziendali" className="mb-5 flex gap-1 overflow-x-auto rounded-lg border border-line bg-card p-1">
+        {SCHEDE.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            id={`scheda-${t.id}`}
+            aria-selected={scheda === t.id}
+            aria-controls={`pannello-${t.id}`}
+            onClick={() => setScheda(t.id)}
+            className={`min-h-[44px] flex-1 whitespace-nowrap rounded-md px-4 text-[13.5px] font-semibold transition-colors ${scheda === t.id ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'}`}
+          >
+            {t.etichetta}
+          </button>
+        ))}
+      </div>
+
+      {!puoModificareProfilo && (
+        <p className="mb-5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+          {puoVedereFiscali
+            ? 'Il profilo pubblico lo modifica solo il titolare. Come amministratore puoi aggiornare i dati fiscali e i referenti.'
+            : 'Stai consultando i dati in sola lettura: li modifica il titolare o un amministratore dell’impresa.'}
+        </p>
+      )}
 
       {esito && (
         <div
@@ -165,103 +284,265 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
       )}
 
       <form id="form-profilo-agenzia" onSubmit={salva} noValidate className="space-y-5">
-        {/* ------------------------------------------------ Identità */}
-        <Sezione titolo="Identità dell'impresa" icona={<Building2 className="h-5 w-5" />}>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <CaricaImmagine
-              tipo="logo"
-              etichetta="Logo"
-              aiuto="JPG, PNG o WebP, massimo 2 MB. Meglio quadrato, almeno 200×200 px."
-              agenziaId={agenzia.id}
-              url={immagini.logo_url}
-              onCambiato={(url) => {
-                setImmagini((i) => ({ ...i, logo_url: url }));
-                onAggiornato();
-              }}
-            />
-            <CaricaImmagine
-              tipo="sede"
-              etichetta="Foto della sede (copertina)"
-              aiuto="JPG, PNG o WebP, massimo 5 MB. Formato orizzontale."
-              agenziaId={agenzia.id}
-              url={immagini.foto_sede_url}
-              onCambiato={(url) => {
-                setImmagini((i) => ({ ...i, foto_sede_url: url }));
-                onAggiornato();
-              }}
-            />
-          </div>
-          <Campo
-            k="nome" etichetta="Nome o ragione sociale" obbligatorio valore={dati.nome} errore={erroreDi('nome')}
-            onCambia={imposta} onTocca={tocca} autoComplete="organization" max={LIMITI.nome}
-          />
-          <Campo
-            k="descrizione" etichetta="Descrizione istituzionale" valore={dati.descrizione} errore={erroreDi('descrizione')}
-            onCambia={imposta} onTocca={tocca} multilinea max={LIMITI.descrizione}
-            aiuto="Poche righe sobrie: storia dell'impresa, servizi principali, zone in cui opera."
-          />
-        </Sezione>
+        {scheda === 'generale' && (
+          <div role="tabpanel" id="pannello-generale" aria-labelledby="scheda-generale" className="space-y-5">
+            <Sezione titolo="Anagrafica" icona={<Building2 className="h-5 w-5" />}>
+              <fieldset disabled={!puoModificareProfilo} className="space-y-4 border-0 p-0">
+                <Campo
+                  k="nome" etichetta="Nome dell'impresa (mostrato ai cittadini)" obbligatorio valore={dati.nome} errore={erroreDi('nome')}
+                  onCambia={imposta} onTocca={tocca} autoComplete="organization" max={LIMITI.nome}
+                />
+              </fieldset>
+              {campo('ragione_sociale', 'Ragione sociale', { aiuto: 'Come risulta in visura camerale. Non è pubblica.' })}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {campo('legale_rappresentante', 'Legale rappresentante')}
+                {campo('referente_aziendale', 'Referente aziendale')}
+              </div>
+              <fieldset disabled={!puoModificareProfilo} className="space-y-4 border-0 p-0">
+                <Campo
+                  k="descrizione" etichetta="Descrizione pubblica" valore={dati.descrizione} errore={erroreDi('descrizione')}
+                  onCambia={imposta} onTocca={tocca} multilinea max={LIMITI.descrizione}
+                  aiuto="Poche righe sobrie: storia dell'impresa, servizi principali, zone in cui opera."
+                />
+              </fieldset>
+            </Sezione>
 
-        {/* ------------------------------------------------ Contatti */}
-        <Sezione titolo="Contatti operativi" icona={<Phone className="h-5 w-5" />}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo
-              k="telefono" etichetta="Telefono reperibilità H24" obbligatorio tipo="tel" valore={dati.telefono}
-              errore={erroreDi('telefono')} onCambia={imposta} onTocca={tocca} autoComplete="tel"
-              aiuto="Il numero che i cittadini chiamano dal pulsante «Chiama»." segnaposto="059 123 4567"
-            />
-            <Campo
-              k="telefono_secondario" etichetta="Secondo recapito" tipo="tel" valore={dati.telefono_secondario}
-              errore={erroreDi('telefono_secondario')} onCambia={imposta} onTocca={tocca} segnaposto="333 123 4567"
-            />
-            <Campo
-              k="email" etichetta="Email pubblica" obbligatorio tipo="email" valore={dati.email} errore={erroreDi('email')}
-              onCambia={imposta} onTocca={tocca} autoComplete="email" segnaposto="info@agenzia.it"
-              aiuto="Visibile ai cittadini. Non è l'email con cui accedi."
-            />
-            <Campo
-              k="sito_web" etichetta="Sito web" tipo="url" valore={dati.sito_web} errore={erroreDi('sito_web')}
-              onCambia={imposta} onTocca={tocca} autoComplete="url" segnaposto="www.agenzia.it"
-            />
-          </div>
-          <Campo
-            k="aree_coperte" etichetta="Comuni e zone servite" valore={dati.aree_coperte} errore={erroreDi('aree_coperte')}
-            onCambia={imposta} onTocca={tocca} segnaposto="Modena, Nonantola, Ravarino" aiuto="Separati da una virgola."
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo
-              k="orari_apertura" etichetta="Orari dell'ufficio" valore={dati.orari_apertura} errore={erroreDi('orari_apertura')}
-              onCambia={imposta} onTocca={tocca} segnaposto="Lun-Ven 9-12.30 e 15-19" max={LIMITI.orari}
-            />
-            <Campo
-              k="servizi_offerti" etichetta="Servizi offerti" valore={dati.servizi_offerti} errore={erroreDi('servizi_offerti')}
-              onCambia={imposta} onTocca={tocca} segnaposto="Cremazione, Trasporto salma" aiuto="Separati da una virgola."
-            />
-          </div>
-        </Sezione>
+            <Sezione titolo="Sede legale" icona={<MapPin className="h-5 w-5" />}>
+              <fieldset disabled={!puoModificareProfilo} className="border-0 p-0">
+                <SedeConMappa dati={dati} salvato={salvato} errori={errori} erroreDi={erroreDi} imposta={imposta} tocca={tocca} />
+              </fieldset>
+              {urlMaps && (
+                <a
+                  href={urlMaps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:border-bronze-500"
+                >
+                  <Navigation className="h-4 w-4" /> Apri in Maps
+                </a>
+              )}
+            </Sezione>
 
-        {/* ------------------------------------------------ Sede */}
-        <Sezione titolo="Sede principale" icona={<MapPin className="h-5 w-5" />}>
-          <SedeConMappa dati={dati} salvato={salvato} errori={errori} erroreDi={erroreDi} imposta={imposta} tocca={tocca} />
-        </Sezione>
+            <Sezione titolo="Dati fiscali" icona={<FileText className="h-5 w-5" />}>
+              {puoVedereFiscali ? (
+                <>
+                  <p className="flex items-start gap-2 rounded-lg bg-paper p-3 text-[12.5px] text-ink-soft">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Riservati: li vedono solo il titolare, gli amministratori dell’impresa e Vicini. Non compaiono mai sulla scheda pubblica.
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {campo('partita_iva', 'Partita IVA', { segnaposto: '12345678903' })}
+                    {campo('codice_fiscale', 'Codice fiscale')}
+                    {campo('codice_sdi', 'Codice SDI', { aiuto: '7 caratteri per la fatturazione elettronica.' })}
+                    {campo('pec', 'PEC', { tipo: 'email' })}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-ink-soft">I dati fiscali sono riservati al titolare e agli amministratori dell’impresa.</p>
+              )}
+            </Sezione>
 
-        {/* ------------------------------------------------ Scheda pubblica */}
-        <Sezione titolo="Scheda pubblica" icona={<Globe className="h-5 w-5" />}>
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={dati.scheda_pubblica}
-              onChange={(e) => imposta('scheda_pubblica', e.target.checked)}
-              className="mt-1 h-5 w-5 rounded border-gray-300 accent-bronze-600"
-            />
-            <span className="text-sm text-gray-700">
-              <strong className="block text-gray-900">Rendi visibile la scheda dell'impresa ai cittadini</strong>
-              Logo, descrizione, contatti, sede e manifesti pubblicati, all'indirizzo
-              <span className="mx-1 break-all font-mono text-xs">/agenzia/{agenzia.id.slice(0, 8)}…</span>.
-              Anche se non la attivi, chi apre un tuo manifesto pubblicato vede nome e contatti dell'impresa.
-            </span>
-          </label>
-        </Sezione>
+            <Sezione titolo="Stato del servizio" icona={<ShieldCheck className="h-5 w-5" />}>
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-gray-500">Piano</dt>
+                  <dd className="mt-1 font-semibold text-ink" data-testid="piano">{ETICHETTA_PIANO[piano] ?? piano}{piano === 'pilota' ? ' · gratuito durante la sperimentazione' : ''}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Stato accreditamento</dt>
+                  <dd className="mt-1">
+                    {utente?.ruolo === 'agenzia' || ruoloAg !== 'titolare' ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">
+                        <BadgeCheck className="h-4 w-4" /> Impresa accreditata
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-900">In attesa di verifica</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-gray-500">Piano e accreditamento sono gestiti solo da Vicini e non si modificano da qui.</p>
+            </Sezione>
+          </div>
+        )}
+
+        {scheda === 'contatti' && (
+          <div role="tabpanel" id="pannello-contatti" aria-labelledby="scheda-contatti" className="space-y-5">
+            <fieldset disabled={!puoModificareProfilo} className="space-y-5 border-0 p-0">
+              <Sezione titolo="Contatti operativi" icona={<Phone className="h-5 w-5" />}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo
+                    k="telefono" etichetta="Telefono reperibilità H24" obbligatorio tipo="tel" valore={dati.telefono}
+                    errore={erroreDi('telefono')} onCambia={imposta} onTocca={tocca} autoComplete="tel"
+                    aiuto="Il numero che i cittadini chiamano dal pulsante «Chiama»." segnaposto="059 123 4567"
+                  />
+                  <Campo
+                    k="telefono_secondario" etichetta="Telefono secondario" tipo="tel" valore={dati.telefono_secondario}
+                    errore={erroreDi('telefono_secondario')} onCambia={imposta} onTocca={tocca} segnaposto="333 123 4567"
+                  />
+                  <Campo
+                    k="email" etichetta="Email pubblica" obbligatorio tipo="email" valore={dati.email} errore={erroreDi('email')}
+                    onCambia={imposta} onTocca={tocca} autoComplete="email" segnaposto="info@agenzia.it"
+                    aiuto="Visibile ai cittadini. Non è l'email con cui accedi."
+                  />
+                  <Campo
+                    k="sito_web" etichetta="Sito web" tipo="url" valore={dati.sito_web} errore={erroreDi('sito_web')}
+                    onCambia={imposta} onTocca={tocca} autoComplete="url" segnaposto="www.agenzia.it"
+                  />
+                </div>
+                <Campo
+                  k="aree_coperte" etichetta="Comuni serviti" valore={dati.aree_coperte} errore={erroreDi('aree_coperte')}
+                  onCambia={imposta} onTocca={tocca} segnaposto="Modena, Nonantola, Ravarino" aiuto="Separati da una virgola."
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo
+                    k="orari_apertura" etichetta="Orari dell'ufficio" valore={dati.orari_apertura} errore={erroreDi('orari_apertura')}
+                    onCambia={imposta} onTocca={tocca} segnaposto="Lun-Ven 9-12.30 e 15-19" max={LIMITI.orari}
+                  />
+                  <Campo
+                    k="servizi_offerti" etichetta="Servizi offerti" valore={dati.servizi_offerti} errore={erroreDi('servizi_offerti')}
+                    onCambia={imposta} onTocca={tocca} segnaposto="Cremazione, Trasporto salma" aiuto="Separati da una virgola."
+                  />
+                </div>
+              </Sezione>
+            </fieldset>
+
+            <Sezione titolo="Logo e immagine della sede" icona={<ImagePlus className="h-5 w-5" />}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <CaricaImmagine
+                  tipo="logo"
+                  etichetta="Logo"
+                  aiuto="JPG, PNG o WebP, massimo 2 MB. Meglio quadrato, almeno 200×200 px."
+                  agenziaId={agenzia.id}
+                  url={immagini.logo_url}
+                  disabilitato={!puoModificareProfilo}
+                  onCambiato={(url) => {
+                    setImmagini((i) => ({ ...i, logo_url: url }));
+                    onAggiornato();
+                  }}
+                />
+                <CaricaImmagine
+                  tipo="sede"
+                  etichetta="Foto della sede (copertina)"
+                  aiuto="JPG, PNG o WebP, massimo 5 MB. Formato orizzontale."
+                  agenziaId={agenzia.id}
+                  url={immagini.foto_sede_url}
+                  disabilitato={!puoModificareProfilo}
+                  onCambiato={(url) => {
+                    setImmagini((i) => ({ ...i, foto_sede_url: url }));
+                    onAggiornato();
+                  }}
+                />
+              </div>
+              <p className="text-xs text-gray-500">I file si caricano nella cartella della tua impresa: nessun’altra agenzia può scriverci.</p>
+            </Sezione>
+
+            <fieldset disabled={!puoModificareProfilo} className="border-0 p-0">
+              <Sezione titolo="Scheda pubblica" icona={<Globe className="h-5 w-5" />}>
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={dati.scheda_pubblica}
+                    onChange={(e) => imposta('scheda_pubblica', e.target.checked)}
+                    className="mt-1 h-5 w-5 rounded border-gray-300 accent-bronze-600"
+                  />
+                  <span className="text-sm text-gray-700">
+                    <strong className="block text-gray-900">Rendi visibile la scheda dell'impresa ai cittadini</strong>
+                    Logo, nome, descrizione, telefono H24, sito, sedi con mappa e manifesti pubblicati, all'indirizzo
+                    <span className="mx-1 break-all font-mono text-xs">/agenzia/{agenzia.id.slice(0, 8)}…</span>.
+                    Dati fiscali, PEC e referenti non sono mai pubblici.
+                  </span>
+                </label>
+              </Sezione>
+            </fieldset>
+          </div>
+        )}
+
+        {scheda === 'servizi' && (
+          <div role="tabpanel" id="pannello-servizi" aria-labelledby="scheda-servizi" className="space-y-5">
+            <Sezione titolo="Servizi attivi" icona={<Globe className="h-5 w-5" />}>
+              {moduli ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <h4 className="text-[12px] font-bold uppercase tracking-wider text-green-800">Attivi</h4>
+                    <ul className="mt-2 space-y-1 text-sm text-ink" data-testid="moduli-attivi">
+                      {MODULI.filter((m) => moduli[m.chiave]).map((m) => <li key={m.chiave}>✓ {m.nome}</li>)}
+                      {MODULI.every((m) => !moduli[m.chiave]) && <li className="italic text-ink-faint">Nessun servizio aggiuntivo attivo.</li>}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="text-[12px] font-bold uppercase tracking-wider text-ink-faint">Non attivi</h4>
+                    <ul className="mt-2 space-y-1 text-sm text-ink-soft" data-testid="moduli-non-attivi">
+                      {MODULI.filter((m) => !moduli[m.chiave]).map((m) => <li key={m.chiave}>– {m.nome}</li>)}
+                      {MODULI.every((m) => moduli[m.chiave]) && <li className="italic text-ink-faint">Tutti i servizi sono attivi.</li>}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-ink-soft">Elenco dei servizi non disponibile.</p>
+              )}
+              <p className="text-xs text-gray-500">Per attivare un servizio usa la pagina «Altri servizi»: lo configura Vicini.</p>
+            </Sezione>
+
+            <Sezione titolo="Referente privacy" icona={<ShieldCheck className="h-5 w-5" />}>
+              {puoVedereFiscali ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {campo('referente_privacy', 'Referente privacy dell’agenzia')}
+                  {campo('referente_privacy_email', 'Email del referente privacy', { tipo: 'email' })}
+                </div>
+              ) : (
+                <p className="text-sm text-ink-soft">Il referente privacy lo indica il titolare o un amministratore.</p>
+              )}
+              <p className="text-xs text-gray-500">Serve a Vicini per le richieste degli interessati (accesso, rettifica, cancellazione) sui manifesti dell’impresa.</p>
+            </Sezione>
+
+            <Sezione titolo="Documenti e richieste GDPR" icona={<FileText className="h-5 w-5" />}>
+              <ul className="space-y-2 text-sm">
+                <li><a className="font-medium text-bronze-700 underline" href="/termini" target="_blank" rel="noopener">Termini d’uso</a></li>
+                <li><a className="font-medium text-bronze-700 underline" href="/privacy" target="_blank" rel="noopener">Informativa privacy</a></li>
+                <li>
+                  <a
+                    className="font-medium text-bronze-700 underline"
+                    href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Richiesta DPA: ${dati.nome || salvato.nome}`)}`}
+                  >
+                    Richiedi l’accordo sul trattamento dei dati (DPA)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    className="font-medium text-bronze-700 underline"
+                    href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Richiesta rimozione dati: ${dati.nome || salvato.nome}`)}&body=${encodeURIComponent('Indico di seguito i dati o i manifesti da rimuovere:\n')}`}
+                  >
+                    Richiedi la rimozione di dati
+                  </a>
+                </li>
+              </ul>
+            </Sezione>
+
+            <Sezione titolo="Account e sicurezza" icona={<KeyRound className="h-5 w-5" />}>
+              <dl className="text-sm">
+                <dt className="text-gray-500">Email di accesso</dt>
+                <dd className="mt-1 break-all font-medium text-gray-900">{utente?.email}</dd>
+              </dl>
+              <CambioPassword email={utente?.email ?? ''} />
+              <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-gray-600">
+                  Assistenza o cancellazione dell'account:{' '}
+                  <a className="font-medium text-bronze-700 underline" href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Account agenzia: ${dati.nome || salvato.nome}`)}`}>
+                    scrivi a {EMAIL_CONTATTO}
+                  </a>
+                  . La cancellazione rimuove la scheda e i manifesti dell'impresa.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void logout().then(() => window.location.assign('/login'))}
+                  className="flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <LogOut className="h-4 w-4" /> Esci
+                </button>
+              </div>
+            </Sezione>
+          </div>
+        )}
 
         {/* Barra di salvataggio: sempre raggiungibile col pollice da smartphone. In un portale su <body>
             perché il contenuto della pagina sta sotto il pulsante dell'assistente (z-index della shell). */}
@@ -299,55 +580,43 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
         document.body,
         )}
       </form>
+    </div>
+  );
+}
 
-      {/* ------------------------------------------------ Account (fuori dal form del profilo) */}
-      <div className="mt-5">
-        <Sezione titolo="Account e sicurezza" icona={<ShieldCheck className="h-5 w-5" />}>
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-gray-500">Stato accreditamento</dt>
-              <dd className="mt-1">
-                {utente?.ruolo === 'agenzia' ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">
-                    <BadgeCheck className="h-4 w-4" /> Impresa accreditata
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-900">
-                    In attesa di verifica
-                  </span>
-                )}
-                <span className="mt-1 block text-xs text-gray-500">Lo stato è gestito da Vicini e non si modifica da qui.</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-gray-500">Email di accesso</dt>
-              <dd className="mt-1 break-all font-medium text-gray-900">{utente?.email}</dd>
-            </div>
-          </dl>
+const salvatoFiscale = (f: DatiFiscali) => f.partita_iva.trim() !== '';
 
-          <CambioPassword email={utente?.email ?? ''} />
-
-          <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-gray-600">
-              Assistenza, correzioni o cancellazione dell'account:{' '}
-              <a
-                className="font-medium text-bronze-700 underline"
-                href={`mailto:${EMAIL_CONTATTO}?subject=${encodeURIComponent(`Account agenzia: ${dati.nome || salvato.nome}`)}`}
-              >
-                scrivi a {EMAIL_CONTATTO}
-              </a>
-              . La cancellazione rimuove la scheda e i manifesti dell'impresa.
-            </p>
-            <button
-              type="button"
-              onClick={() => void logout().then(() => window.location.assign('/login'))}
-              className="flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <LogOut className="h-4 w-4" /> Esci
-            </button>
-          </div>
-        </Sezione>
-      </div>
+function CampoFiscale({
+  k, etichetta, valore, errore, onCambia, tipo = 'text', aiuto, disabled, segnaposto,
+}: {
+  k: keyof DatiFiscali;
+  etichetta: string;
+  valore: string;
+  errore?: string;
+  onCambia: (v: string) => void;
+  tipo?: 'text' | 'email';
+  aiuto?: string;
+  disabled?: boolean;
+  segnaposto?: string;
+}) {
+  const id = `fiscale-${k}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-800">{etichetta}</label>
+      <input
+        id={id}
+        type={tipo}
+        value={valore}
+        disabled={disabled}
+        placeholder={segnaposto}
+        onChange={(e) => onCambia(e.target.value)}
+        aria-invalid={errore ? true : undefined}
+        aria-describedby={errore || aiuto ? `${id}-aiuto` : undefined}
+        className={`w-full rounded-lg border px-3 py-2.5 text-base disabled:bg-gray-50 sm:text-sm focus:outline-none focus:ring-2 ${
+          errore ? 'border-red-400 bg-red-50/40 focus:ring-red-300' : 'border-gray-300 focus:border-bronze-500 focus:ring-bronze-200'
+        }`}
+      />
+      <p id={`${id}-aiuto`} className={`mt-1 text-xs ${errore ? 'text-red-700' : 'text-gray-500'}`}>{errore ?? aiuto}</p>
     </div>
   );
 }
@@ -602,7 +871,7 @@ async function dimensioniImmagine(file: File): Promise<{ w: number; h: number } 
 }
 
 function CaricaImmagine({
-  tipo, etichetta, aiuto, agenziaId, url, onCambiato,
+  tipo, etichetta, aiuto, agenziaId, url, onCambiato, disabilitato,
 }: {
   tipo: TipoImmagine;
   etichetta: string;
@@ -610,6 +879,7 @@ function CaricaImmagine({
   agenziaId: string;
   url: string | null;
   onCambiato: (url: string | null) => void;
+  disabilitato?: boolean;
 }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -729,12 +999,12 @@ function CaricaImmagine({
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             onChange={(e) => void scegli(e)}
-            disabled={lavoro}
+            disabled={lavoro || disabilitato}
           />
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            disabled={lavoro}
+            disabled={lavoro || disabilitato}
             className="flex min-h-[40px] items-center gap-2 rounded-lg bg-night-800 px-3 text-sm font-medium text-paper hover:bg-night-700 disabled:opacity-60"
           >
             <ImagePlus className="h-4 w-4" /> {url ? 'Sostituisci' : 'Carica'}
@@ -743,7 +1013,7 @@ function CaricaImmagine({
             <button
               type="button"
               onClick={() => void rimuovi()}
-              disabled={lavoro}
+              disabled={lavoro || disabilitato}
               className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-red-700 disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" /> Rimuovi

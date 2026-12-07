@@ -291,13 +291,16 @@ test('vista profilo in dashboard: sezioni, completezza, validazione e salvataggi
   });
   await page.goto('/dashboard-agenzia/dati-aziendali');
 
-  await expect(page.getByRole('heading', { name: "Profilo dell'impresa" })).toBeVisible();
-  for (const s of ["Identità dell'impresa", 'Contatti operativi', 'Sede principale', 'Scheda pubblica', 'Account e sicurezza']) {
+  await expect(page.getByTestId('banner-azienda')).toContainText('Agenzia di Prova');
+  await expect(page.getByRole('tablist', { name: 'Sezioni dei dati aziendali' }).getByRole('tab')).toHaveText(['Generale', 'Contatti', 'Servizi & GDPR']);
+  for (const s of ['Anagrafica', 'Sede legale', 'Dati fiscali', 'Stato del servizio']) {
     await expect(page.getByRole('heading', { name: s })).toBeVisible();
   }
   await expect(page.getByText('Aggiungi il logo e una breve descrizione per completare la scheda.')).toBeVisible();
-  await expect(page.getByText('Impresa accreditata')).toBeVisible();
+  await expect(page.getByTestId('piano')).toContainText('Pilota');
+  await page.getByRole('tab', { name: 'Servizi & GDPR' }).click();
   await expect(page.getByRole('region', { name: 'Account e sicurezza' }).getByText('agenzia@example.invalid')).toBeVisible();
+  await page.getByRole('tab', { name: 'Contatti' }).click();
 
   // Validazione inline e stato "modifiche non salvate"
   const email = page.getByLabel(/Email pubblica/);
@@ -313,7 +316,7 @@ test('vista profilo in dashboard: sezioni, completezza, validazione e salvataggi
   await email.fill('info@agenzia.example');
   await page.getByLabel(/Telefono reperibilità H24/).fill('0591234567');
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
-  await expect(page.getByText(/Profilo salvato alle/)).toBeVisible();
+  await expect(page.getByText(/Dati aziendali salvati alle/)).toBeVisible();
   expect(patch).toHaveLength(1);
   expect(patch[0].telefono).toBe('059 123 4567');
   for (const vietato of ['id', 'user_id', 'created_at', 'updated_at', 'ruolo']) expect(patch[0]).not.toHaveProperty(vietato);
@@ -636,7 +639,7 @@ test('area agenzia: KPI reali, azioni rapide, QR, ricerca rapida e voci senza 40
 
   // Voce delle fasi successive: pagina pulita, mai 404; sezione sconosciuta = Dashboard
   await page.goto('/dashboard-agenzia/utenti');
-  await expect(page.getByTestId('in-arrivo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Utenti e operatori' })).toBeVisible();
   await page.goto('/dashboard-agenzia/non-esiste');
   await expect(page.getByTestId('kpi-visite')).toBeVisible();
 
@@ -1182,7 +1185,7 @@ test('telefono 375px: nessuno scorrimento orizzontale nelle pagine della dashboa
       top: [{ id: ID, nome_defunto: 'Un nome molto molto lungo di una persona di prova che deve andare a capo', foto_url: null, comune: 'Castelfranco Emilia', visite: 30, cordogli: 4 }],
     }),
   );
-  for (const sezione of ['dashboard', 'manifesti', 'report', 'anniversari', 'cordogli', 'servizi', 'whatsapp', 'sedi', 'dati-aziendali', 'assistenza', 'novita']) {
+  for (const sezione of ['dashboard', 'manifesti', 'report', 'anniversari', 'cordogli', 'servizi', 'whatsapp', 'sedi', 'utenti', 'dati-aziendali', 'assistenza', 'novita']) {
     await page.goto(`/dashboard-agenzia/${sezione}`);
     await expect(page.getByRole('heading').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
@@ -1243,6 +1246,290 @@ test('telefono 375px: area admin senza scorrimento orizzontale', async ({ page }
     await page.waitForLoadState('networkidle');
     const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
     expect(sw, `scorrimento orizzontale in /admin/${sezione}`).toBeLessThanOrEqual(iw);
+  }
+  expect(errori).toEqual([]);
+});
+
+
+// ---------------------------------------------------------------------------
+// Blocco 17 — Fase 3: cordogli, dati aziendali, sedi, utenti e operatori
+// ---------------------------------------------------------------------------
+const CORDOGLI = [
+  { pensiero_id: 'c1', manifesto_id: ID, nome_defunto: 'Persona di Prova', foto_url: null, nome: 'Anna Rossi', relazione: 'amica', testo: 'Un abbraccio forte alla famiglia', approvato: false, stato: 'attesa', privato: false, recapito: '333 111 2222', creato_il: '2026-12-03T09:00:00Z', approvato_il: null, modificato_il: null },
+  { pensiero_id: 'c2', manifesto_id: ID, nome_defunto: 'Persona di Prova', foto_url: null, nome: 'Bruno Verdi', relazione: null, testo: 'Sentite condoglianze', approvato: true, stato: 'approvato', privato: false, recapito: null, creato_il: '2026-12-02T09:00:00Z', approvato_il: '2026-12-02T10:00:00Z', modificato_il: null },
+  { pensiero_id: 'c3', manifesto_id: ID, nome_defunto: 'Persona di Prova', foto_url: null, nome: 'Carla Neri', relazione: 'vicina', testo: 'Solo per voi, con affetto', approvato: false, stato: 'respinto', privato: true, recapito: null, creato_il: '2026-12-01T09:00:00Z', approvato_il: null, modificato_il: null },
+  { pensiero_id: 'c4', manifesto_id: ID, nome_defunto: 'Persona di Prova', foto_url: null, nome: 'Dario Blu', relazione: null, testo: 'Vi siamo vicini', approvato: true, stato: 'approvato', privato: true, recapito: null, creato_il: '2026-12-04T09:00:00Z', approvato_il: '2026-12-04T10:00:00Z', modificato_il: null },
+];
+
+test('gestione cordogli: KPI come filtri, ricerca, badge, azioni e stampa raccolta', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page, { manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID }] });
+  const chiamate: { fn: string; corpo: any }[] = [];
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_pensieri', (route) => jsonRoute(route, CORDOGLI));
+  for (const fn of ['agenzia_modera_pensiero', 'agenzia_modifica_pensiero']) {
+    await page.route(`https://test.supabase.co/rest/v1/rpc/${fn}`, (route) => {
+      chiamate.push({ fn, corpo: JSON.parse(route.request().postData() || '{}') });
+      return jsonRoute(route, true);
+    });
+  }
+  await page.goto('/dashboard-agenzia/cordogli');
+  await expect(page.getByRole('heading', { name: 'Gestione cordogli' })).toBeVisible();
+
+  await expect(page.getByTestId('kpi-tutti')).toContainText('4');
+  await expect(page.getByTestId('kpi-attesa')).toContainText('1');
+  await expect(page.getByTestId('kpi-approvato')).toContainText('2');
+  await expect(page.getByTestId('kpi-respinto')).toContainText('1');
+  await expect(page.getByTestId('cordoglio')).toHaveCount(4);
+  // più recenti per primi
+  await expect(page.getByTestId('cordoglio').first()).toContainText('Dario Blu');
+
+  // Badge di stato e visibilità, recapito e date
+  const anna = page.getByTestId('cordoglio').filter({ hasText: 'Anna Rossi' });
+  await expect(anna).toContainText('In attesa');
+  await expect(anna).toContainText('Pubblico');
+  await expect(anna.getByTestId('recapito')).toHaveText('333 111 2222');
+  await expect(page.getByTestId('cordoglio').filter({ hasText: 'Carla Neri' })).toContainText('Respinto');
+  await expect(page.getByTestId('cordoglio').filter({ hasText: 'Carla Neri' })).toContainText('Privato');
+  await expect(page.getByTestId('cordoglio').filter({ hasText: 'Bruno Verdi' })).toContainText('approvato il');
+
+  // KPI cliccabile = filtro
+  await page.getByTestId('kpi-respinto').click();
+  await expect(page.getByTestId('cordoglio')).toHaveCount(1);
+  await expect(page.getByTestId('kpi-respinto')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('kpi-tutti').click();
+  await page.getByLabel('Ordinamento').selectOption('vecchi');
+  await expect(page.getByTestId('cordoglio').first()).toContainText('Carla Neri');
+
+  // Ricerca per mittente/testo e per defunto
+  await page.getByLabel('Cerca per mittente o testo').fill('abbraccio');
+  await expect(page.getByTestId('cordoglio')).toHaveCount(1);
+  await page.getByLabel('Cerca per mittente o testo').fill('');
+  await page.getByLabel('Cerca per defunto').fill('inesistente');
+  await expect(page.getByTestId('nessun-cordoglio')).toBeVisible();
+  await page.getByLabel('Cerca per defunto').fill('');
+
+  // Azioni
+  await anna.getByRole('button', { name: 'Approva' }).click();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'agenzia_modera_pensiero')?.corpo).toEqual({ p_pensiero: 'c1', p_azione: 'approva' });
+  await anna.getByRole('button', { name: 'Respingi' }).click();
+  await expect.poll(() => chiamate.filter((c) => c.fn === 'agenzia_modera_pensiero').length).toBe(2);
+  expect(chiamate[1].corpo).toEqual({ p_pensiero: 'c1', p_azione: 'rifiuta' });
+  await anna.getByRole('button', { name: 'Modifica refusi' }).click();
+  await anna.getByLabel('Testo del cordoglio').fill('Un abbraccio forte alla famiglia.');
+  await anna.getByRole('button', { name: 'Salva correzione' }).click();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'agenzia_modifica_pensiero')?.corpo).toEqual({ p_pensiero: 'c1', p_testo: 'Un abbraccio forte alla famiglia.' });
+  page.once('dialog', (d) => void d.accept());
+  await anna.getByRole('button', { name: 'Elimina' }).click();
+  await expect.poll(() => chiamate.filter((c) => c.fn === 'agenzia_modera_pensiero').length).toBe(3);
+  expect(chiamate.filter((c) => c.fn === 'agenzia_modera_pensiero')[2].corpo).toEqual({ p_pensiero: 'c1', p_azione: 'elimina' });
+
+  // Stampa raccolta: nel libro solo gli approvati (anche privati) di quel manifesto
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Stampa raccolta' }).click()]);
+  await popup.waitForLoadState();
+  const testo = await popup.locator('body').innerText();
+  expect(testo).toContain('Sentite condoglianze');
+  expect(testo).toContain('Vi siamo vicini');
+  expect(testo).not.toContain('Un abbraccio forte');
+  expect(testo).not.toContain('Solo per voi');
+  expect(errori).toEqual([]);
+});
+
+test('dati aziendali: dati fiscali riservati validati e salvati a parte, piano e accreditamento di sola lettura', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  const upsert: any[] = [];
+  const patch: any[] = [];
+  await page.route('https://test.supabase.co/rest/v1/agenzia_fiscali*', (route) => {
+    const m = route.request().method();
+    if (m === 'POST' || m === 'PATCH') {
+      upsert.push(JSON.parse(route.request().postData() || '{}'));
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+    }
+    return jsonRoute(route, []);
+  });
+  await page.route('https://test.supabase.co/rest/v1/agenzie*', (route) => {
+    if (route.request().method() === 'PATCH') patch.push(JSON.parse(route.request().postData() || '{}'));
+    return route.fallback();
+  });
+  await page.route('https://test.supabase.co/rest/v1/rpc/mia_configurazione_agenzia', (route) =>
+    jsonRoute(route, { stato: 'attiva', piano: 'pro', ruolo_agenzia: 'titolare', moduli: { ...MODULI_BASE, whatsapp: true } }),
+  );
+  await page.goto('/dashboard-agenzia/dati-aziendali');
+  await expect(page.getByTestId('piano')).toContainText('Pro');
+  // Piano e accreditamento non sono campi modificabili
+  await expect(page.getByLabel('Piano')).toHaveCount(0);
+
+  await page.getByLabel('Partita IVA').fill('12345678901');
+  await expect(page.getByText('La partita IVA ha 11 cifre e una cifra di controllo valida.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByText('Correggi i campi evidenziati prima di salvare.')).toBeVisible();
+  expect(upsert).toHaveLength(0);
+
+  await page.getByLabel('Partita IVA').fill('12345678903');
+  await page.getByLabel('Ragione sociale').fill('Onoranze Prova S.r.l.');
+  await page.getByLabel('PEC').fill('prova@pec.example');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByText(/Dati aziendali salvati alle/)).toBeVisible();
+  expect(upsert).toHaveLength(1);
+  expect(upsert[0]).toMatchObject({ agenzia_id: AG_ID, partita_iva: '12345678903', pec: 'prova@pec.example' });
+  // I dati fiscali non finiscono mai nell'update pubblico della tabella agenzie
+  for (const c of patch) for (const k of ['partita_iva', 'pec', 'codice_sdi', 'ragione_sociale']) expect(c).not.toHaveProperty(k);
+
+  await page.getByRole('tab', { name: 'Servizi & GDPR' }).click();
+  await expect(page.getByTestId('moduli-attivi')).toContainText('WhatsApp');
+  await expect(page.getByTestId('moduli-non-attivi')).toContainText('Stanze');
+  await expect(page.getByRole('link', { name: 'Termini d’uso' })).toHaveAttribute('href', '/termini');
+  await expect(page.getByRole('link', { name: 'Informativa privacy' })).toHaveAttribute('href', '/privacy');
+  await expect(page.getByRole('link', { name: /Richiedi la rimozione di dati/ })).toHaveAttribute('href', /^mailto:/);
+  expect(errori).toEqual([]);
+});
+
+test('sedi: sede principale con Apri in Maps e filiali (aggiunta, validazione, eliminazione)', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  let filiali: any[] = [{ id: 's1', nome: 'Filiale di Carpi', indirizzo: 'Via Roma 1', comune: 'Carpi', telefono: '059 111111', email: null, lat: null, lng: null, pubblica: true }];
+  const inseriti: any[] = [];
+  const cancellati: string[] = [];
+  await page.route('https://test.supabase.co/rest/v1/agenzia_sedi*', (route) => {
+    const m = route.request().method();
+    if (m === 'POST') {
+      const c = JSON.parse(route.request().postData() || '{}');
+      inseriti.push(c);
+      filiali = [...filiali, { id: 's2', ...c }];
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+    }
+    if (m === 'DELETE') {
+      cancellati.push(route.request().url());
+      filiali = filiali.filter((f) => f.id !== 's1');
+      return route.fulfill({ status: 204, body: '' });
+    }
+    return jsonRoute(route, filiali);
+  });
+  await page.goto('/dashboard-agenzia/sedi');
+  await expect(page.getByRole('heading', { name: 'Sedi', level: 1 })).toBeVisible();
+  const principale = page.getByTestId('sede-principale');
+  await expect(principale.getByRole('link', { name: /Apri in Maps/ })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=/);
+  await expect(page.getByTestId('filiale')).toHaveCount(1);
+  await expect(page.getByTestId('filiale').first()).toContainText('Filiale di Carpi');
+
+  await page.getByRole('button', { name: 'Aggiungi filiale' }).click();
+  await page.getByRole('button', { name: 'Salva sede' }).click();
+  await expect(page.getByText(/Indica un nome per la sede/)).toBeVisible();
+  expect(inseriti).toHaveLength(0);
+  await page.getByLabel('Nome della sede *').fill('Filiale di Soliera');
+  await page.getByLabel('Latitudine (facoltativa)').fill('44.7');
+  await page.getByRole('button', { name: 'Salva sede' }).click();
+  await expect(page.getByText(/sia latitudine sia longitudine/)).toBeVisible();
+  await page.getByLabel('Latitudine (facoltativa)').fill('');
+  await page.getByRole('button', { name: 'Salva sede' }).click();
+  await expect(page.getByTestId('filiale')).toHaveCount(2);
+  expect(inseriti[0]).toMatchObject({ agenzia_id: AG_ID, nome: 'Filiale di Soliera', pubblica: true, lat: null, lng: null });
+
+  page.once('dialog', (d) => void d.accept());
+  await page.getByTestId('filiale').first().getByRole('button', { name: 'Elimina' }).click();
+  await expect(page.getByTestId('filiale')).toHaveCount(1);
+  expect(cancellati).toHaveLength(1);
+  expect(errori).toEqual([]);
+});
+
+test('utenti e operatori: due entità distinte, invito, ruolo, operatori con telefono e ricerca', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await apriAreaAgenzia(page);
+  const inviti: any[] = [];
+  const operatoriInseriti: any[] = [];
+  let operatori: any[] = [{ id: 'o1', nome: 'Mario Bianchi', telefono: '333 123 4567', attivo: true }];
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_utenti_elenco', (route) =>
+    jsonRoute(route, [
+      { id: 'u0', email: 'agenzia@example.invalid', nome: 'Titolare Prova', ruolo: 'agency_admin', stato: 'attivo', proprietario: true, creato_il: '2026-01-01T00:00:00Z', accettato_il: '2026-01-01T00:00:00Z' },
+      { id: 'u1', email: 'collega@example.invalid', nome: null, ruolo: 'agency_staff', stato: 'invitato', proprietario: false, creato_il: '2026-02-01T00:00:00Z', accettato_il: null },
+    ]),
+  );
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_invita_utente', (route) => {
+    inviti.push(JSON.parse(route.request().postData() || '{}'));
+    return jsonRoute(route, 'u2');
+  });
+  await page.route('https://test.supabase.co/rest/v1/agenzia_operatori*', (route) => {
+    if (route.request().method() === 'POST') {
+      const c = JSON.parse(route.request().postData() || '{}');
+      operatoriInseriti.push(c);
+      operatori = [...operatori, { id: 'o2', attivo: true, ...c }];
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+    }
+    return jsonRoute(route, operatori);
+  });
+  await page.goto('/dashboard-agenzia/utenti');
+  await expect(page.getByRole('heading', { name: 'Utenti', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Operatori', exact: true })).toBeVisible();
+  await expect(page.getByTestId('utente')).toHaveCount(2);
+  await expect(page.getByTestId('utente').first()).toContainText('Titolare');
+  await expect(page.getByTestId('utente').nth(1)).toContainText('Invitato');
+  await expect(page.getByTestId('operatore')).toContainText('333 123 4567');
+
+  await page.getByLabel('Email della persona da invitare').fill('non-una-email');
+  await page.getByRole('button', { name: 'Invita' }).click();
+  await expect(page.getByText('Inserisci un indirizzo email valido.')).toBeVisible();
+  expect(inviti).toHaveLength(0);
+  await page.getByLabel('Email della persona da invitare').fill('Nuovo@Example.invalid');
+  await page.getByRole('form', { name: 'Invita un utente' }).locator('select').selectOption('agency_admin');
+  await page.getByRole('button', { name: 'Invita' }).click();
+  await expect.poll(() => inviti[0]).toEqual({ p_email: 'nuovo@example.invalid', p_ruolo: 'agency_admin' });
+
+  await page.getByRole('button', { name: 'Aggiungi operatore' }).click();
+  await page.getByRole('form', { name: 'Nuovo operatore' }).locator('input[type=tel]').fill('abc');
+  await page.getByRole('button', { name: 'Salva operatore' }).click();
+  await expect(page.getByText('Indica il nome.')).toBeVisible();
+  await expect(page.getByText('Numero di telefono non valido.')).toBeVisible();
+  await page.getByLabel('Nome e cognome *').fill('Luca Gialli');
+  await page.getByRole('form', { name: 'Nuovo operatore' }).locator('input[type=tel]').fill('339 765 4321');
+  await page.getByRole('button', { name: 'Salva operatore' }).click();
+  await expect(page.getByTestId('operatore')).toHaveCount(2);
+  expect(operatoriInseriti[0]).toEqual({ nome: 'Luca Gialli', telefono: '339 765 4321', agenzia_id: AG_ID });
+
+  // Ricerca per nome, email o telefono
+  await page.getByLabel('Cerca per nome, email o telefono').fill('collega');
+  await expect(page.getByTestId('utente')).toHaveCount(1);
+  await page.getByLabel('Cerca per nome, email o telefono').fill('765 43');
+  await expect(page.getByTestId('operatore')).toHaveCount(1);
+  await expect(page.getByTestId('operatore')).toContainText('Luca Gialli');
+  expect(errori).toEqual([]);
+});
+
+test('scheda pubblica: mostra le sedi pubbliche e non chiede né mostra dati fiscali', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const richieste: string[] = [];
+  page.on('request', (r) => richieste.push(r.url()));
+  await supabaseCompleto(page, { agenzia: SCHEDA, archiviati: [] });
+  await page.route('https://test.supabase.co/rest/v1/rpc/sedi_pubbliche', (route) =>
+    jsonRoute(route, [{ nome: 'Filiale di Carpi', indirizzo: 'Via Roma 1', comune: 'Carpi', telefono: '059 111111', lat: null, lng: null }]),
+  );
+  await page.goto(`/agenzia/${AG_ID}`);
+  const sedi = page.getByTestId('sedi-pubbliche');
+  await expect(sedi).toContainText('Filiale di Carpi');
+  await expect(sedi.getByRole('link', { name: /Apri in Maps/ })).toHaveAttribute('href', /google\.com\/maps\/search/);
+  expect(richieste.some((u) => /agenzia_fiscali|agenzia_utenti|manifesti_riservati/.test(u))).toBe(false);
+  const colonne = richieste.filter((u) => u.includes('/rest/v1/agenzie')).join(' ');
+  for (const vietato of ['partita_iva', 'pec', 'codice_sdi', 'codice_fiscale']) expect(colonne).not.toContain(vietato);
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: cordogli con dati e tre schede dei dati aziendali senza scorrimento orizzontale', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await apriAreaAgenzia(page, { manifesti: [{ ...MANIFESTO, agenzia_id: AG_ID }] });
+  await page.route('https://test.supabase.co/rest/v1/rpc/agenzia_pensieri', (route) =>
+    jsonRoute(route, CORDOGLI.map((c) => ({ ...c, testo: `${c.testo} ${'parolalunghissima'.repeat(6)}`, nome_defunto: 'Un nome molto molto lungo di una persona di prova che deve andare a capo' }))),
+  );
+  const larghezzaOk = async (dove: string) => {
+    const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(sw, `scorrimento orizzontale: ${dove}`).toBeLessThanOrEqual(iw);
+  };
+  await page.goto('/dashboard-agenzia/cordogli');
+  await expect(page.getByTestId('cordoglio')).toHaveCount(4);
+  await larghezzaOk('cordogli');
+  await page.goto('/dashboard-agenzia/dati-aziendali');
+  for (const t of ['Generale', 'Contatti', 'Servizi & GDPR']) {
+    await page.getByRole('tab', { name: t }).click();
+    await larghezzaOk(`dati aziendali, ${t}`);
   }
   expect(errori).toEqual([]);
 });
