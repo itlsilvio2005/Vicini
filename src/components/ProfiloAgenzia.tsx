@@ -10,7 +10,7 @@ import { useToast } from '../lib';
 import { EMAIL_CONTATTO } from '../data';
 import { passwordSicura } from '../lib/validazione';
 import {
-  completezzaProfilo, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
+  COLONNE_AGENZIA_PROPRIA, completezzaProfilo, coordinateInItalia, daAgenzia, erroreFileImmagine, fraseCompletezza, LIMITI,
   payloadProfilo, percorsoDaUrl, percorsoImmagine, profiloModificato, validaProfilo,
   type DatiProfilo, type ErroriProfilo,
 } from '../lib/profiloAgenzia';
@@ -113,7 +113,7 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
       .from('agenzie')
       .update(payloadProfilo(dati))
       .eq('id', agenzia.id)
-      .select()
+      .select(COLONNE_AGENZIA_PROPRIA.join(','))
       .single();
     setSalvataggio(false);
     if (error || !data) {
@@ -121,7 +121,7 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate }:
       setEsito({ tipo: 'errore', testo: messaggioErrore(error) });
       return;
     }
-    const d = daAgenzia(data as Agenzia);
+    const d = daAgenzia(data as unknown as Agenzia);
     setSalvato(d);
     setDati(d);
     setToccati(new Set());

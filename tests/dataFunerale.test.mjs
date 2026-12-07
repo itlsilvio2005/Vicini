@@ -2,7 +2,7 @@
 // Si avvia con: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggiungiGiorni, dataDaTestoOcr, dataInLettere, inBacheca, oggiRoma } from '../src/lib/dataFunerale.ts';
+import { aggiungiGiorni, cerimoniaSvolta, dataDaTestoOcr, dataInLettere, inBacheca, oggiRoma } from '../src/lib/dataFunerale.ts';
 
 const OGGI = '2026-12-06'; // domenica
 
@@ -54,4 +54,12 @@ test('oggi a Roma e somma di giorni', () => {
   assert.equal(oggiRoma(new Date('2026-06-30T22:30:00Z')), '2026-07-01');  // ora legale
   assert.equal(aggiungiGiorni('2026-12-31', 1), '2027-01-01');
   assert.equal(aggiungiGiorni('2026-03-01', -1), '2026-02-28');
+});
+
+test('cerimonia già svolta (Blocco 8): solo con una data prima di oggi', () => {
+  assert.equal(cerimoniaSvolta('2026-12-05', OGGI), true);
+  assert.equal(cerimoniaSvolta('2026-12-06', OGGI), false);
+  assert.equal(cerimoniaSvolta('2026-12-08', OGGI), false);
+  assert.equal(cerimoniaSvolta(null, OGGI), false);
+  assert.equal(cerimoniaSvolta('giovedì', OGGI), false);
 });

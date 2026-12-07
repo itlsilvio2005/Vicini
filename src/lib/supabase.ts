@@ -51,7 +51,8 @@ export interface ProfiloUtente {
 
 export interface Agenzia {
   id: string;
-  user_id: string;
+  /** Non leggibile dal client dopo il Blocco 8 (arriva solo da mia_agenzia()). */
+  user_id?: string;
   nome: string;
   indirizzo: string;
   descrizione: string | null;

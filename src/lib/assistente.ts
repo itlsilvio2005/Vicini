@@ -251,7 +251,7 @@ const ARGOMENTI: Argomento[] = [
     rispondi: () => ({
       id: 'volonta',
       testo:
-        'Nella sezione Volontà e Nucleo puoi lasciare scritte, con calma, le tue scelte: rito, sepoltura o cremazione, eventuale trasporto, note per i tuoi cari. Puoi anche indicare i familiari del tuo nucleo da avvisare.\n\nÈ un aiuto per chi resta: non dovrà indovinare cosa avresti voluto. Serve un account privato gratuito.',
+        'Nella sezione Volontà e Nucleo puoi lasciare scritte, con calma, le tue scelte: rito, sepoltura o cremazione, eventuale trasporto, note per i tuoi cari. Puoi anche tenere un elenco delle persone care: se su Vicini viene pubblicato un manifesto con lo stesso nome e comune, trovi un avviso nella tua area riservata.\n\nÈ un aiuto per chi resta: non dovrà indovinare cosa avresti voluto. Serve un account privato gratuito.',
       link: [{ etichetta: 'Le mie volontà', to: '/volonta-nucleo' }],
     }),
   },

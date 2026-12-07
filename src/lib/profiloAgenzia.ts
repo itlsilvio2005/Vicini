@@ -57,6 +57,12 @@ export const COLONNE_PUBBLICHE_AGENZIA = [
   'comune', 'lat', 'lng', 'scheda_pubblica',
 ] as const;
 
+/**
+ * Colonne che l'agenzia rilegge dopo un salvataggio (Blocco 8): tutte tranne user_id,
+ * che gli utenti autenticati non possono leggere.
+ */
+export const COLONNE_AGENZIA_PROPRIA = [...COLONNE_PUBBLICHE_AGENZIA, 'created_at', 'updated_at'] as const;
+
 export const LIMITI = { nome: 120, descrizione: 1500, indirizzo: 200, comune: 80, orari: 300, sito: 200 } as const;
 
 const lista = (v: unknown): string =>

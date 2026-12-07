@@ -125,6 +125,18 @@ test('la pagina di accesso mostra il modulo', async ({ page }) => {
   expect(errori).toEqual([]);
 });
 
+test('Nucleo senza accesso: niente codice finto, niente recapito, avviso onesto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/volonta-nucleo');
+  await expect(page.getByRole('link', { name: 'Accedi o registrati' })).toBeVisible();
+  await expect(page.getByText('Il tuo Codice ID Personale')).toHaveCount(0);
+  await expect(page.getByText(/VCN-/)).toHaveCount(0);
+  await expect(page.getByLabel(/Recapito|recapito per gli avvisi/)).toHaveCount(0);
+  await expect(page.getByText(/non genera avvisi/).first()).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
 for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/mappa', '/imprese']) {
   test(`la pagina ${percorso} si apre`, async ({ page }) => {
     const errori = raccogliErrori(page);
@@ -195,10 +207,16 @@ async function supabaseCompleto(page: Page, opz: {
         opz.patch?.(corpo);
         return rispondi({ ...(opz.agenziaPropria as object), ...corpo });
       }
-      if (url.searchParams.get('user_id')) return rispondi(opz.agenziaPropria ? [opz.agenziaPropria] : []);
+      // Blocco 8: il client non filtra più per user_id (colonna non leggibile).
+      if (url.searchParams.get('user_id')) throw new Error('filtro su agenzie.user_id non più permesso');
       return rispondi(opz.agenzia ? [opz.agenzia] : []);
     }
     if (p.startsWith('/rest/v1/profilo_utenti')) return rispondi(opz.profilo ? [opz.profilo] : []);
+    if (p === '/rest/v1/rpc/mia_agenzia') {
+      // Come il database: la riga propria senza user_id (la funzione la restituirebbe, il sito non la usa).
+      const { user_id: _u, ...riga } = (opz.agenziaPropria ?? {}) as Record<string, unknown>;
+      return rispondi(opz.agenziaPropria ? [riga] : []);
+    }
     if (p.startsWith('/rest/v1/rpc/')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     if (p.startsWith('/auth/v1/user')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: UTENTE_AG, email: 'agenzia@example.invalid' }) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });

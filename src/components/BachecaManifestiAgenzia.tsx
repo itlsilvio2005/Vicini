@@ -3,7 +3,7 @@ import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
 import { Plus, Edit2, Trash2, Loader2, AlertCircle, Sparkles, Camera, Upload, Zap, Image as ImageIcon, CheckCircle2, X } from 'lucide-react';
 import { COMUNI, RITI } from '../data';
 import { KitFamiglia } from './KitFamiglia';
-import { dataDaTestoOcr, dataInLettere, oggiRoma } from '../lib/dataFunerale';
+import { aggiungiGiorni, cerimoniaSvolta, dataDaTestoOcr, dataInLettere, oggiRoma } from '../lib/dataFunerale';
 
 interface Props {
   agenziaId: string;
@@ -495,6 +495,9 @@ export function DialogoPubblicazione({
   const [invio, setInvio] = useState(false);
   const [errore, setErrore] = useState('');
   const mancanti = campiMancanti(manifesto as unknown as Record<string, unknown>);
+  const oggi = oggiRoma();
+  const svolta = cerimoniaSvolta(manifesto.funerale_data, oggi);
+  const fuoriBacheca = svolta && !!manifesto.funerale_data && manifesto.funerale_data < aggiungiGiorni(oggi, -1);
 
   const righe: [string, string | null | undefined][] = [
     ['Nome', manifesto.nome_defunto],
@@ -552,6 +555,16 @@ export function DialogoPubblicazione({
               <input type="checkbox" checked={confermato} onChange={(e) => setConfermato(e.target.checked)} className="mt-1" />
               <span>Ho confrontato tutti i dati con il manifesto originale e sono corretti.</span>
             </label>
+          )}
+          {svolta && mancanti.length === 0 && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                <strong>La data della cerimonia è già passata.</strong> Controlla che sia giusta: il manifesto mostrerà
+                «Cerimonia già svolta»
+                {fuoriBacheca ? ' e non comparirà in bacheca, sarà raggiungibile solo dal link.' : '.'}
+              </span>
+            </div>
           )}
           {errore && <p className="text-sm font-medium text-red-700">{errore}</p>}
         </div>

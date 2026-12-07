@@ -54,7 +54,8 @@ interface Membro {
   nome: string;
   relazione: string;
   comune: Comune;
-  contatto: string;
+  /** Vecchio recapito (non più chiesto: il sito non manda email né SMS). */
+  contatto?: string | null;
   annoNascita?: number | null;
   codiceCollegato?: string | null;
 }
@@ -75,7 +76,7 @@ interface VolontaSalvata {
 const RELAZIONI = ["Coniuge", "Figlio/a", "Genitore", "Fratello/Sorella", "Nipote", "Compagno/a", "Amico/a stretto", "Altro"];
 // Il familiare di esempio esiste solo in sviluppo: in produzione l'elenco parte vuoto.
 const MEMBRI_INIZIALI: Membro[] = import.meta.env.DEV
-  ? [{ id: "n1", nome: "Lina Bonetti ved. Malagoli", relazione: "Genitore", comune: "Nonantola", contatto: "marco.malagoli@gmail.com", annoNascita: 1942 }]
+  ? [{ id: "n1", nome: "Lina Bonetti ved. Malagoli", relazione: "Genitore", comune: "Nonantola", annoNascita: 1942 }]
   : [];
 
 function saveLS(key: string, value: unknown) {
@@ -83,20 +84,6 @@ function saveLS(key: string, value: unknown) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* ignora */
-  }
-}
-
-function generaCodiceLocale(): string {
-  try {
-    const esistente = localStorage.getItem("vicini_mio_codice_nucleo");
-    if (esistente) return esistente;
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const pick = (n: number) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-    const nuovo = `VCN-${pick(4)}-${pick(2)}`;
-    localStorage.setItem("vicini_mio_codice_nucleo", nuovo);
-    return nuovo;
-  } catch {
-    return "VCN-8492-MO";
   }
 }
 
@@ -111,18 +98,18 @@ export function B2C({ prefillAgenzia }: { prefillAgenzia: { id: string; ts: numb
   return (
     <div>
       <PageMast
-        kicker="Area riservata B2C"
+        kicker="Per te e per i tuoi cari"
         title={
           <>
             Le Mie Volontà <em className="italic text-bronze-300">&amp; Il Nucleo</em>
           </>
         }
-        sub="Due strumenti riservati: registra come desideri sia organizzato il tuo funerale e gestisci il tuo Elenco Nucleo tramite Codice Personale o inserimento diretto per ricevere avvisi tempestivi sui nuovi manifesti."
+        sub="Due strumenti: registra come desideri sia organizzato il tuo funerale e tieni un elenco delle persone care. Se un'agenzia pubblica su Vicini un manifesto con lo stesso nome e cognome, nello stesso comune, trovi un avviso nella tua area riservata."
         meta={
           <>
-            <span>Codice ID personale univoco</span>
+            <span>Codice personale da dare ai tuoi cari</span>
             <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>Avvisi automatici sui nuovi manifesti</span>
+            <span>Avvisi nell'area riservata, non via email o SMS</span>
           </>
         }
       />
@@ -719,6 +706,9 @@ function Nucleo() {
 
   const [membri, setMembri] = useState<Membro[]>([]);
   const [modalita, setModalita] = useState<"codice" | "manuale">("codice");
+  // Codice personale e ricerca per codice esistono solo con l'accesso (sono sul database).
+  const conAccesso = isSupabaseConfigured() && !!utente;
+  const modalitaEffettiva = conAccesso ? modalita : "manuale";
 
   // Campi form
   const [codiceInput, setCodiceInput] = useState("");
@@ -726,7 +716,6 @@ function Nucleo() {
   const [annoNascita, setAnnoNascita] = useState("");
   const [relazione, setRelazione] = useState("");
   const [comune, setComune] = useState<Comune | "">("");
-  const [contatto, setContatto] = useState("");
   const [consensoNucleo, setConsensoNucleo] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -735,10 +724,12 @@ function Nucleo() {
     const inizializzaNucleo = async () => {
       if (isSupabaseConfigured() && utente) {
         // 1. Ottiene o genera il Codice ID univoco su Supabase
+        // Solo il nome: mai l'email, che chiunque abbia il codice potrebbe vedere.
+        const nomeProfilo = utente.nome_completo?.trim();
         const { data: cod } = await supabase.rpc("ottieni_mio_codice_nucleo", {
-          p_nome: utente.nome_completo || utente.email,
+          p_nome: nomeProfilo && !nomeProfilo.includes("@") ? nomeProfilo : null,
         });
-        setMioCodice(cod || generaCodiceLocale());
+        setMioCodice(typeof cod === "string" ? cod : "");
 
         // 2. Carica l'Elenco Nucleo dell'utente
         const { data, error } = await supabase
@@ -754,14 +745,13 @@ function Nucleo() {
               nome: m.nome,
               relazione: m.relazione,
               comune: m.comune as Comune,
-              contatto: m.contatto,
               annoNascita: m.anno_nascita ?? null,
               codiceCollegato: m.codice_collegato ?? null,
             }))
           );
         }
       } else {
-        setMioCodice(generaCodiceLocale());
+        setMioCodice("");
         try {
           const raw = localStorage.getItem("vicini_nucleo_v2");
           setMembri(raw ? (JSON.parse(raw) as Membro[]) : MEMBRI_INIZIALI);
@@ -811,7 +801,7 @@ function Nucleo() {
     let codiceFinale: string | null = null;
     let collegatoUserId: string | null = null;
 
-    if (modalita === "codice") {
+    if (modalitaEffettiva === "codice") {
       const cPulito = codiceInput.trim().toUpperCase();
       if (!/^VCN-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(cPulito)) {
         errs.codiceInput = "Inserisci un codice valido nel formato VCN-XXXX-XX.";
@@ -822,7 +812,7 @@ function Nucleo() {
       }
 
       if (!relazione) errs.relazione = "Seleziona il grado di parentela o legame.";
-      if (contatto.trim().length < 5) errs.contatto = "Indica la tua email o telefono per ricevere gli avvisi.";
+      if (!comune) errs.comune = "Seleziona il comune: l'avviso scatta solo per i manifesti di quel comune.";
 
       if (Object.keys(errs).length > 0) {
         setErrors(errs);
@@ -842,10 +832,13 @@ function Nucleo() {
           return;
         }
         if (profilo) {
-          nomeFinale = profilo.nome_completo || nomeFinale || `Utente ${cPulito}`;
-          comuneFinale = (profilo.comune as Comune) || (comune as Comune) || "Modena";
+          nomeFinale = nomeFinale || profilo.nome_completo || "";
           annoFinale = profilo.anno_nascita || annoFinale;
           collegatoUserId = profilo.user_id;
+          if (!nomeFinale) {
+            setErrors({ nome: "Il codice è giusto, ma la persona non ha indicato il suo nome: scrivilo qui." });
+            return;
+          }
         }
       } else if (!nomeFinale) {
         setErrors({ nome: "In modalità demo indica anche il nome e cognome del caro." });
@@ -858,7 +851,6 @@ function Nucleo() {
       if (annoFinale && (annoFinale < 1900 || annoFinale > new Date().getFullYear())) {
         errs.annoNascita = "Inserisci un anno di nascita valido (es. 1945).";
       }
-      if (contatto.trim().length < 5) errs.contatto = "Indica un'email o un numero di telefono.";
       setErrors(errs);
       if (Object.keys(errs).length > 0) return;
     }
@@ -870,7 +862,6 @@ function Nucleo() {
       nome: nomeFinale,
       relazione,
       comune: (comuneFinale || "Modena") as Comune,
-      contatto: contatto.trim(),
       annoNascita: annoFinale,
       codiceCollegato: codiceFinale,
     };
@@ -884,7 +875,6 @@ function Nucleo() {
             nome: nuovoMembro.nome,
             relazione: nuovoMembro.relazione,
             comune: nuovoMembro.comune,
-            contatto: nuovoMembro.contatto,
             anno_nascita: nuovoMembro.annoNascita,
             codice_collegato: nuovoMembro.codiceCollegato,
             collegato_user_id: collegatoUserId,
@@ -906,7 +896,6 @@ function Nucleo() {
             nome: data.nome,
             relazione: data.relazione,
             comune: data.comune as Comune,
-            contatto: data.contatto,
             annoNascita: data.anno_nascita,
             codiceCollegato: data.codice_collegato,
           },
@@ -943,6 +932,7 @@ function Nucleo() {
   return (
     <div className="space-y-6">
       {/* CARD 1: CODICE ID PERSONALE DA CONDIVIDERE */}
+      {conAccesso ? (
       <Reveal delay={60}>
         <div className="rounded-xl border border-bronze-500/50 bg-night-900 p-6 text-paper shadow-md sm:p-7">
           <div className="flex items-start justify-between gap-4">
@@ -960,8 +950,9 @@ function Nucleo() {
           </div>
 
           <p className="mt-3 text-[12.5px] leading-relaxed text-mist">
-            Invia questo codice alle persone a te più care: inserendolo nel loro Nucleo, sarete collegati in modo
-            diretto e sicuro senza errori di omonimia.
+            Dai questo codice alle persone care: inserendolo nel loro Elenco Nucleo, il tuo nome viene compilato in
+            automatico (se lo hai indicato nel profilo). L'avviso si basa comunque su nome, cognome e comune, quindi
+            sono possibili omonimie.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-night-600 bg-night-800 px-4 py-3">
@@ -988,6 +979,26 @@ function Nucleo() {
           </div>
         </div>
       </Reveal>
+      ) : (
+        <Reveal delay={60}>
+          <div className="rounded-xl border border-line bg-card p-6 text-[13px] leading-relaxed text-ink-soft sm:p-7">
+            <p className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+              <KeyRound size={17} className="text-bronze-600" /> Codice personale e avvisi
+            </p>
+            <p className="mt-2">
+              Per avere il tuo codice personale e ricevere gli avvisi nella tua area riservata serve un account. Senza
+              accesso l'elenco qui sotto resta solo su questo dispositivo e <strong className="text-ink">non genera avvisi</strong>.
+            </p>
+            <Link
+              to="/login"
+              className="mt-4 inline-flex items-center gap-2 rounded-md bg-bronze-500 px-4 py-2 text-xs font-bold text-night-950 transition hover:bg-bronze-400"
+            >
+              Accedi o registrati
+            </Link>
+          </div>
+        </Reveal>
+      )}
+
 
       {/* CARD 2: ELENCO NUCLEO + AGGIUNTA IBRIDA */}
       <Reveal delay={120}>
@@ -1000,7 +1011,7 @@ function Nucleo() {
               <div>
                 <h3 className="font-display text-2xl font-semibold text-ink sm:text-3xl">Elenco Nucleo</h3>
                 <p className="text-[12.5px] text-ink-faint">
-                  Persone care collegate e avvisi automatici sui manifesti
+                  Le persone per cui vuoi ricevere un avviso
                 </p>
               </div>
             </div>
@@ -1011,7 +1022,7 @@ function Nucleo() {
           <ul className="mt-5 space-y-3">
             {membri.length === 0 && (
               <li className="rounded-md border border-dashed border-line bg-paper p-4 text-[13px] italic text-ink-faint">
-                Il tuo Elenco Nucleo è vuoto: aggiungi un familiare tramite il suo Codice ID o inseriscilo manualmente.
+                Il tuo Elenco Nucleo è vuoto: aggiungi una persona cara con nome, cognome e comune{conAccesso ? ", oppure con il suo codice personale" : ""}.
               </li>
             )}
             {membri.map((m) => (
@@ -1039,12 +1050,18 @@ function Nucleo() {
                   </div>
                   <p className="text-[12px] text-ink-faint">
                     {m.relazione}
-                    {m.annoNascita ? ` · classe ${m.annoNascita}` : ""} · {m.comune} · avvisi a {m.contatto}
+                    {m.annoNascita ? ` · classe ${m.annoNascita}` : ""} · {m.comune}
                   </p>
                 </div>
-                <span className="hidden items-center gap-1 rounded-full border border-[#4c7a5a]/40 bg-[#4c7a5a]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#3c6349] sm:flex">
-                  <BellRing size={10} /> Attivo
-                </span>
+                {conAccesso ? (
+                  <span className="hidden items-center gap-1 rounded-full border border-[#4c7a5a]/40 bg-[#4c7a5a]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#3c6349] sm:flex">
+                    <BellRing size={10} /> Avviso attivo
+                  </span>
+                ) : (
+                  <span className="hidden rounded-full border border-line px-2 py-0.5 text-[10.5px] font-bold text-ink-faint sm:flex">
+                    Solo su questo dispositivo
+                  </span>
+                )}
                 <button
                   onClick={() => rimuovi(m.id)}
                   aria-label={`Rimuovi ${m.nome}`}
@@ -1062,6 +1079,7 @@ function Nucleo() {
               <Plus size={13} /> Aggiungi una persona cara all'Elenco Nucleo
             </p>
 
+            {conAccesso && (
             <div className="mb-4 grid grid-cols-2 gap-2 rounded-lg border border-line bg-paper p-1">
               <button
                 type="button"
@@ -1092,9 +1110,10 @@ function Nucleo() {
                 Senza codice (Anziani / Manuale)
               </button>
             </div>
+            )}
 
             <form onSubmit={aggiungi} noValidate className="space-y-4">
-              {modalita === "codice" ? (
+              {modalitaEffettiva === "codice" ? (
                 <>
                   <Field
                     label="Codice ID della persona cara"
@@ -1110,7 +1129,7 @@ function Nucleo() {
                     />
                   </Field>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Nome e cognome (opzionale se già nel codice)" error={errors.nome}>
+                    <Field label="Nome e cognome (se la persona non l'ha indicato)" error={errors.nome}>
                       <input
                         value={nome}
                         onChange={(e) => setNome(e.target.value)}
@@ -1118,13 +1137,13 @@ function Nucleo() {
                         placeholder="Es. Mario Rossi"
                       />
                     </Field>
-                    <Field label="Comune di riferimento" error={errors.comune}>
+                    <Field label="Comune di riferimento" required error={errors.comune}>
                       <select
                         value={comune}
                         onChange={(e) => setComune(e.target.value as Comune)}
                         className={inputCls(!!errors.comune)}
                       >
-                        <option value="">— Automatico o scegli —</option>
+                        <option value="">— Seleziona —</option>
                         {COMUNI.map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
@@ -1172,7 +1191,7 @@ function Nucleo() {
                   </select>
                 </Field>
 
-                {modalita === "manuale" ? (
+                {modalitaEffettiva === "manuale" && (
                   <Field label="Comune" required error={errors.comune}>
                     <select
                       value={comune}
@@ -1185,32 +1204,15 @@ function Nucleo() {
                       ))}
                     </select>
                   </Field>
-                ) : (
-                  <Field label="Il tuo recapito per gli avvisi" required error={errors.contatto}>
-                    <input
-                      value={contatto}
-                      onChange={(e) => setContatto(e.target.value)}
-                      className={inputCls(!!errors.contatto)}
-                      placeholder="tua-email@esempio.it"
-                    />
-                  </Field>
                 )}
               </div>
 
-              {modalita === "manuale" && (
-                <Field label="Recapito notifiche" required error={errors.contatto} hint="la tua email o telefono">
-                  <input
-                    value={contatto}
-                    onChange={(e) => setContatto(e.target.value)}
-                    className={inputCls(!!errors.contatto)}
-                    placeholder="nome@esempio.it · 3xx xxx xxxx"
-                  />
-                </Field>
-              )}
-
               <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-md border border-line-soft bg-paper px-4 py-3 text-[12.5px] text-ink-soft">
                 <span className="flex items-center gap-2">
-                  <MailCheck size={14} className="text-bronze-600" /> Avviso nella tua area riservata del sito
+                  <MailCheck size={14} className="text-bronze-600" />
+                  {conAccesso
+                    ? "Avviso nella tua area riservata del sito (non arrivano email né SMS)"
+                    : "Senza accesso nessun avviso: l'elenco resta solo su questo dispositivo"}
                 </span>
               </div>
 
@@ -1224,9 +1226,10 @@ function Nucleo() {
             className="mt-1 h-4 w-4 shrink-0 accent-bronze-600"
           />
           <span>
-            Acconsento al trattamento dei dati che inserisco, comprese le informazioni sul rito religioso, come descritto
-            nell'<Link to="/privacy" className="font-semibold text-bronze-700 underline">informativa privacy</Link>. Posso ritirare
-            il consenso in qualsiasi momento.
+            Acconsento al trattamento dei dati che inserisco (nome, comune e anno di nascita delle persone care) per
+            ricevere gli avvisi, come descritto nell'<Link to="/privacy" className="font-semibold text-bronze-700 underline">informativa
+            privacy</Link>. Inserisco solo persone a me vicine. Posso togliere una persona o ritirare il consenso in
+            qualsiasi momento.
             {errors.consenso && <span role="alert" className="mt-1 block font-semibold text-red-700">{errors.consenso}</span>}
           </span>
         </label>
@@ -1246,9 +1249,10 @@ function Nucleo() {
         <p className="flex items-center gap-2.5 rounded-lg border border-line bg-card px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
           <HeartHandshake size={16} className="shrink-0 text-bronze-600" />
           <span>
-            <strong className="text-ink">Privacy totale:</strong> il tuo Elenco Nucleo è visibile esclusivamente a te.
-            Quando un'agenzia pubblica un manifesto compatibile per nome, comune ed età, il sistema genera subito un
-            avviso riservato con luoghi e orari della cerimonia.
+            <strong className="text-ink">Riservato:</strong> il tuo Elenco Nucleo è visibile solo a te. Quando
+            un'agenzia pubblica su Vicini un manifesto con lo stesso nome e cognome, nello stesso comune (e un'età
+            compatibile, se hai indicato l'anno di nascita), trovi un avviso nella tua area riservata con il link al
+            manifesto. Vicini vede solo i manifesti pubblicati sul sito e possono capitare omonimie.
           </span>
         </p>
       </Reveal>
