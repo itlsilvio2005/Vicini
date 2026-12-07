@@ -507,6 +507,27 @@ test('pagina famiglia: ringraziamento salvato con il token e libro solo con i pe
   expect(errori).toEqual([]);
 });
 
+// Pannello della campanella: non deve finire sotto il contenuto della pagina.
+test('campanella: il pannello degli avvisi sta sopra la pagina', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { id: UTENTE_AG, email: 'agenzia@example.invalid', ruolo: 'privato', nome_completo: null, telefono: null } });
+  await page.goto('/bacheca');
+  await page.getByRole('button', { name: 'Notifiche del Nucleo' }).click();
+  const vuoto = page.getByText('Nessun avviso dal tuo Elenco Nucleo');
+  await expect(vuoto).toBeVisible();
+  // Il punto in mezzo al testo deve appartenere al pannello, non alla pagina sotto.
+  const sopra = await vuoto.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && el.contains(top);
+  });
+  expect(sopra).toBe(true);
+  expect(await page.locator('header').first().evaluate((h) => getComputedStyle(h).position)).toBe('sticky');
+  expect(errori).toEqual([]);
+});
+
 test('service worker delle notifiche servito come JavaScript', async ({ request }) => {
   const r = await request.get('/sw.js');
   expect(r.status()).toBe(200);
