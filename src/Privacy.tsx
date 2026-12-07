@@ -97,7 +97,7 @@ export function Privacy() {
           </p>
           <p>
             Usiamo solo memoria tecnica del browser, necessaria al funzionamento: la sessione di accesso se entri con un account,
-            le volontà e il Nucleo compilati senza account, il codice del tuo nucleo. Non servono il tuo consenso né un banner
+            le volontà e il Nucleo compilati senza account. Non servono il tuo consenso né un banner
             perché non ci sono cookie di profilazione, di statistica di terzi o pubblicitari. Se in futuro ne aggiungessimo, te lo
             chiederemo prima.
           </p>

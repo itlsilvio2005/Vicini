@@ -81,6 +81,10 @@ export function Termini() {
             Le volontà che scrivi su Vicini sono un promemoria per te e per le persone che scegli. Non hanno valore di testamento
             né di disposizione con effetti legali.
           </p>
+          <p>
+            Gli avvisi del Nucleo si basano su nome, cognome e comune dei manifesti pubblicati su Vicini: compaiono nella tua area
+            riservata, non arrivano via email o SMS, possono riguardare un omonimo e non coprono i manifesti pubblicati altrove.
+          </p>
         </Sezione>
 
         <Sezione titolo="Account">

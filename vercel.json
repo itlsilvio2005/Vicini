@@ -1,4 +1,7 @@
 {
+  "regions": [
+    "fra1"
+  ],
   "rewrites": [
     {
       "source": "/manifesto/:id",
@@ -31,6 +34,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(manifesto|famiglia)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

@@ -8,7 +8,7 @@ import { ProfiloAgenzia } from './ProfiloAgenzia';
 import { ArchivioAgenzia } from './ArchivioAgenzia';
 import { BackofficeAgenzia } from './BackofficeAgenzia';
 import { ModerazionePensieri } from './ModerazionePensieri';
-import { emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
+import { COLONNE_AGENZIA_PROPRIA, emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
 
 type SezioneDashboard = 'bacheca' | 'pensieri' | 'profilo' | 'archivio' | 'backoffice';
 
@@ -34,13 +34,10 @@ export function DashboardAgenzia() {
     if (!utente) return;
     // L'agenzia non viene più creata in automatico con dati segnaposto:
     // se manca, l'agenzia approvata compila il profilo (vedi PrimoProfiloAgenzia).
-    const { data, error } = await supabase
-      .from('agenzie')
-      .select('*')
-      .eq('user_id', utente.id)
-      .maybeSingle();
+    // Blocco 8: user_id non è leggibile dal client, la propria agenzia arriva da mia_agenzia().
+    const { data, error } = await supabase.rpc('mia_agenzia').maybeSingle();
     if (error) console.error('Errore caricamento agenzia:', error);
-    setAgenzia(data ?? null);
+    setAgenzia((data as Agenzia | null) ?? null);
     setCaricamento(false);
   };
 
@@ -273,7 +270,7 @@ function PrimoProfiloAgenzia({
     const { data, error } = await supabase
       .from('agenzie')
       .insert([{ user_id: utente.id, ...pulito, servizi_offerti: [], aree_coperte: [] }])
-      .select()
+      .select(COLONNE_AGENZIA_PROPRIA.join(','))
       .single();
     setSalvataggio(false);
     if (error || !data) {
@@ -285,7 +282,7 @@ function PrimoProfiloAgenzia({
       );
       return;
     }
-    onCreata(data as Agenzia);
+    onCreata(data as unknown as Agenzia);
   };
 
   return (

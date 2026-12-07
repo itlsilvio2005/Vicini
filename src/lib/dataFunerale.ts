@@ -48,6 +48,11 @@ export function inBacheca(funeraleData: string | null | undefined, oggi: string 
   return funeraleData >= aggiungiGiorni(oggi, -1);
 }
 
+/** La cerimonia è già passata (data prima di oggi, a Roma)? Senza data: no. */
+export function cerimoniaSvolta(funeraleData: string | null | undefined, oggi: string = oggiRoma()): boolean {
+  return !!funeraleData && /^\d{4}-\d{2}-\d{2}$/.test(funeraleData) && funeraleData < oggi;
+}
+
 function dataValida(a: number, m: number, g: number): string | null {
   if (m < 1 || m > 12 || g < 1 || g > 31) return null;
   const iso = `${a}-${String(m).padStart(2, '0')}-${String(g).padStart(2, '0')}`;

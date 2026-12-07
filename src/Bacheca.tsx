@@ -37,6 +37,7 @@ import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
 import { hrefTelefono } from "./lib/profiloAgenzia";
+import { cerimoniaSvolta } from "./lib/dataFunerale";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { usePensieriDi } from "./lib/pensieri";
@@ -480,6 +481,7 @@ function ManifestoCard({
   const pensieriM = usePensieriDi(m);
   const agenzia = infoAgenzia(m);
   const IconRito = m.rito === "Musulmano" ? MoonStar : Church;
+  const svolta = cerimoniaSvolta(m.funeraleData);
 
   return (
     <Reveal as="article" delay={delay} className="flex">
@@ -504,6 +506,7 @@ function ManifestoCard({
                   <IconRito size={11} /> Rito {m.rito.toLowerCase()}
                 </Badge>
                 <Badge tone="neutral">{m.pubblicato}</Badge>
+                {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
               </div>
             </div>
           </div>
@@ -513,7 +516,9 @@ function ManifestoCard({
             <p className="flex items-start gap-2.5 text-[13px] leading-snug">
               <CalendarClock size={14} className="mt-0.5 shrink-0 text-bronze-600" />
               <span>
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-bronze-700">Cerimonia</span>
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-bronze-700">
+                  {svolta ? "Cerimonia (già svolta)" : "Cerimonia"}
+                </span>
                 <br />
                 <strong className="text-ink">{m.funerale.giorno} · ore {m.funerale.ora}</strong>{" "}
                 <span className="text-ink-soft">— {m.funerale.luogo}</span>
@@ -702,6 +707,7 @@ export function ManifestoDettaglio() {
   if (!m) return <ManifestoNonDisponibile errore={singolo?.m === "errore"} />;
 
   const archiviato = !!m.archiviato;
+  const svolta = !archiviato && cerimoniaSvolta(m.funeraleData);
   const agenzia = infoAgenzia(m);
   const IconRito = m.rito === "Musulmano" ? MoonStar : Church;
 
@@ -710,7 +716,8 @@ export function ManifestoDettaglio() {
       {/* Meta tag Open Graph per condivisione social (WhatsApp, Facebook, ecc.) */}
       <Helmet>
         <title>{`${m.nome} · Manifesto Funebre · Vicini`}</title>
-        {archiviato && <meta name="robots" content="noindex" />}
+        {/* Pagine di persone reali: mai nei motori di ricerca, anche quando sono attive. */}
+        <meta name="robots" content="noindex" />
         <meta name="description" content={`Manifesto funebre di ${m.nome} (${m.comune}). Funerale: ${m.funerale.giorno}, ore ${m.funerale.ora} - ${m.funerale.luogo}.`} />
         
         {/* Open Graph per Facebook, LinkedIn, WhatsApp */}
@@ -780,6 +787,7 @@ export function ManifestoDettaglio() {
                     <Archive size={11} /> Archiviato
                   </Badge>
                 )}
+                {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
               </div>
             </div>
           </div>
@@ -792,6 +800,15 @@ export function ManifestoDettaglio() {
             <strong className="font-semibold text-ink">Manifesto archiviato.</strong> La cerimonia si è già svolta: la
             pagina resta consultabile in sola lettura fino a un anno dal funerale. Non è più possibile lasciare pensieri o
             omaggi.
+          </p>
+        </div>
+      )}
+
+      {svolta && (
+        <div className="border-b border-line bg-paper-deep/60">
+          <p className="mx-auto max-w-7xl px-4 py-3 text-[13px] leading-relaxed text-ink-soft sm:px-6" role="note">
+            <strong className="font-semibold text-ink">La cerimonia si è già svolta</strong> ({m.funerale.giorno}). Puoi
+            ancora lasciare un pensiero per la famiglia.
           </p>
         </div>
       )}
