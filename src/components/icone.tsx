@@ -77,3 +77,26 @@ export function IconaScansione(props: PropsIcona) {
     </Base>
   );
 }
+
+/** Marchio del sito pubblico: fiamma piena color bronzo, senza cornice. */
+export function LogoFiamma({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 28" className={className} aria-hidden="true">
+      <path d="M10.6 1C12 5.2 18 8.6 18 16.4A8 8 0 0 1 2 16.4c0-4 2.1-6.6 4-8.6.3 2.6 1.5 4.3 3.3 5C8.4 9.2 9.2 4.6 10.6 1Z" fill="#c7a262" />
+      <path d="M10.2 13.5c.9 2.3 4 3.6 4 7.1a4.2 4.2 0 0 1-8.4 0c0-2.2 1.2-3.4 2.3-4.4.2 1.1.7 1.8 1.5 2.1-.3-1.7.1-3.4.6-4.8Z" fill="#e6cf9c" />
+    </svg>
+  );
+}
+
+/** Marchio dell'area agenzie: due figure (blu e oro) che formano un cuore. */
+export function LogoCuore({ className = '', chiaro = false }: { className?: string; chiaro?: boolean }) {
+  const blu = chiaro ? '#f5f1e7' : '#101d33';
+  return (
+    <svg viewBox="0 0 40 32" className={className} aria-hidden="true">
+      <circle cx="10" cy="6" r="4.6" fill={blu} />
+      <circle cx="27" cy="5" r="4.6" fill="#c7a262" />
+      <path d="M33.5 13.5 21.5 24" stroke="#c7a262" strokeWidth="7.5" strokeLinecap="round" fill="none" />
+      <path d="M6 15.5 19.5 28" stroke={blu} strokeWidth="7.5" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}

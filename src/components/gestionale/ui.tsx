@@ -6,15 +6,15 @@ export { PERIODI, inizioPeriodo, type Periodo } from '../../lib/periodo';
 
 export function SelettorePeriodo({ valore, onCambia }: { valore: Periodo; onCambia: (p: Periodo) => void }) {
   return (
-    <div role="tablist" aria-label="Periodo" className="inline-flex rounded-lg border border-line bg-card p-1">
+    <div role="tablist" aria-label="Periodo" className="flex flex-1 rounded-full border border-line bg-white p-1 sm:inline-flex sm:flex-none">
       {PERIODI.map((p) => (
         <button
           key={p.giorni}
           role="tab"
           aria-selected={valore === p.giorni}
           onClick={() => onCambia(p.giorni)}
-          className={`min-h-[36px] rounded-md px-3.5 text-[12.5px] font-semibold transition-colors ${
-            valore === p.giorni ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'
+          className={`min-h-[36px] flex-1 whitespace-nowrap rounded-full px-3.5 text-[14px] transition-colors sm:flex-none ${
+            valore === p.giorni ? 'bg-night-800 text-white' : 'text-ink-soft hover:text-ink'
           }`}
         >
           {p.etichetta}
@@ -32,34 +32,36 @@ export function Kpi({
   confronto?: { testo: string; tono: 'su' | 'giu' | 'pari' } | null;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-card p-4 sm:p-5" data-testid={testId}>
-      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-        <span className="text-bronze-600">{icona}</span> {titolo}
+    <div className="rounded-xl border border-line-soft bg-white p-4 shadow-[0_1px_2px_rgba(16,29,51,0.04)] sm:p-5" data-testid={testId}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-body text-[30px] font-bold leading-none tabular-nums tracking-tight text-ink">
+          {valore === null ? <Loader2 className="h-6 w-6 animate-spin text-line" aria-label="Caricamento" /> : valore}
+        </p>
+        <span className="text-ink-soft [&>svg]:h-[22px] [&>svg]:w-[22px]" aria-hidden="true">{icona}</span>
       </div>
-      <p className="mt-2 font-body text-[28px] font-semibold leading-none tabular-nums tracking-tight text-ink">
-        {valore === null ? <Loader2 className="h-6 w-6 animate-spin text-line" aria-label="Caricamento" /> : valore}
-      </p>
+      <p className="mt-3 text-[14.5px] leading-snug text-ink">{titolo}</p>
+      {nota && <p className="mt-0.5 text-[12.5px] text-ink-faint">{nota}</p>}
       {confronto && valore !== null && (
         <p
-          className={`mt-1 text-[11.5px] font-semibold ${confronto.tono === 'su' ? 'text-emerald-700' : confronto.tono === 'giu' ? 'text-amber-800' : 'text-ink-faint'}`}
+          className={`mt-1 text-[11.5px] font-medium ${confronto.tono === 'su' ? 'text-emerald-700' : confronto.tono === 'giu' ? 'text-amber-800' : 'text-ink-faint'}`}
           data-testid={testId ? `${testId}-confronto` : undefined}
         >
           {confronto.tono === 'su' ? '▲ ' : confronto.tono === 'giu' ? '▼ ' : ''}{confronto.testo}
         </p>
       )}
-      {nota && <p className="mt-1 text-xs text-ink-faint">{nota}</p>}
     </div>
   );
 }
 
-export function TitoloPagina({ titolo, sottotitolo, azioni }: { titolo: string; sottotitolo?: ReactNode; azioni?: ReactNode }) {
+export function TitoloPagina({ titolo, sottotitolo, azioni, kicker }: { titolo: string; sottotitolo?: ReactNode; azioni?: ReactNode; kicker?: string }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-5">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-semibold leading-tight text-ink">{titolo}</h1>
-        {sottotitolo && <p className="mt-1 text-[13.5px] text-ink-soft">{sottotitolo}</p>}
+        {kicker && <p className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-ink-soft">{kicker}</p>}
+        <h1 className="font-display text-[32px] font-semibold leading-tight text-ink">{titolo}</h1>
+        {sottotitolo && <p className="mt-1.5 text-[15px] text-ink-soft">{sottotitolo}</p>}
       </div>
-      {azioni && <div className="flex flex-wrap items-center gap-2">{azioni}</div>}
+      {azioni && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{azioni}</div>}
     </div>
   );
 }

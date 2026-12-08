@@ -9,7 +9,6 @@ import {
   useNavigate,
 } from "react-router-dom";
 import {
-  Flame,
   Phone,
   ScrollText,
   Landmark,
@@ -23,6 +22,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { EMAIL_CONTATTO, REPERIBILITA } from "./data";
+import { LogoFiamma } from "./components/icone";
 import { ErrorBoundary, ToastProvider, useToast } from "./lib";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
@@ -45,11 +45,11 @@ const AssistenteVicini = lazy(() => import("./components/AssistenteVicini").then
 const PannelloNotifiche = lazy(() => import("./components/NotificheNucleo").then((m) => ({ default: m.PannelloNotifiche })));
 
 const NAV = [
-  { to: "/bacheca", label: "Necrologi", short: "Necrologi", icon: <ScrollText size={16} /> },
+  { to: "/bacheca", label: "Bacheca Necrologi", short: "Necrologi", icon: <ScrollText size={16} /> },
   { to: "/oggi", label: "Funerali di oggi", short: "Oggi", icon: <CalendarClock size={16} /> },
   { to: "/imprese", label: "Imprese funebri", short: "Imprese", icon: <Landmark size={16} /> },
-  { to: "/mappa", label: "Mappa dei luoghi", short: "Mappa", icon: <MapIcon size={16} /> },
-  { to: "/volonta-nucleo", label: "Le mie volontà", short: "Volontà", icon: <HeartHandshake size={16} /> },
+  { to: "/mappa", label: "Mappa", short: "Mappa", icon: <MapIcon size={16} /> },
+  { to: "/volonta-nucleo", label: "La mia Volontà", short: "Volontà", icon: <HeartHandshake size={16} /> },
 ];
 
 const TITOLI: Record<string, string> = {
@@ -209,18 +209,11 @@ function Shell() {
   return (
     <div className="paper-ambient flex min-h-screen flex-col">
       {/* ---------- Header sticky: una riga su desktop, logo + Accedi + menu su telefono ---------- */}
-      <header className="sticky top-0 z-50 border-b border-night-700 bg-night-900/95 shadow-lg shadow-night-950/30 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b border-night-700/80 bg-night-900">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <button onClick={() => navigate("/bacheca")} className="group flex shrink-0 items-center gap-2.5 text-left" aria-label="Vicini, torna ai necrologi">
-            <span className="grid h-9 w-9 place-items-center rounded-lg border border-bronze-500/60 bg-night-800 transition group-hover:border-bronze-400">
-              <Flame size={18} className="text-bronze-400" />
-            </span>
-            <span className="leading-none">
-              <span className="block font-display text-[24px] font-semibold tracking-wide text-paper">Vicini</span>
-              <span className="mt-0.5 hidden text-[9.5px] font-semibold uppercase tracking-[0.24em] text-mist xl:block">
-                Necrologi · Provincia di Modena
-              </span>
-            </span>
+            <LogoFiamma className="h-[26px] w-auto" />
+            <span className="font-display text-[24px] font-semibold leading-none text-paper">Vicini</span>
           </button>
 
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label="Sezioni della piattaforma">
@@ -231,15 +224,11 @@ function Shell() {
                   key={t.to}
                   onClick={() => navigate(t.to)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex h-16 items-center px-3 text-[13.5px] font-semibold transition-colors ${
-                    active ? "text-bronze-300" : "text-mist hover:text-paper"
+                  className={`relative flex h-16 items-center px-3.5 text-[14px] font-normal transition-colors ${
+                    active ? "text-bronze-300" : "text-paper/90 hover:text-paper"
                   }`}
                 >
                   {t.label}
-                  <span
-                    className={`absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-bronze-400 transition-transform duration-300 ${active ? "scale-x-100" : "scale-x-0"}`}
-                    aria-hidden="true"
-                  />
                 </button>
               );
             })}
@@ -259,7 +248,7 @@ function Shell() {
             <button
               onClick={() => navigate("/area-riservata")}
               aria-current={sezioneCorrente === "/area-riservata" || sezioneCorrente === "/login" ? "page" : undefined}
-              className="flex min-h-[40px] items-center gap-1.5 rounded-md border border-bronze-500/70 px-3.5 text-[13px] font-semibold text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200"
+              className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-bronze-500/80 px-3.5 text-[14px] font-normal text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200"
             >
               {utente ? (
                 <>
@@ -345,7 +334,7 @@ function Shell() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-sm">
             <div className="flex items-center gap-2.5">
-              <Flame size={18} className="text-bronze-400" />
+              <LogoFiamma className="h-[22px] w-auto" />
               <span className="font-display text-xl font-semibold text-paper">Vicini</span>
               <span className="text-[10px] uppercase tracking-[0.22em] text-mist">Provincia di Modena</span>
             </div>
