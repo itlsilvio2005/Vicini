@@ -1746,3 +1746,42 @@ test('telefono: menu del sito a tendina con voci grandi, chiude cambiando pagina
   await expect(page.getByRole('dialog', { name: 'Assistente di Vicini' })).toBeVisible();
   expect(errori).toEqual([]);
 });
+
+test('manifesto: Indicazioni per ogni luogo, azioni prima dei cordogli, QR dietro «Mostra QR», niente indirizzo grezzo', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await supabaseFinto(page);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByRole('heading', { name: /Persona di Prova/ })).toBeVisible();
+  // metadati sobri, data di pubblicazione in fondo
+  await expect(page.getByText('Modena · Rito civile')).toBeVisible();
+  await expect(page.getByText(/^Pubblicato /)).toBeVisible();
+  // Indicazioni anche senza link incollato dall'agenzia: ricerca su Maps con luogo e indirizzo
+  const camera = page.getByRole('link', { name: /Indicazioni per Camera Ardente/ });
+  await expect(camera).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=Sala%20del%20commiato%20di%20prova/);
+  // su telefono «Lascia un Pensiero» viene prima della lista dei cordogli
+  const pensiero = page.getByRole('button', { name: 'Lascia un Pensiero' });
+  const lista = page.getByRole('heading', { name: /Pensieri e cordogli/ });
+  expect((await pensiero.boundingBox())!.y).toBeLessThan((await lista.boundingBox())!.y);
+  // nessun UUID stampato sulla pagina
+  await expect(page.getByText(new RegExp(`/manifesto/${ID}`))).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostra QR' }).click();
+  await expect(page.getByRole('dialog', { name: 'QR Code Manifesto' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // «Lascia tu il primo pensiero» apre direttamente il modulo
+  await page.getByRole('button', { name: 'Lascia tu il primo pensiero' }).click();
+  await expect(page.getByRole('dialog', { name: /Lascia un pensiero/ })).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('bacheca: la card non ha più il menu dei dettagli e un clic apre il manifesto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/bacheca');
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tutti i dettagli/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Apri l.assistente/ })).toHaveCount(0);
+  await page.getByText('Sala del commiato di prova').first().click();
+  await expect(page).toHaveURL(new RegExp(`/manifesto/${ID}$`));
+  expect(errori).toEqual([]);
+});

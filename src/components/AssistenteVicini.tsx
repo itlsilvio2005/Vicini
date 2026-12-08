@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CampoTrappola, bersaglioBot } from "./CampoTrappola";
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { DOMANDE_RAPIDE, rispondi, Risposta, usaIntelligenzaArtificiale } from '../lib/assistente';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
@@ -136,19 +136,7 @@ export function AssistenteVicini() {
   // posizionamento "fixed" si sposta e il pannello esce dallo schermo.
   return createPortal(
     <>
-      {!aperto && (
-        <button
-          onClick={() => setAperto(true)}
-          // Solo su schermi larghi, nel margine accanto al contenuto (max 1280px): così non copre mai testi o pulsanti.
-          // Altrove l'assistente si apre da «Hai una domanda?» nel menu e nel piè di pagina.
-          className="fixed bottom-6 right-5 z-50 hidden h-12 w-12 items-center justify-center rounded-full bg-bronze-500 text-night-950 shadow-xl transition-transform hover:bg-bronze-400 active:scale-95 min-[1400px]:flex"
-          aria-label="Apri l’assistente: hai una domanda?"
-          title="Hai una domanda?"
-        >
-          <MessageCircle className="h-5 w-5" />
-        </button>
-      )}
-
+      {/* Nessun tasto flottante: l'assistente si apre da «Hai una domanda?» nel menu del sito e nel piè di pagina. */}
       {aperto && (
         <div
           role="dialog"
