@@ -1683,3 +1683,43 @@ test('DPA: pagina da leggere e stampare, segnata come bozza, non indicizzabile; 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   expect(errori).toEqual([]);
 });
+
+// ---------------------------------------------------------------------------
+// Ricerca per nome in bacheca
+// ---------------------------------------------------------------------------
+test('ricerca per nome: senza accenti, parole in qualsiasi ordine, archiviati a parte, indirizzo condivisibile', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const SECONDO = { ...MANIFESTO, id: '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a09', nome_defunto: 'Nicolò Bianchi', comune: 'Carpi' };
+  const ARCH = { ...ARCHIVIATO, nome_defunto: 'Giulia Bianchi', comune: 'Modena' };
+  const ALTRO_ARCH = { ...ARCHIVIATO, id: '0b5c3a52-7d1e-4c1a-9a43-5f2d8c6e1a0a', nome_defunto: 'Anna Verdi' };
+  await supabaseCompleto(page, { manifesti: [MANIFESTO, SECONDO], archiviati: [ARCH, ALTRO_ARCH] });
+  await page.goto('/bacheca');
+  const campo = page.getByRole('searchbox', { name: 'Cerca per nome' });
+  await expect(campo).toBeVisible();
+
+  await campo.fill('bianchi nicolo');
+  const risultati = page.getByTestId('risultati-ricerca');
+  await expect(risultati.getByText('Nicolò Bianchi').first()).toBeVisible();
+  await expect(risultati.getByText('Persona di Prova')).toHaveCount(0);
+  await expect(page).toHaveURL(/\?q=bianchi\+nicolo$/);
+
+  // Solo il cognome: anche il manifesto archiviato, in un elenco a parte con il link
+  await campo.fill('bianchi');
+  await expect(risultati.getByText('Funerali dei mesi scorsi')).toBeVisible();
+  await expect(risultati.getByRole('link', { name: /Giulia Bianchi/ })).toHaveAttribute('href', `/manifesto/${ID_ARCH}`);
+  await expect(risultati.getByText('Anna Verdi')).toHaveCount(0);
+  await expect(risultati.getByRole('status')).toHaveText('2 manifesti trovati per «bianchi»');
+
+  // Il filtro per comune resta insieme alla ricerca
+  await page.getByRole('link', { name: /^Carpi/ }).click();
+  await expect(page).toHaveURL(/\/bacheca\/carpi\?q=bianchi$/);
+  await expect(page.getByRole('status')).toHaveText('1 manifesto trovato per «bianchi» a Carpi');
+
+  // Nessun risultato: messaggio e ritorno all'elenco
+  await page.goto('/bacheca?q=zzzz');
+  await expect(page.getByRole('status')).toHaveText('Nessun manifesto trovato per «zzzz».');
+  await page.getByRole('button', { name: 'Vedi tutti i manifesti' }).click();
+  await expect(page).toHaveURL(/\/bacheca$/);
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  expect(errori).toEqual([]);
+});

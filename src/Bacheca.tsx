@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
   HeartHandshake,
@@ -26,6 +26,8 @@ import {
   Building2,
   Archive,
   Video,
+  Search,
+  X,
 } from "lucide-react";
 import {
   COMUNI,
@@ -47,6 +49,9 @@ import { AvvisoTestuale, EpigrafeOriginale } from "./components/TestoManifesto";
 import { dataInLettere } from "./lib/dataFunerale";
 import { AvvisiComune } from "./components/AvvisiComune";
 import { usePensieriDi } from "./lib/pensieri";
+import { filtroDatabase, nomeCorrisponde, paroleRicerca } from "./lib/ricercaNome";
+import { archiviatoLeggibile } from "./lib/profiloAgenzia";
+import { inBacheca, oggiRoma } from "./lib/dataFunerale";
 
 // Gruppo Pensieri: caricato solo se il flag è attivo (spento per il pilota).
 const GruppoChatPensieri = GRUPPO_PENSIERI_ABILITATO
@@ -383,10 +388,95 @@ function SezioneAgenzie() {
 
 /* ---------------- Bacheca (tab 1) ---------------- */
 
+type Archiviato = { id: string; nome_defunto: string; comune: string | null; funerale_data: string | null; funerale_giorno: string | null; archiviato_il: string };
+
+/** Manifesti archiviati (funerale passato da oltre 30 giorni, link leggibile 12 mesi) che corrispondono al nome cercato. */
+function useArchiviatiPerNome(q: string, comune: string | null): { righe: Archiviato[]; inCorso: boolean } {
+  const [righe, setRighe] = useState<Archiviato[]>([]);
+  const [inCorso, setInCorso] = useState(false);
+  const filtro = filtroDatabase(q);
+  useEffect(() => {
+    if (!filtro || !isSupabaseConfigured()) {
+      setRighe([]);
+      setInCorso(false);
+      return;
+    }
+    let annullato = false;
+    setInCorso(true);
+    const t = window.setTimeout(() => {
+      void supabase
+        .from("manifesti")
+        .select("id, nome_defunto, comune, funerale_data, funerale_giorno, archiviato_il")
+        .eq("pubblicato", false)
+        .not("archiviato_il", "is", null)
+        .ilike("nome_defunto", `%${filtro}%`)
+        .order("funerale_data", { ascending: false, nullsFirst: false })
+        .limit(30)
+        .then(({ data, error }) => {
+          if (annullato) return;
+          setInCorso(false);
+          if (error || !Array.isArray(data)) return setRighe([]);
+          const oggi = oggiRoma();
+          setRighe((data as Archiviato[]).filter((m) => archiviatoLeggibile(m.funerale_data, m.archiviato_il, oggi)));
+        });
+    }, 300);
+    return () => {
+      annullato = true;
+      window.clearTimeout(t);
+    };
+  }, [filtro]);
+  const visibili = righe.filter((m) => nomeCorrisponde(m.nome_defunto, q) && (!comune || m.comune === comune));
+  return { righe: visibili, inCorso };
+}
+
+function CampoRicercaNome({ valore, onCambia }: { valore: string; onCambia: (v: string) => void }) {
+  return (
+    <form role="search" className="relative w-full max-w-xl" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+      <label htmlFor="cerca-nome" className="mb-1.5 block text-[13px] font-semibold text-ink">
+        Cerca per nome
+      </label>
+      <div className="relative">
+        <Search size={18} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+        <input
+          id="cerca-nome"
+          type="search"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          value={valore}
+          onChange={(e) => onCambia(e.target.value)}
+          placeholder="Nome o cognome del defunto"
+          className="w-full rounded-lg border border-line bg-card py-3 pl-11 pr-11 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-ink-faint focus:border-bronze-500 focus:ring-2 focus:ring-bronze-300/50 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {valore && (
+          <button
+            type="button"
+            onClick={() => onCambia("")}
+            aria-label="Cancella la ricerca"
+            className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-ink-faint transition hover:bg-paper-deep hover:text-ink"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 export function Bacheca() {
   const { comune } = useParams();
-  const { manifesti, stato } = useManifesti();
+  const { manifesti, tutti, stato } = useManifesti();
   const caricamento = stato === "caricamento";
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const cercaAttiva = paroleRicerca(q).length > 0;
+  const impostaQ = (v: string) => {
+    const nuovi = new URLSearchParams(params);
+    if (v) nuovi.set("q", v);
+    else nuovi.delete("q");
+    setParams(nuovi, { replace: true, preventScrollReset: true });
+  };
 
   const comuneAttivo = useMemo(() => {
     if (!comune) return null;
@@ -398,6 +488,15 @@ export function Bacheca() {
     manifesti.forEach((m) => map.set(m.comune, (map.get(m.comune) ?? 0) + 1));
     return map;
   }, [manifesti]);
+
+  const archiviati = useArchiviatiPerNome(cercaAttiva ? q : "", comuneAttivo);
+  const trovati = useMemo(() => {
+    if (!cercaAttiva) return [];
+    const oggi = oggiRoma();
+    return tutti
+      .filter((m) => nomeCorrisponde(m.nome, q) && (!comuneAttivo || m.comune === comuneAttivo))
+      .sort((a, b) => Number(inBacheca(b.funeraleData, oggi)) - Number(inBacheca(a.funeraleData, oggi)));
+  }, [tutti, q, cercaAttiva, comuneAttivo]);
 
   /* rotta /bacheca/:comune non valida → torna alla bacheca completa */
   if (comune && !comuneAttivo) return <Navigate to="/bacheca" replace />;
@@ -428,7 +527,7 @@ export function Bacheca() {
       <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
           <h2 className="font-display text-2xl font-semibold text-ink">
-            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Filtra per comune"}
+            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Cerca un necrologio"}
           </h2>
           <span className="h-px flex-1 bg-line" />
           {comuneAttivo && (
@@ -436,6 +535,10 @@ export function Bacheca() {
               Vedi tutti
             </Link>
           )}
+        </div>
+
+        <div className="mb-6">
+          <CampoRicercaNome valore={q} onCambia={impostaQ} />
         </div>
 
         <div className="mb-6">
@@ -465,7 +568,7 @@ export function Bacheca() {
         {!caricamento && (
           <Reveal className="mb-9 flex flex-wrap items-center gap-2">
             <Link
-              to="/bacheca"
+              to={`/bacheca${q ? `?q=${encodeURIComponent(q)}` : ""}`}
               aria-current={!comuneAttivo ? "page" : undefined}
               className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
                 !comuneAttivo
@@ -481,7 +584,7 @@ export function Bacheca() {
               return (
                 <Link
                   key={c}
-                  to={`/bacheca/${slug(c)}`}
+                  to={`/bacheca/${slug(c)}${q ? `?q=${encodeURIComponent(q)}` : ""}`}
                   aria-current={attivo ? "page" : undefined}
                   className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
                     attivo
@@ -496,7 +599,56 @@ export function Bacheca() {
           </Reveal>
         )}
 
-        {!caricamento && (
+        {!caricamento && cercaAttiva && (
+          <section aria-labelledby="titolo-risultati" data-testid="risultati-ricerca">
+            <p id="titolo-risultati" role="status" className="mb-5 text-[14px] text-ink-soft">
+              {trovati.length + archiviati.righe.length === 0
+                ? archiviati.inCorso
+                  ? `Cerco «${q.trim()}»…`
+                  : `Nessun manifesto trovato per «${q.trim()}»${comuneAttivo ? ` a ${comuneAttivo}` : ""}.`
+                : `${trovati.length + archiviati.righe.length} ${trovati.length + archiviati.righe.length === 1 ? "manifesto trovato" : "manifesti trovati"} per «${q.trim()}»${comuneAttivo ? ` a ${comuneAttivo}` : ""}`}
+            </p>
+            {trovati.length > 0 && (
+              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                {trovati.map((m, i) => (
+                  <ManifestoCard key={m.id} m={m} delay={(i % 3) * 90} />
+                ))}
+              </div>
+            )}
+            {archiviati.righe.length > 0 && (
+              <div className="mt-8">
+                <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
+                  <Archive size={15} aria-hidden /> Funerali dei mesi scorsi
+                </h3>
+                <ul className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card">
+                  {archiviati.righe.map((m) => (
+                    <li key={m.id}>
+                      <Link to={`/manifesto/${m.id}`} className="flex items-center justify-between gap-3 px-5 py-4 transition hover:bg-paper">
+                        <span>
+                          <span className="block font-display text-[18px] text-ink">{m.nome_defunto}</span>
+                          <span className="text-[13px] text-ink-soft">
+                            {[m.comune, m.funerale_giorno ? `Funerale ${m.funerale_giorno}` : null].filter(Boolean).join(" · ")}
+                          </span>
+                        </span>
+                        <ArrowRight size={16} aria-hidden className="shrink-0 text-bronze-600" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {trovati.length + archiviati.righe.length === 0 && !archiviati.inCorso && (
+              <div className="rounded-lg border border-dashed border-line bg-card p-8 text-center text-sm text-ink-soft">
+                <p>Controlla come è scritto il nome oppure prova con il solo cognome.</p>
+                <button type="button" onClick={() => impostaQ("")} className="link-rule mt-3 font-semibold text-bronze-700">
+                  Vedi tutti i manifesti
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!caricamento && !cercaAttiva && (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {visibili.map((m, i) => (
               <ManifestoCard key={m.id} m={m} delay={(i % 3) * 90} />
@@ -510,7 +662,7 @@ export function Bacheca() {
           </p>
         )}
 
-        {stato === "ok" && visibili.length === 0 && (
+        {stato === "ok" && !cercaAttiva && visibili.length === 0 && (
           <p className="rounded-lg border border-dashed border-line bg-card p-10 text-center text-sm text-ink-faint">
             {comuneAttivo
               ? "Nessun manifesto in pubblicazione in questo comune al momento."
