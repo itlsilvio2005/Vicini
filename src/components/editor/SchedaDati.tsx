@@ -24,6 +24,7 @@ export function SchedaDati({
 }) {
   const [nuovaSede, setNuovaSede] = useState('');
   const [erroreSede, setErroreSede] = useState('');
+  const [sedeAperta, setSedeAperta] = useState(false);
   return (
     <div className="space-y-8">
       {agenzie && agenzie.length > 0 && (
@@ -36,53 +37,6 @@ export function SchedaDati({
           </select>
         </div>
       )}
-
-      <section>
-        <TitoloSezione>Impresa e tipo di avviso</TitoloSezione>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Etichetta id="ed-sede" aiuto="(facoltativo)">Sede dell&apos;impresa</Etichetta>
-            <select id="ed-sede" value={d.sede_nome} onChange={(e) => set('sede_nome', e.target.value)} className={`${inputBase} border-gray-300 bg-white`}>
-              <option value="">Nessuna sede indicata</option>
-              {sedi.map((s) => (
-                <option key={s.id} value={s.nome}>{s.nome}</option>
-              ))}
-              {d.sede_nome && !sedi.some((s) => s.nome === d.sede_nome) && <option value={d.sede_nome}>{d.sede_nome}</option>}
-            </select>
-            <div className="mt-1.5 flex gap-1.5">
-              <input
-                aria-label="Nome della nuova sede"
-                value={nuovaSede}
-                onChange={(e) => { setNuovaSede(e.target.value); setErroreSede(''); }}
-                placeholder="Nuova sede (es. Sede di Carpi)"
-                className={`${inputBase} border-gray-200 bg-white py-1.5 text-[13px]`}
-              />
-              <button
-                type="button"
-                disabled={!nuovaSede.trim()}
-                onClick={async () => {
-                  const nome = nuovaSede.trim();
-                  const errore = await onNuovaSede(nome);
-                  if (errore) setErroreSede(errore);
-                  else { set('sede_nome', nome); setNuovaSede(''); }
-                }}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-[12.5px] font-semibold text-gray-700 hover:border-bronze-500 disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" /> Aggiungi
-              </button>
-            </div>
-            {erroreSede && <p className="mt-1 text-[11px] font-semibold text-red-700">{erroreSede}</p>}
-          </div>
-          <div>
-            <Etichetta id="ed-tipo">Tipo di avviso</Etichetta>
-            <select id="ed-tipo" value={d.tipo_avviso} onChange={(e) => set('tipo_avviso', e.target.value as TipoAvviso)} className={`${inputBase} border-gray-300 bg-white`}>
-              {TIPI_AVVISO.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
 
       <section>
         <TitoloSezione>Il defunto</TitoloSezione>
@@ -144,6 +98,73 @@ export function SchedaDati({
           <div>
             <Etichetta id="ed-riga3" aiuto="(facoltativa)">Terza riga</Etichetta>
             <input id="ed-riga3" value={d.terza_riga} maxLength={160} onChange={(e) => set('terza_riga', e.target.value)} className={`${inputBase} border-gray-300 bg-white`} />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <TitoloSezione>Impresa, sede e tipo di avviso</TitoloSezione>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Etichetta id="ed-sede" aiuto="(facoltativo)">Sede dell&apos;impresa</Etichetta>
+            <select id="ed-sede" value={d.sede_nome} onChange={(e) => set('sede_nome', e.target.value)} className={`${inputBase} border-gray-300 bg-white`}>
+              <option value="">Nessuna sede indicata</option>
+              {sedi.map((s) => (
+                <option key={s.id} value={s.nome}>{s.nome}</option>
+              ))}
+              {d.sede_nome && !sedi.some((s) => s.nome === d.sede_nome) && <option value={d.sede_nome}>{d.sede_nome}</option>}
+            </select>
+            {!sedeAperta ? (
+              <button
+                type="button"
+                onClick={() => setSedeAperta(true)}
+                className="mt-1.5 inline-flex min-h-[36px] items-center gap-1 text-[13px] font-semibold text-bronze-700 hover:underline"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden /> Aggiungi nuova sede
+              </button>
+            ) : (
+            <div className="mt-2 flex flex-col gap-1.5 sm:flex-row">
+              <input
+                autoFocus
+                aria-label="Nome della nuova sede"
+                value={nuovaSede}
+                onChange={(e) => { setNuovaSede(e.target.value); setErroreSede(''); }}
+                placeholder="Nuova sede (es. Sede di Carpi)"
+                className={`${inputBase} w-full border-gray-300 bg-white`}
+              />
+              <div className="flex shrink-0 gap-1.5">
+              <button
+                type="button"
+                disabled={!nuovaSede.trim()}
+                onClick={async () => {
+                  const nome = nuovaSede.trim();
+                  const errore = await onNuovaSede(nome);
+                  if (errore) setErroreSede(errore);
+                  else { set('sede_nome', nome); setNuovaSede(''); setSedeAperta(false); }
+                }}
+                className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-lg bg-night-800 px-3 text-[13px] font-semibold text-paper hover:bg-night-700 disabled:opacity-50 sm:flex-none"
+              >
+                <Plus className="h-3.5 w-3.5" /> Aggiungi
+              </button>
+              <button
+                type="button"
+                onClick={() => { setSedeAperta(false); setNuovaSede(''); setErroreSede(''); }}
+                className="min-h-[40px] rounded-lg px-3 text-[13px] font-semibold text-gray-600 hover:bg-gray-100"
+              >
+                Annulla
+              </button>
+              </div>
+            </div>
+            )}
+            {erroreSede && <p className="mt-1 text-[11px] font-semibold text-red-700">{erroreSede}</p>}
+          </div>
+          <div>
+            <Etichetta id="ed-tipo">Tipo di avviso</Etichetta>
+            <select id="ed-tipo" value={d.tipo_avviso} onChange={(e) => set('tipo_avviso', e.target.value as TipoAvviso)} className={`${inputBase} border-gray-300 bg-white`}>
+              {TIPI_AVVISO.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
           </div>
         </div>
       </section>

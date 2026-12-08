@@ -7,6 +7,8 @@ interface Props {
   manifestoId: string;
   nomeDefunto: string;
   pubblicato: boolean;
+  /** Pannello sempre aperto, senza la riga richiudibile: l'apertura la gestisce chi lo usa («Link e QR»). */
+  soloPannello?: boolean;
 }
 
 function esc(valore: string) {
@@ -23,8 +25,9 @@ function esc(valore: string) {
  * e locandina A5 da stampare. Serve all'agenzia per far arrivare parenti e conoscenti
  * sul manifesto senza dover spiegare nulla.
  */
-export function KitFamiglia({ manifestoId, nomeDefunto, pubblicato }: Props) {
-  const [aperto, setAperto] = useState(false);
+export function KitFamiglia({ manifestoId, nomeDefunto, pubblicato, soloPannello = false }: Props) {
+  const [apertoInterno, setAperto] = useState(false);
+  const aperto = soloPannello || apertoInterno;
   const [copiato, setCopiato] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
   // Sempre il dominio pubblico (VITE_PUBLIC_URL), mai quello da cui l'agenzia sta lavorando.
@@ -137,6 +140,7 @@ ${svgQr()}
 
   return (
     <div className="mt-3 border-t border-line-soft pt-3">
+      {!soloPannello && (
       <button
         onClick={() => setAperto((v) => !v)}
         aria-expanded={aperto}
@@ -145,9 +149,10 @@ ${svgQr()}
         Link e QR code per la famiglia
         <ChevronDown className={`h-4 w-4 transition-transform ${aperto ? 'rotate-180' : ''}`} />
       </button>
+      )}
 
       {aperto && (
-        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className={`${soloPannello ? '' : 'mt-3 '}flex flex-col gap-4 sm:flex-row sm:items-start`}>
           <div ref={qrRef} className="shrink-0 rounded-md border border-stone-200 bg-white p-2">
             <QRCodeSVG value={urlQr} size={132} level="M" marginSize={0} />
           </div>

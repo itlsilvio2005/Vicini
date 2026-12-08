@@ -84,7 +84,7 @@ body {
 /* L'header resta fuori: deve tenere sticky + z-50 di Tailwind, altrimenti questa regola
    (fuori dai layer, quindi più forte delle classi) lo rende "relative z-1" e il contenuto
    della pagina copre il pannello della campanella. */
-.paper-ambient > *:not(header) {
+.paper-ambient > *:not(header):not([role="dialog"]) {
   position: relative;
   z-index: 1;
 }

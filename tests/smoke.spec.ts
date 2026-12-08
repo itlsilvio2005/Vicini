@@ -1569,6 +1569,8 @@ test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nel
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
   await expect(page.getByTestId('riga-manifesto')).toContainText('Nicolò Bianchi');
   // Pubblicato: si ritira, non si elimina
+  // Ritira ed Elimina stanno nel menu «⋯» della card
+  await page.getByRole('button', { name: 'Altre azioni per Nicolò Bianchi' }).click();
   await expect(page.getByRole('button', { name: 'Elimina Nicolò Bianchi' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ritira' }).click();
   const conferma = page.getByRole('alertdialog');
@@ -1586,6 +1588,7 @@ test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nel
   await page.getByRole('tab', { name: /Bozze/ }).click();
   await expect(page).toHaveURL(/\/dashboard-agenzia\/manifesti\?stato=bozza$/);
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Altre azioni per Anna Bozza' }).click();
   await page.getByRole('button', { name: 'Elimina Anna Bozza' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Elimina' }).click();
   await expect.poll(() => cancellati).toBe(1);
@@ -1594,6 +1597,7 @@ test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nel
   // Link diretto a una scheda
   await page.goto('/dashboard-agenzia/manifesti?stato=archiviato');
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
+  await page.getByRole('button', { name: /^Altre azioni per / }).click();
   await expect(page.getByRole('button', { name: 'Togli dal link' })).toBeVisible();
   expect(errori).toEqual([]);
 });
@@ -1721,5 +1725,24 @@ test('ricerca per nome: senza accenti, parole in qualsiasi ordine, archiviati a 
   await page.getByRole('button', { name: 'Vedi tutti i manifesti' }).click();
   await expect(page).toHaveURL(/\/bacheca$/);
   await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('telefono: menu del sito a tendina con voci grandi, chiude cambiando pagina, apre l\'assistente', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await supabaseFinto(page);
+  await page.goto('/bacheca');
+  await page.getByRole('button', { name: 'Menu del sito' }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu del sito' });
+  await expect(menu).toBeVisible();
+  const voce = menu.getByRole('button', { name: 'Imprese funebri' });
+  expect((await voce.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await voce.click();
+  await expect(page).toHaveURL(/\/imprese$/);
+  await expect(menu).toHaveCount(0);
+  await page.getByRole('button', { name: 'Menu del sito' }).click();
+  await menu.getByRole('button', { name: 'Hai una domanda?' }).click();
+  await expect(page.getByRole('dialog', { name: 'Assistente di Vicini' })).toBeVisible();
   expect(errori).toEqual([]);
 });

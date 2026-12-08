@@ -37,6 +37,9 @@ export interface AvvisoCampanella {
 }
 
 const CHIAVE_COMPATTA = 'vicini_sidebar_compatta';
+const CHIAVE_SERVIZI = 'vicini_sidebar_servizi_chiusi';
+/** Nota delle voci che finiscono in «Servizi aggiuntivi». */
+export const NOTA_DA_ATTIVARE = 'da attivare';
 
 function leggiCompatta(): boolean {
   try {
@@ -65,6 +68,7 @@ export function ShellGestionale({
   vociUtente,
   onEsci,
   scorciatoie = [],
+  ricercaPropria = false,
   children,
 }: {
   marchio: { nome: string; logoUrl?: string | null; nota?: string };
@@ -80,6 +84,8 @@ export function ShellGestionale({
   vociUtente: { etichetta: string; icona: ReactNode; azione: () => void }[];
   onEsci: () => void;
   scorciatoie?: Scorciatoia[];
+  /** La pagina ha già una sua ricerca: su telefono la barra in alto mostra il logo al posto della ricerca globale. */
+  ricercaPropria?: boolean;
   children: ReactNode;
 }) {
   const [compatta, setCompatta] = useState(leggiCompatta);
@@ -87,6 +93,13 @@ export function ShellGestionale({
   const [ricerca, setRicerca] = useState(false);
   const [menuAperto, setMenuAperto] = useState<'campanella' | 'utente' | null>(null);
   const [aiuto, setAiuto] = useState(false);
+  const [serviziChiusi, setServiziChiusi] = useState(() => {
+    try {
+      return localStorage.getItem(CHIAVE_SERVIZI) === '1';
+    } catch {
+      return false;
+    }
+  });
   const menuRef = useRef<HTMLDivElement>(null);
   const sequenza = useRef<{ tasto: string; quando: number } | null>(null);
   const scorciatoieRef = useRef(scorciatoie);
@@ -170,6 +183,49 @@ export function ShellGestionale({
 
   const totaleAvvisi = campanella?.avvisi.length ?? 0;
 
+  // I servizi spenti escono dai loro gruppi e finiscono in una sezione richiudibile in fondo.
+  const gruppiAttivi = gruppi
+    .map((g) => ({ ...g, voci: g.voci.filter((v) => v.nota !== NOTA_DA_ATTIVARE) }))
+    .filter((g) => g.voci.length > 0);
+  const daAttivare = gruppi.flatMap((g) => g.voci.filter((v) => v.nota === NOTA_DA_ATTIVARE));
+  const serviziVisibili = !serviziChiusi || daAttivare.some((v) => v.id === attiva);
+  const cambiaServizi = () => {
+    const chiusi = serviziVisibili;
+    setServiziChiusi(chiusi);
+    try {
+      localStorage.setItem(CHIAVE_SERVIZI, chiusi ? '1' : '0');
+    } catch {
+      /* navigazione privata */
+    }
+  };
+
+  const voce = (v: VoceMenu, stretta: boolean) => {
+    const sel = v.id === attiva;
+    return (
+      <li key={v.id}>
+        <button
+          onClick={() => vai(v.id)}
+          aria-current={sel ? 'page' : undefined}
+          title={stretta ? v.etichetta : undefined}
+          className={`relative flex min-h-[40px] w-full items-center gap-3 rounded-md px-3 text-[13.5px] font-medium transition-colors ${
+            stretta ? 'justify-center' : ''
+          } ${sel ? 'bg-night-700 text-paper' : 'text-mist hover:bg-night-800 hover:text-paper'}`}
+        >
+          {sel && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-bronze-400" aria-hidden="true" />}
+          <span className={`shrink-0 ${sel ? 'text-bronze-300' : ''}`}>{v.icona}</span>
+          {!stretta && <span className="truncate">{v.etichetta}</span>}
+          {!stretta && v.nota && !v.badge && (
+            <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
+          )}
+          {!stretta && <Badge n={v.badge ?? 0} />}
+          {stretta && (v.badge ?? 0) > 0 && (
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" aria-label={`${v.badge} da gestire`} />
+          )}
+        </button>
+      </li>
+    );
+  };
+
   const barra = (inCassetto: boolean) => {
     const stretta = compatta && !inCassetto;
     return (
@@ -208,43 +264,31 @@ export function ShellGestionale({
         </div>
 
         <nav className="nice-scroll flex-1 overflow-y-auto px-2 py-3" aria-label="Sezioni">
-          {gruppi.map((g) => (
+          {gruppiAttivi.map((g) => (
             <div key={g.titolo} className="mb-3">
               {stretta ? (
                 <div className="mx-3 mb-2 border-t border-night-800" aria-hidden="true" />
               ) : (
                 <p className="px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-mist-dark">{g.titolo}</p>
               )}
-              <ul className="space-y-0.5">
-                {g.voci.map((v) => {
-                  const sel = v.id === attiva;
-                  return (
-                    <li key={v.id}>
-                      <button
-                        onClick={() => vai(v.id)}
-                        aria-current={sel ? 'page' : undefined}
-                        title={stretta ? v.etichetta : undefined}
-                        className={`relative flex min-h-[40px] w-full items-center gap-3 rounded-md px-3 text-[13.5px] font-medium transition-colors ${
-                          stretta ? 'justify-center' : ''
-                        } ${sel ? 'bg-night-700 text-paper' : 'text-mist hover:bg-night-800 hover:text-paper'}`}
-                      >
-                        {sel && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-bronze-400" aria-hidden="true" />}
-                        <span className={`shrink-0 ${sel ? 'text-bronze-300' : ''}`}>{v.icona}</span>
-                        {!stretta && <span className="truncate">{v.etichetta}</span>}
-                        {!stretta && v.nota && !v.badge && (
-                          <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
-                        )}
-                        {!stretta && <Badge n={v.badge ?? 0} />}
-                        {stretta && (v.badge ?? 0) > 0 && (
-                          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" aria-label={`${v.badge} da gestire`} />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ul className="space-y-0.5">{g.voci.map((v) => voce(v, stretta))}</ul>
             </div>
           ))}
+          {daAttivare.length > 0 && (
+            <div className="mb-3 border-t border-night-800 pt-3">
+              {!stretta && (
+                <button
+                  onClick={cambiaServizi}
+                  aria-expanded={serviziVisibili}
+                  className="flex min-h-[36px] w-full items-center justify-between rounded-md px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-mist-dark hover:text-paper"
+                >
+                  Servizi aggiuntivi
+                  <ChevronDown size={14} className={`transition-transform ${serviziVisibili ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+              )}
+              {(serviziVisibili || stretta) && <ul className="space-y-0.5">{daAttivare.map((v) => voce(v, stretta))}</ul>}
+            </div>
+          )}
         </nav>
 
         <a
@@ -295,9 +339,17 @@ export function ShellGestionale({
             {compatta ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
 
+          {ricercaPropria && (
+            <span className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-bronze-500/60 bg-night-800">
+                <Flame size={16} className="text-bronze-400" />
+              </span>
+              <span className="font-display text-[20px] font-semibold text-ink">Vicini</span>
+            </span>
+          )}
           <button
             onClick={() => setRicerca(true)}
-            className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-left text-[13px] text-ink-faint hover:border-bronze-400 sm:max-w-md"
+            className={`${ricercaPropria ? 'hidden sm:flex' : 'flex'} min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-left text-[13px] text-ink-faint hover:border-bronze-400 sm:max-w-md`}
             aria-label="Ricerca rapida (Ctrl+K)"
           >
             <Search size={15} className="shrink-0" />
