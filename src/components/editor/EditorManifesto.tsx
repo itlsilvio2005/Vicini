@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Eye, FileScan, Loader2, RotateCcw, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Eye, FileScan, Loader2, RotateCcw, Trash2, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase, type Manifesto } from '../../lib/supabase';
 import { useToast } from '../../lib';
 import { normalizzaLinkDiretta } from '../../lib/funerali';
@@ -64,6 +64,9 @@ export function FormManifesto({
   const iniziali = useMemo(() => (manifesto ? datiDaRiga(manifesto) : (iniziale ?? datiDaRiga(null))), [manifesto, iniziale]);
   const base = useRef<DatiEditor>(iniziali);
   const [d, setD] = useState<DatiEditor>(iniziali);
+  // Rosso sui campi obbligatori solo per un manifesto esistente o dopo aver provato a pubblicare: un modulo nuovo non parte tutto rosso.
+  const [mostraObbligatori, setMostraObbligatori] = useState(!!manifesto?.id);
+  const [infoAperta, setInfoAperta] = useState(false);
   const [scheda, setScheda] = useState<IdScheda>('dati');
 
   // Compilazioni automatiche: valgono finché chi scrive non modifica a mano il campo.
@@ -210,7 +213,7 @@ export function FormManifesto({
 
   /** Rosso = obbligatorio vuoto; ambra = letto dall'OCR (da verificare) o non letto. */
   const bordo = (campo: keyof DatiEditor) => {
-    if (vuoto(campo) && OBBLIGATORI.has(campo)) return 'border-red-400 bg-red-50/60';
+    if (mostraObbligatori && vuoto(campo) && OBBLIGATORI.has(campo)) return 'border-red-400 bg-red-50/60';
     if (vuoto(campo) && ocrEseguito && (CAMPI_OCR as readonly string[]).includes(campo === 'nome_visualizzato' ? 'nome_defunto' : campo)) {
       return 'border-amber-400 border-dashed bg-amber-50/60';
     }
@@ -218,7 +221,11 @@ export function FormManifesto({
     return 'border-gray-300 bg-white';
   };
   const nota = (campo: keyof DatiEditor): ReactNode => {
-    if (vuoto(campo) && OBBLIGATORI.has(campo)) return <p className="mt-1 text-[11px] font-semibold text-red-700">Obbligatorio per pubblicare</p>;
+    if (vuoto(campo) && OBBLIGATORI.has(campo)) {
+      return mostraObbligatori
+        ? <p className="mt-1 text-[11px] font-semibold text-red-700">Obbligatorio per pubblicare</p>
+        : <p className="mt-1 text-[11px] text-gray-500">Serve per pubblicare</p>;
+    }
     if (vuoto(campo) && ocrEseguito && (CAMPI_OCR as readonly string[]).includes(campo === 'nome_visualizzato' ? 'nome_defunto' : campo)) {
       return <p className="mt-1 text-[11px] text-amber-800">Non letto dall’OCR: compila se presente sul manifesto</p>;
     }
@@ -418,6 +425,7 @@ export function FormManifesto({
 
   const pubblica = async () => {
     if (mancanti.length) {
+      setMostraObbligatori(true);
       setBloccoPubblica(true);
       return;
     }
@@ -505,15 +513,15 @@ export function FormManifesto({
         </div>
 
         {/* 2. Barra rapida */}
-        <div className="flex flex-none flex-wrap items-center gap-2 border-b border-gray-200 bg-stone-50 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-none items-center gap-2 border-b border-gray-200 bg-stone-50 px-4 py-2.5 sm:px-6">
           <button
             type="button"
             onClick={() => inputOcr.current?.click()}
             disabled={ocrInCorso}
-            className="flex items-center gap-2 rounded-lg bg-night-900 px-3.5 py-2 text-[12.5px] font-bold text-bronze-300 hover:bg-night-800 disabled:opacity-60"
+            className="flex min-h-[40px] min-w-0 items-center gap-2 whitespace-nowrap rounded-lg bg-night-900 px-3 text-[12.5px] font-bold text-bronze-300 hover:bg-night-800 disabled:opacity-60"
           >
-            {ocrInCorso ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileScan className="h-4 w-4" />}
-            {ocrInCorso ? `Lettura in corso… ${progressoOcr}%` : 'Importa da Epigrafe (AI OCR)'}
+            {ocrInCorso ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileScan className="h-4 w-4 shrink-0" />}
+            {ocrInCorso ? `Lettura in corso… ${progressoOcr}%` : 'Importa da epigrafe (AI OCR)'}
           </button>
           <input
             ref={inputOcr}
@@ -523,10 +531,15 @@ export function FormManifesto({
             data-testid="input-ocr-epigrafe"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importaDaEpigrafe(f); }}
           />
-          <button type="button" onClick={() => setAnteprima(true)} className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[12.5px] font-bold text-gray-800 hover:border-bronze-500">
-            <Eye className="h-4 w-4" /> Anteprima pubblicazione
+          <button
+            type="button"
+            onClick={() => setAnteprima(true)}
+            aria-label="Anteprima pubblicazione"
+            className="flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 text-[12.5px] font-bold text-gray-800 hover:border-bronze-500"
+          >
+            <Eye className="h-4 w-4" aria-hidden /> Anteprima
           </button>
-          <span className="ml-auto text-[11.5px] text-gray-500">L&apos;OCR compila solo ciò che legge con certezza e salva sempre una bozza.</span>
+          <span className="ml-auto hidden text-[11.5px] text-gray-500 lg:block">L&apos;OCR compila solo ciò che legge con certezza e salva sempre una bozza.</span>
         </div>
 
         {/* 3. Banner bozza locale */}
@@ -564,7 +577,7 @@ export function FormManifesto({
                 }`}
               >
                 {s.etichetta}
-                {n > 0 && <span className="ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-red-100 px-1 text-[10px] font-bold text-red-700" title={`${n} campi obbligatori da compilare`}>{n}</span>}
+                {n > 0 && <span className={`ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold ${mostraObbligatori ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`} title={`${n} campi obbligatori da compilare`}>{n}</span>}
               </button>
             );
           })}
@@ -581,17 +594,33 @@ export function FormManifesto({
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" /> <span>{messaggioOcr}</span>
             </div>
           )}
-          <div className={`mb-5 rounded-xl border p-3 text-sm ${mancanti.length ? 'border-red-200 bg-red-50 text-red-900' : 'border-green-200 bg-green-50 text-green-900'}`} role="status">
-            {mancanti.length ? (
-              <>
-                <strong>Da compilare prima di pubblicare:</strong> {mancanti.map((m) => m.etichetta).join(', ')}.
-              </>
-            ) : (
-              <strong>Campi obbligatori compilati.</strong>
+          <div className={`mb-5 rounded-lg border px-3 py-2 text-[12.5px] ${mostraObbligatori && mancanti.length ? 'border-red-200 bg-red-50 text-red-900' : 'border-gray-200 bg-gray-50 text-gray-700'}`} role="status">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="min-w-0 flex-1">
+                {mostraObbligatori && mancanti.length ? (
+                  <><strong>Mancano per pubblicare:</strong> {mancanti.map((m) => m.etichetta).join(', ')}.</>
+                ) : !mancanti.length ? (
+                  <span className="text-green-800">Campi obbligatori compilati.</span>
+                ) : (
+                  <>Campi obbligatori contrassegnati con <strong>*</strong></>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setInfoAperta((v) => !v)}
+                aria-expanded={infoAperta}
+                className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-gray-600 hover:text-gray-900"
+              >
+                {infoAperta ? 'Meno' : 'Dettagli'}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${infoAperta ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+            </div>
+            {infoAperta && (
+              <div className="mt-1.5 space-y-1 border-t border-gray-200 pt-1.5 text-gray-600">
+                {mancanti.length > 0 && !mostraObbligatori && <p>Da compilare prima di pubblicare: {mancanti.map((m) => m.etichetta).join(', ')}.</p>}
+                <p>«Salva bozza» non rende nulla pubblico. Il manifesto diventa visibile solo con «Pubblica» e la tua conferma.</p>
+              </div>
             )}
-            <span className="mt-0.5 block text-gray-600">
-              «Salva bozza» non rende nulla pubblico. Il manifesto diventa visibile solo con «Pubblica» e la tua conferma.
-            </span>
           </div>
           {contenuto}
         </div>

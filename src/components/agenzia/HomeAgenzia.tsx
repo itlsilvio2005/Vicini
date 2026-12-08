@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarHeart, CheckCircle2, Church, Circle, Eye, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText, X,
+  CalendarHeart, CheckCircle2, ChevronDown, Church, Circle, Plus, Eye, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText, X,
 } from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
 import { Kpi, SelettorePeriodo, STATO_MANIFESTO, TitoloPagina, dataOra, inizioPeriodo, statoManifesto, type Periodo } from '../gestionale/ui';
@@ -60,6 +60,7 @@ export function HomeAgenzia({
       return false;
     }
   });
+  const [passiAperti, setPassiAperti] = useState(false);
   const [cordogliPerManifesto, setCordogliPerManifesto] = useState<Record<string, number>>({});
 
   const carica = useCallback(async () => {
@@ -183,6 +184,13 @@ export function HomeAgenzia({
             >
               <RefreshCw size={16} />
             </button>
+            {/* Su telefono «Nuovo manifesto» è nelle azioni principali subito sotto. */}
+            <button
+              onClick={() => onNuovoManifesto(false)}
+              className="hidden min-h-[44px] items-center gap-2 rounded-lg bg-night-800 px-4 text-[13.5px] font-semibold text-paper hover:bg-night-700 lg:inline-flex"
+            >
+              <Plus size={16} aria-hidden /> Nuovo manifesto
+            </button>
           </>
         }
       />
@@ -190,22 +198,30 @@ export function HomeAgenzia({
       {errore && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700" role="alert">{errore}</p>}
 
       {mostraGuida && (
-        <section aria-label="Primi passi" className="mb-8 rounded-xl border border-bronze-300 bg-bronze-50/60 p-4 sm:p-5" data-testid="guida-avvio">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-semibold text-ink">Per partire bene</h2>
-              <p className="text-[13px] text-ink-soft">
-                {passiFatti} di {passi.length} passi fatti. Le famiglie vedono la tua impresa su ogni manifesto.
-              </p>
+        <section aria-label="Primi passi" className="mb-6 rounded-xl border border-bronze-300/70 bg-bronze-50/60 px-4 py-3" data-testid="guida-avvio">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 className="w-full text-[14px] font-semibold text-ink sm:w-auto">
+              Per partire bene <span className="font-normal text-ink-soft">· {passiFatti} di {passi.length} passi completati</span>
+            </h2>
+            <div className="h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+              <div className="h-full rounded-full bg-bronze-500" style={{ width: `${Math.round((passiFatti / passi.length) * 100)}%` }} />
             </div>
-            <button onClick={chiudiGuida} aria-label="Nascondi la guida" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-paper-deep">
-              <X size={16} />
-            </button>
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                onClick={() => setPassiAperti((v) => !v)}
+                aria-expanded={passiAperti}
+                aria-controls="passi-avvio"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 text-[13px] font-semibold text-bronze-800 hover:bg-card"
+              >
+                {passiAperti ? 'Nascondi passi' : 'Mostra passi'}
+                <ChevronDown size={14} className={`transition-transform ${passiAperti ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+              <button onClick={chiudiGuida} aria-label="Nascondi la guida" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-paper-deep">
+                <X size={16} />
+              </button>
+            </div>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
-            <div className="h-full rounded-full bg-bronze-500" style={{ width: `${Math.round((passiFatti / passi.length) * 100)}%` }} />
-          </div>
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          <ul id="passi-avvio" hidden={!passiAperti} className="mt-2 grid gap-1 border-t border-bronze-200 pt-2 sm:grid-cols-2">
             {passi.map((p) => (
               <li key={p.id}>
                 <button
@@ -224,34 +240,45 @@ export function HomeAgenzia({
         </section>
       )}
 
-      <section aria-label="Numeri del periodo" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="flex flex-col">
+      <section aria-label="Numeri del periodo" className="order-2 mb-8 grid grid-cols-2 gap-3 lg:order-1 lg:grid-cols-4">
         <Kpi testId="kpi-pubblicati" icona={<ScrollText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
         <Kpi testId="kpi-cordogli" icona={<HeartHandshake size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
         <Kpi testId="kpi-omaggi" icona={<Flower2 size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori virtuali" />
         <Kpi testId="kpi-visite" icona={<Eye size={15} />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} confronto={confronti.visite} nota="Una per persona ogni 30 minuti" />
       </section>
 
-      <section aria-label="Azioni rapide" className="mb-8">
-        <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Azioni rapide</h2>
+      <section aria-label="Azioni rapide" className="order-1 mb-6 lg:order-2 lg:mb-8">
+        <h2 className="mb-3 hidden text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint lg:block">Azioni rapide</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {azioni.map((a) => (
-            <button
-              key={a.id}
-              onClick={a.fai}
-              className="group relative flex min-h-[120px] flex-col items-start gap-2 rounded-xl border border-line bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-bronze-500 hover:shadow-md"
-            >
-              <span className="grid h-10 w-10 place-items-center rounded-lg bg-night-800 text-bronze-300">{a.icona}</span>
-              <span className="text-[14.5px] font-semibold text-ink">{a.testo}</span>
-              <span className="text-[12px] text-ink-faint">{a.nota}</span>
-              {!!a.badge && a.badge > 0 && (
-                <span className="absolute right-3 top-3 min-w-[22px] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold text-white" aria-label={`${a.badge} cordogli in attesa`}>
-                  {a.badge > 99 ? '99+' : a.badge}
+          {azioni.map((a) => {
+            const primaria = a.id === 'nuovo' || a.id === 'ocr';
+            return (
+              <button
+                key={a.id}
+                onClick={a.fai}
+                className={`group relative flex flex-col items-start rounded-xl border text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+                  primaria
+                    ? 'min-h-[104px] gap-2 border-night-800 bg-night-800 p-4 text-paper hover:bg-night-700 lg:min-h-[120px]'
+                    : 'min-h-[64px] flex-row items-center gap-3 border-line bg-card px-3 py-2.5 hover:border-bronze-500 lg:min-h-[120px] lg:flex-col lg:items-start lg:gap-2 lg:p-4'
+                }`}
+              >
+                <span className={`grid shrink-0 place-items-center rounded-lg ${primaria ? 'h-10 w-10 bg-night-700 text-bronze-300' : 'h-9 w-9 bg-paper-deep text-bronze-700 lg:h-10 lg:w-10'}`}>{a.icona}</span>
+                <span className="min-w-0">
+                  <span className={`block font-semibold ${primaria ? 'text-[15px] text-paper' : 'text-[13.5px] text-ink lg:text-[14.5px]'}`}>{a.testo}</span>
+                  <span className={`block text-[12px] ${primaria ? 'text-mist' : 'hidden text-ink-faint lg:block'}`}>{a.nota}</span>
                 </span>
-              )}
-            </button>
-          ))}
+                {!!a.badge && a.badge > 0 && (
+                  <span className="absolute right-2 top-2 min-w-[22px] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold text-white" aria-label={`${a.badge} cordogli in attesa`}>
+                    {a.badge > 99 ? '99+' : a.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </section>
+      </div>
 
       <section aria-label="Da fare" className="mb-8" data-testid="agenda">
         <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Da fare</h2>

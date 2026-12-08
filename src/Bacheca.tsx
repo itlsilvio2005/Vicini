@@ -43,6 +43,7 @@ import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifes
 import { hrefTelefono } from "./lib/profiloAgenzia";
 import { cerimoniaSvolta } from "./lib/dataFunerale";
 import { nomeServizioDiretta } from "./lib/funerali";
+import { linkMaps } from "./lib/editorManifesto";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { AvvisoTestuale, EpigrafeOriginale } from "./components/TestoManifesto";
@@ -76,7 +77,7 @@ function urlManifesto(m: Manifesto) {
 }
 
 /** Condivisione nativa (menu del telefono) o, in alternativa, copia del link negli appunti. */
-function CopiaLinkBtn({ m, className = "" }: { m: Manifesto; className?: string }) {
+function CopiaLinkBtn({ m, className = "", etichetta }: { m: Manifesto; className?: string; etichetta?: string }) {
   const toast = useToast();
   const condividi = async () => {
     const url = urlManifesto(m);
@@ -96,11 +97,12 @@ function CopiaLinkBtn({ m, className = "" }: { m: Manifesto; className?: string 
   return (
     <button
       onClick={condividi}
-      aria-label="Condividi o copia il link del manifesto"
+      aria-label={etichetta ? undefined : "Condividi o copia il link del manifesto"}
       title="Condividi o copia il link"
       className={className}
     >
-      <Link2 size={16} />
+      <Link2 size={etichetta ? 14 : 16} aria-hidden={etichetta ? true : undefined} />
+      {etichetta}
     </button>
   );
 }
@@ -200,7 +202,22 @@ function Candle({ className = "h-36 sm:h-44" }: { className?: string }) {
 
 /* ---------------- Band di apertura ---------------- */
 
-function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
+function useSchermoLargo(): boolean {
+  const query = "(min-width: 640px)";
+  const [largo, setLargo] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const aggiorna = () => setLargo(mq.matches);
+    aggiorna();
+    mq.addEventListener("change", aggiorna);
+    return () => mq.removeEventListener("change", aggiorna);
+  }, []);
+  return largo;
+}
+
+function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string; onQ: (v: string) => void }) {
+  // Su telefono il ticker non c'è proprio: niente movimento e niente testo nascosto.
+  const schermoLargo = useSchermoLargo();
   const oggi = new Date().toLocaleDateString("it-IT", {
     weekday: "long",
     day: "numeric",
@@ -221,46 +238,33 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
 
-      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
-        <div>
-          <p className="flex flex-wrap items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
-            <Flame size={13} className="text-bronze-400" />
-            Bacheca digitale dei necrologi · Provincia di Modena
+      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-7 pt-7 sm:px-6 sm:pb-10 sm:pt-10 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
+        <div className="text-center sm:text-left">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-bronze-300">
+            <span className="sm:hidden">Provincia di Modena</span>
+            <span className="hidden sm:inline">Bacheca digitale dei necrologi · Provincia di Modena</span>
           </p>
-          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.03] sm:text-5xl lg:text-[54px]">
+          <h1 className="mt-3 font-display text-[31px] font-semibold leading-[1.08] sm:mt-4 sm:text-5xl lg:text-[54px]">
             I necrologi del territorio,
             <em className="italic text-bronze-300"> sempre aggiornati.</em>
           </h1>
-          <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-mist">
+          <p className="mt-4 hidden max-w-xl text-[14px] leading-relaxed text-mist sm:block">
             Consulta gli avvisi funebri pubblicati direttamente dalle imprese locali, trova subito orari e indicazioni per la
             cerimonia e lascia un pensiero di cordoglio alla famiglia.
           </p>
-          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
-            <a
-              href="#necrologi"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 bg-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-night-950 transition hover:border-bronze-400 hover:bg-bronze-400 active:scale-[0.98]"
-            >
-              Consulta i necrologi <ArrowRight size={15} />
-            </a>
+          <div className="mt-5 sm:mt-6">
+            <CampoRicercaNome valore={q} onCambia={onQ} />
+          </div>
+          <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
             <Link
               to="/oggi"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-night-600 px-5 py-2.5 text-[13.5px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300"
+              className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-bronze-300 underline decoration-bronze-500/60 underline-offset-4 transition hover:text-bronze-200"
             >
-              <CalendarClock size={15} /> Funerali di oggi
+              <CalendarClock size={15} aria-hidden /> Funerali di oggi
             </Link>
-            <a
-              href="#area-agenzie"
-              className="link-rule text-[12.5px] font-medium text-mist transition hover:text-bronze-300"
-            >
-              Sei un&apos;impresa funebre? Scopri l&apos;area agenzie
-            </a>
-          </div>
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-mist/90">
-            <span className="flex items-center gap-2">
-              <span className="blink-dot h-1.5 w-1.5 rounded-full bg-bronze-400" /> Modena, {oggi}
-            </span>
-            <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>
+            <span className="flex items-center gap-2 text-[12.5px] text-mist/90">
+              <span className="blink-dot h-1.5 w-1.5 rounded-full bg-bronze-400" />
+              <span className="hidden sm:inline">Modena, {oggi} ·</span>
               {manifesti.length} {manifesti.length === 1 ? "manifesto in pubblicazione" : "manifesti in pubblicazione"}
             </span>
           </p>
@@ -276,7 +280,7 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
       </div>
 
       {/* ticker ultime pubblicazioni */}
-      {manifesti.length > 0 && (
+      {manifesti.length > 0 && schermoLargo && (
       <div className="relative border-t border-night-700 bg-night-950/85">
         <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6">
           <p className="flex shrink-0 items-center gap-2 border-r border-night-700 py-2.5 pr-4 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">
@@ -431,34 +435,50 @@ function useArchiviatiPerNome(q: string, comune: string | null): { righe: Archiv
 
 function CampoRicercaNome({ valore, onCambia }: { valore: string; onCambia: (v: string) => void }) {
   return (
-    <form role="search" className="relative w-full max-w-xl" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
-      <label htmlFor="cerca-nome" className="mb-1.5 block text-[13px] font-semibold text-ink">
+    <form
+      role="search"
+      className="relative mx-auto w-full max-w-xl sm:mx-0"
+      onSubmit={(e) => {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        document.getElementById("necrologi")?.scrollIntoView({ behavior: "smooth" });
+      }}
+    >
+      <label htmlFor="cerca-nome" className="sr-only">
         Cerca per nome
       </label>
-      <div className="relative">
-        <Search size={18} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
-        <input
-          id="cerca-nome"
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          spellCheck={false}
-          value={valore}
-          onChange={(e) => onCambia(e.target.value)}
-          placeholder="Nome o cognome del defunto"
-          className="w-full rounded-lg border border-line bg-card py-3 pl-11 pr-11 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-ink-faint focus:border-bronze-500 focus:ring-2 focus:ring-bronze-300/50 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {valore && (
-          <button
-            type="button"
-            onClick={() => onCambia("")}
-            aria-label="Cancella la ricerca"
-            className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-ink-faint transition hover:bg-paper-deep hover:text-ink"
-          >
-            <X size={16} />
-          </button>
-        )}
+      <div className="flex items-stretch gap-1.5 rounded-lg bg-card p-1.5 shadow-lg shadow-night-950/30">
+        <div className="relative flex-1">
+          <input
+            id="cerca-nome"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            spellCheck={false}
+            value={valore}
+            onChange={(e) => onCambia(e.target.value)}
+            placeholder="Cerca per nome o cognome…"
+            className="h-11 w-full rounded-md bg-transparent pl-3 pr-10 text-[16px] text-ink outline-none placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-bronze-300/60 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {valore && (
+            <button
+              type="button"
+              onClick={() => onCambia("")}
+              aria-label="Cancella la ricerca"
+              className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-ink-faint transition hover:bg-paper-deep hover:text-ink"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        <button
+          type="submit"
+          aria-label="Cerca"
+          className="grid h-11 w-12 shrink-0 place-items-center rounded-md bg-bronze-500 text-night-950 transition hover:bg-bronze-400"
+        >
+          <Search size={19} />
+        </button>
       </div>
     </form>
   );
@@ -469,6 +489,7 @@ export function Bacheca() {
   const { manifesti, tutti, stato } = useManifesti();
   const caricamento = stato === "caricamento";
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const q = params.get("q") ?? "";
   const cercaAttiva = paroleRicerca(q).length > 0;
   const impostaQ = (v: string) => {
@@ -521,13 +542,12 @@ export function Bacheca() {
         <meta property="og:description" content={descrizionePagina} />
         <meta property="og:url" content={urlPagina} />
       </Helmet>
-      <BachecaBand manifesti={manifesti} />
-      {!comuneAttivo && <FasciaFiducia />}
+      <BachecaBand manifesti={manifesti} q={q} onQ={impostaQ} />
 
       <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
           <h2 className="font-display text-2xl font-semibold text-ink">
-            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Cerca un necrologio"}
+            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Necrologi in pubblicazione"}
           </h2>
           <span className="h-px flex-1 bg-line" />
           {comuneAttivo && (
@@ -535,10 +555,6 @@ export function Bacheca() {
               Vedi tutti
             </Link>
           )}
-        </div>
-
-        <div className="mb-6">
-          <CampoRicercaNome valore={q} onCambia={impostaQ} />
         </div>
 
         <div className="mb-6">
@@ -578,7 +594,7 @@ export function Bacheca() {
             >
               Tutti <span className="ml-1 opacity-70">{manifesti.length}</span>
             </Link>
-            {COMUNI.map((c) => {
+            {COMUNI.filter((c) => (counts.get(c) ?? 0) > 0 || comuneAttivo === c).map((c) => {
               const n = counts.get(c) ?? 0;
               const attivo = comuneAttivo === c;
               return (
@@ -590,12 +606,29 @@ export function Bacheca() {
                     attivo
                       ? "border-night-800 bg-night-800 text-paper shadow-md"
                       : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
-                  } ${n === 0 ? "opacity-50" : ""}`}
+                  }`}
                 >
                   {c} <span className="ml-1 opacity-70">{n}</span>
                 </Link>
               );
             })}
+            {COMUNI.some((c) => (counts.get(c) ?? 0) === 0 && comuneAttivo !== c) && (
+              <label className="relative">
+                <span className="sr-only">Altri comuni</span>
+                <select
+                  value=""
+                  onChange={(e) => e.target.value && navigate(`/bacheca/${e.target.value}${q ? `?q=${encodeURIComponent(q)}` : ""}`)}
+                  className="h-[38px] cursor-pointer rounded-full border border-line-soft bg-transparent pl-4 pr-8 text-[13px] font-medium text-ink-soft transition hover:border-bronze-500"
+                >
+                  <option value="">Altri comuni</option>
+                  {COMUNI.filter((c) => (counts.get(c) ?? 0) === 0 && comuneAttivo !== c).map((c) => (
+                    <option key={c} value={slug(c)}>
+                      {c} (nessun manifesto)
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </Reveal>
         )}
 
@@ -670,6 +703,7 @@ export function Bacheca() {
           </p>
         )}
       </div>
+      {!comuneAttivo && !cercaAttiva && <FasciaFiducia />}
       {!comuneAttivo && <SezioneAgenzie />}
     </div>
   );
@@ -684,17 +718,22 @@ function ManifestoCard({
   m: Manifesto;
   delay: number;
 }) {
-  const [aperto, setAperto] = useState(false);
+  const navigate = useNavigate();
   const [qrOpen, setQrOpen] = useState(false);
   const [cordoglioOpen, setCordoglioOpen] = useState(false);
   const pensieriM = usePensieriDi(m);
   const agenzia = infoAgenzia(m);
-  const IconRito = m.rito === "Musulmano" ? MoonStar : Church;
   const svolta = cerimoniaSvolta(m.funeraleData);
+  // Un clic sulla card (fuori da pulsanti e link) apre la pagina completa del manifesto.
+  const apri = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("a, button, input, select, textarea, label, [role='dialog']")) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(`/manifesto/${m.id}`);
+  };
 
   return (
     <Reveal as="article" delay={delay} className="flex">
-      <div className="card-lift group flex w-full flex-col overflow-hidden rounded-xl border border-line bg-card">
+      <div onClick={apri} className="card-lift group flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-line bg-card">
         <div className="h-[3px] w-full bg-gradient-to-r from-bronze-600 via-bronze-400 to-bronze-600" />
 
         <div className="flex-1 px-5 pb-4 pt-5 sm:px-6">
@@ -705,18 +744,12 @@ function ManifestoCard({
                 {m.nome}
               </Link>
               <p className="mt-0.5 text-[13.5px] font-medium text-ink">
-                di anni {m.anni} · {m.nascita} — {m.morte}
+                di anni {m.anni} · {m.nascita ? `${m.nascita} — ${m.morte}` : `† ${m.morte}`}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Badge tone="night">
-                  <MapPin size={11} /> {m.comune}
-                </Badge>
-                <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
-                  <IconRito size={11} /> Rito {(m.rito ?? "").toLowerCase()}
-                </Badge>
-                <Badge tone="neutral">{m.pubblicato}</Badge>
-                {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
-              </div>
+              <p className="mt-1 text-[13px] text-ink-soft">
+                {[m.comune, m.rito ? `Rito ${m.rito.toLowerCase()}` : null].filter(Boolean).join(" · ")}
+              </p>
+              {svolta && <div className="mt-2"><Badge tone="amber">Cerimonia già svolta</Badge></div>}
             </div>
           </div>
 
@@ -741,40 +774,6 @@ function ManifestoCard({
                 {m.cameraArdente.luogo} · <strong className="font-semibold text-ink-soft">{m.cameraArdente.orari}</strong>
               </span>
             </p>
-          </div>
-
-          {/* accordion dettagli */}
-          <button
-            onClick={() => setAperto((v) => !v)}
-            aria-expanded={aperto}
-            className="mt-3 flex w-full items-center justify-between rounded-md border border-line bg-card px-3.5 py-2 text-[12px] font-bold uppercase tracking-[0.14em] text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
-          >
-            Dettagli: camera ardente · cerimonia · {m.commiato.tipo.toLowerCase()}
-            <ChevronDown size={15} className={`transition-transform duration-300 ${aperto ? "rotate-180 text-bronze-600" : ""}`} />
-          </button>
-          <div className={`grid transition-all duration-500 ease-out ${aperto ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-            <div className="overflow-hidden">
-              <div className="space-y-3.5 border-t border-line-soft pt-3.5">
-                <InfoBlock
-                  icon={<Clock3 size={14} />}
-                  label="Camera Ardente"
-                  rows={[m.cameraArdente.luogo, m.cameraArdente.indirizzo]}
-                  orari={m.cameraArdente.orari}
-                  nota={m.cameraArdente.indicazioni}
-                />
-                <InfoBlock
-                  icon={<IconRito size={14} />}
-                  label={m.rito === "Musulmano" ? "Preghiera / Cerimonia" : "Funerale / Cerimonia"}
-                  rows={[`${m.funerale.giorno} — ore ${m.funerale.ora}`, m.funerale.luogo, m.funerale.indirizzo]}
-                  nota={m.funerale.dettagli}
-                />
-                <InfoBlock
-                  icon={<Landmark size={14} />}
-                  label={m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo}
-                  rows={[m.commiato.luogo, m.commiato.cimitero]}
-                />
-              </div>
-            </div>
           </div>
 
           {!m.cordogliNascosti && pensieriM.length > 0 && (
@@ -844,7 +843,6 @@ function ManifestoCard({
                   <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                     Inquadra per lasciare un pensiero dal cellulare.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10.5px] text-ink-faint">{urlPubblico().replace(/^https?:\/\//, "")}/manifesto/{m.id}</p>
                 </div>
                 <ChevronDown
                   size={16}
@@ -867,8 +865,8 @@ function ManifestoCard({
               </>
             )}
           </span>
-          <Link to={`/manifesto/${m.id}`} className="flex shrink-0 items-center gap-1 font-bold text-bronze-600 hover:text-bronze-700">
-            Scheda <ArrowRight size={11} />
+          <Link to={`/manifesto/${m.id}`} className="flex min-h-[36px] shrink-0 items-center gap-1 text-[12px] font-bold text-bronze-700 hover:text-bronze-800">
+            Apri manifesto <ArrowRight size={12} aria-hidden />
           </Link>
         </p>
       </div>
@@ -968,6 +966,7 @@ export function ManifestoDettaglio() {
 export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; anteprima?: boolean }) {
   const navigate = useNavigate();
   const [cordoglioOpen, setCordoglioOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const pensieriM = usePensieriDi(m);
   const archiviato = !!m.archiviato;
   const svolta = !archiviato && cerimoniaSvolta(m.funeraleData);
@@ -1030,28 +1029,24 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                 {!m.nascita && m.morte ? "† " : ""}
                 {m.morte}
               </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Badge tone="night">
-                  <MapPin size={11} /> Comune di {m.comune}
-                  {m.localita ? ` · ${m.localita}` : ""}
-                </Badge>
-                {m.altriComuni?.map((c) => (
-                  <Badge key={c} tone="neutral">
-                    <MapPin size={11} /> {c}
-                  </Badge>
-                ))}
-                {m.rito && (
-                  <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
-                    <IconRito size={11} /> Rito {(m.rito ?? "").toLowerCase()}
-                  </Badge>
-                )}
-                <Badge tone="neutral">Pubblicato {m.pubblicato.toLowerCase()}</Badge>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-night-600/70 bg-night-800/70 px-2.5 py-1 text-[12.5px] text-mist">
+                  {[
+                    m.localita ? `${m.comune} · ${m.localita}` : m.comune,
+                    ...(m.altriComuni ?? []),
+                    m.rito ? `Rito ${m.rito.toLowerCase()}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
                 {archiviato && (
-                  <Badge tone="amber">
-                    <Archive size={11} /> Archiviato
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">
+                    <Archive size={11} aria-hidden /> Archiviato
+                  </span>
                 )}
-                {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
+                {svolta && (
+                  <span className="rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">Cerimonia già svolta</span>
+                )}
               </div>
             </div>
           </div>
@@ -1077,9 +1072,56 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
         </div>
       )}
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.15fr_0.85fr] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
+        {/* azioni: su telefono subito sotto l'intestazione, su desktop nella colonna a destra */}
+        <div className="lg:col-start-2 lg:row-start-1">
+          {archiviato ? (
+            <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Condividi il ricordo</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4">
+                <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700">
+                  <WhatsAppIcon /> Condividi su WhatsApp
+                </a>
+                <CopiaLinkBtn m={m} etichetta="Copia link" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700" />
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-line bg-card p-4 sm:p-6">
+              <p className="hidden text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint lg:block">
+                {m.cordogliNascosti && m.omaggiNascosti ? "Condividi" : "Partecipa al cordoglio"}
+              </p>
+              {(!m.cordogliNascosti || !m.omaggiNascosti) && (
+                <div className="grid grid-cols-2 gap-2 lg:mt-3 lg:grid-cols-1">
+                  {!m.cordogliNascosti && (
+                    <button
+                      onClick={() => setCordoglioOpen(true)}
+                      className={`flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-night-700 bg-night-800 px-2 text-[13px] font-semibold text-paper sm:text-[13.5px] transition hover:border-bronze-500 hover:text-bronze-300 ${m.omaggiNascosti ? "col-span-2 lg:col-span-1" : ""}`}
+                    >
+                      <HeartHandshake size={15} /> Lascia un Pensiero
+                    </button>
+                  )}
+                  {!m.omaggiNascosti && (
+                    <div className={m.cordogliNascosti ? "col-span-2 lg:col-span-1" : ""}>
+                      <OmaggiVirtuali id={m.id} nome={m.nome} />
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 border-t border-line-soft pt-2 lg:mt-4">
+                <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700">
+                  <WhatsAppIcon /> <span className="sm:hidden">Condividi</span><span className="hidden sm:inline">Condividi su WhatsApp</span>
+                </a>
+                <CopiaLinkBtn m={m} etichetta="Copia link" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700" />
+                <button onClick={() => setQrOpen(true)} className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700 lg:hidden">
+                  <QrCode size={14} aria-hidden /> Mostra QR
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* colonna informazioni */}
-        <div>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <AvvisoTestuale m={m} />
           <SectionHeading
             num="—"
@@ -1098,6 +1140,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                   ]}
                   nota={m.partenza.chiusuraOra ? `Chiusura del feretro alle ore ${m.partenza.chiusuraOra}` : undefined}
                   maps={m.partenza.maps}
+                  cerca={[m.partenza.luogo, m.comune]}
                 />
                 <div className="border-t border-line-soft" />
               </>
@@ -1109,6 +1152,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               orari={m.cameraArdente.orari}
               nota={m.cameraArdente.indicazioni}
               maps={m.mapsCameraArdente}
+              cerca={[m.cameraArdente.luogo, m.cameraArdente.indirizzo, m.cameraArdente.indirizzo ? undefined : m.comune]}
             />
             <div className="border-t border-line-soft" />
             {m.rosario && (
@@ -1121,6 +1165,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                     m.rosario.luogo,
                   ]}
                   maps={m.rosario.maps}
+                  cerca={[m.rosario.luogo, m.comune]}
                 />
                 <div className="border-t border-line-soft" />
               </>
@@ -1131,6 +1176,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               rows={[`${m.funerale.giorno} — ore ${m.funerale.ora}`, m.funerale.luogo, m.funerale.indirizzo]}
               nota={m.funerale.dettagli}
               maps={m.mapsFunerale}
+              cerca={[m.funerale.luogo, m.funerale.indirizzo, m.funerale.indirizzo ? undefined : m.comune]}
             />
             <div className="border-t border-line-soft" />
             <InfoBlock
@@ -1144,6 +1190,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               ]}
               nota={m.sepoltura?.accompagnamento}
               maps={m.sepoltura?.maps}
+              cerca={[m.commiato.cimitero || m.commiato.luogo, m.commiato.cimitero && m.commiato.luogo ? m.commiato.luogo : m.comune]}
             />
           </div>
 
@@ -1190,8 +1237,16 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               </h3>
               <ul className="mt-4 space-y-3">
                 {pensieriM.length === 0 && (
-                  <li className="rounded-lg border border-dashed border-line bg-card p-6 text-center text-[13px] italic text-ink-faint">
-                    Nessun pensiero pubblicato: lascia tu il primo.
+                  <li className="rounded-lg border border-dashed border-line bg-card p-6 text-center">
+                    <p className="text-[13.5px] text-ink-soft">Nessun pensiero pubblicato.</p>
+                    {!anteprima && (
+                      <button
+                        onClick={() => setCordoglioOpen(true)}
+                        className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-line bg-paper px-4 text-[13.5px] font-semibold text-ink transition hover:border-bronze-500 hover:text-bronze-700"
+                      >
+                        <HeartHandshake size={15} aria-hidden /> Lascia tu il primo pensiero
+                      </button>
+                    )}
                   </li>
                 )}
                 {pensieriM.map((p, i) => (
@@ -1206,73 +1261,10 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               </ul>
             </>
           )}
+          <p className="mt-10 border-t border-line-soft pt-4 text-[12px] text-ink-faint">Pubblicato {m.pubblicato.toLowerCase()}</p>
         </div>
 
-        {/* colonna azioni */}
-        <div className="space-y-6 lg:sticky lg:top-32 lg:self-start">
-          {archiviato ? (
-            <div className="rounded-xl border border-line bg-card p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Condividi il ricordo</p>
-              <div className="mt-3 flex gap-2">
-                <a
-                  href={waLink(m)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Condividi su WhatsApp"
-                  className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-[#3d6b4f] transition hover:border-[#3d6b4f] hover:bg-[#3d6b4f]/10"
-                >
-                  <WhatsAppIcon />
-                </a>
-                <CopiaLinkBtn
-                  m={m}
-                  className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
-                />
-              </div>
-            </div>
-          ) : (
-          <>
-          <div className="rounded-xl border border-line bg-card p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">{m.cordogliNascosti && m.omaggiNascosti ? "Condividi" : "Partecipa al cordoglio"}</p>
-            {!m.omaggiNascosti && <div className="mt-3"><OmaggiVirtuali id={m.id} nome={m.nome} /></div>}
-            <div className="mt-2 flex gap-2">
-              {!m.cordogliNascosti && (
-              <button
-                onClick={() => setCordoglioOpen(true)}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-night-700 bg-night-800 px-3 text-[12.5px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300"
-              >
-                <HeartHandshake size={14} /> Lascia un Pensiero
-              </button>
-              )}
-              <a
-                href={waLink(m)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Condividi su WhatsApp"
-                className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-[#3d6b4f] transition hover:border-[#3d6b4f] hover:bg-[#3d6b4f]/10"
-              >
-                <WhatsAppIcon />
-              </a>
-              <CopiaLinkBtn
-                m={m}
-                className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
-              />
-            </div>
-          </div>
-
-          {/* QR manifesto */}
-          <div className="rounded-xl border border-dashed border-bronze-500/60 bg-card p-6 text-center">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-700">QR Code Manifesto</p>
-            <div className="mt-3 flex justify-center">
-              <QrVisual url={`${urlManifesto(m)}?da=qr`} size={150} />
-            </div>
-            <p className="mt-3 text-[12.5px] leading-relaxed text-ink-soft">
-              Inquadra per lasciare un pensiero dal cellulare.
-            </p>
-            <p className="mt-1.5 font-mono text-[11px] text-ink-faint">{urlPubblico().replace(/^https?:\/\//, "")}/manifesto/{m.id}</p>
-          </div>
-          </>
-          )}
-
+        <div className="space-y-6 lg:col-start-2 lg:row-start-2 lg:self-start">
           {/* agenzia: nome e logo portano alla scheda pubblica dell'impresa */}
           <div className="rounded-xl border border-line bg-card p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Pratica curata da</p>
@@ -1315,8 +1307,26 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               </Link>
             )}
           </div>
+
+          {/* QR compatto solo su desktop: da telefono si condivide il link o si apre «Mostra QR» */}
+          {!archiviato && (
+            <div className="hidden items-center gap-4 rounded-xl border border-line bg-card p-5 lg:flex">
+              <QrVisual url={`${urlManifesto(m)}?da=qr`} size={88} />
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-700">QR Code Manifesto</p>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">Inquadra con il telefono per aprire il manifesto e lasciare un pensiero.</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      <Modal open={qrOpen} onClose={() => setQrOpen(false)} labelledBy="qr-manifesto-titolo">
+        <ModalHeader id="qr-manifesto-titolo" title="QR Code Manifesto" sub="Fallo inquadrare a chi è con te per aprire il manifesto." onClose={() => setQrOpen(false)} />
+        <div className="flex justify-center px-6 py-6">
+          <QrVisual url={`${urlManifesto(m)}?da=qr`} size={220} />
+        </div>
+      </Modal>
 
       {!archiviato && !m.cordogliNascosti && <CordoglioModal manifesto={m} open={cordoglioOpen} onClose={() => setCordoglioOpen(false)} />}
     </div>
@@ -1359,6 +1369,7 @@ function InfoBlock({
   orari,
   nota,
   maps,
+  cerca,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -1367,14 +1378,32 @@ function InfoBlock({
   nota?: string;
   /** Link https a Google Maps (facoltativo). */
   maps?: string;
+  /** Luogo e indirizzo: senza link incollato dall'agenzia si cerca questo su Google Maps. */
+  cerca?: (string | undefined)[];
 }) {
+  const linkDiretto = maps && /^https:\/\//i.test(maps) ? maps : "";
+  const linkRicerca = linkDiretto ? "" : linkMaps(...(cerca ?? []));
+  const indicazioni = linkDiretto || linkRicerca;
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-bronze-500/50 bg-bronze-300/15 text-bronze-600">
         {icon}
       </span>
-      <div className="min-w-0">
-        <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-bronze-700">{label}</p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-bronze-700">{label}</p>
+          {indicazioni && (
+            <a
+              href={indicazioni}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              aria-label={`Indicazioni per ${label}. ${linkDiretto ? "Apri su Google Maps" : "Cerca su Google Maps"}`}
+              className="-my-2 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-[12.5px] font-semibold text-bronze-700 hover:underline"
+            >
+              Indicazioni <ArrowRight size={12} aria-hidden />
+            </a>
+          )}
+        </div>
         {rows.filter(Boolean).map((r, i) => (
           <p key={i} className={`mt-0.5 text-[13px] leading-snug ${i === 0 ? "font-semibold text-ink" : "text-ink-soft"}`}>
             {r}
@@ -1386,11 +1415,6 @@ function InfoBlock({
           </p>
         )}
         {nota && <p className="mt-1 text-[11.5px] italic leading-snug text-ink-faint">{nota}</p>}
-        {maps && /^https:\/\//i.test(maps) && (
-          <a href={maps} target="_blank" rel="noopener noreferrer nofollow" className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-bronze-700 hover:underline">
-            <MapPin size={12} /> Apri su Google Maps
-          </a>
-        )}
       </div>
     </div>
   );

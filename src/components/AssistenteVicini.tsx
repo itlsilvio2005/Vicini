@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CampoTrappola, bersaglioBot } from "./CampoTrappola";
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { DOMANDE_RAPIDE, rispondi, Risposta, usaIntelligenzaArtificiale } from '../lib/assistente';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
@@ -21,6 +21,12 @@ const BENVENUTO: Messaggio = {
 
 export function AssistenteVicini() {
   const [aperto, setAperto] = useState(false);
+  // Aperto anche dal menu del sito e dal piè di pagina (sul telefono il pulsante flottante non c'è).
+  useEffect(() => {
+    const apri = () => setAperto(true);
+    window.addEventListener('vicini:apri-assistente', apri);
+    return () => window.removeEventListener('vicini:apri-assistente', apri);
+  }, []);
   const [messaggi, setMessaggi] = useState<Messaggio[]>([BENVENUTO]);
   const [testo, setTesto] = useState('');
   const [consensoIA, setConsensoIA] = useState(false);
@@ -130,17 +136,7 @@ export function AssistenteVicini() {
   // posizionamento "fixed" si sposta e il pannello esce dallo schermo.
   return createPortal(
     <>
-      {!aperto && (
-        <button
-          onClick={() => setAperto(true)}
-          className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-bronze-500 text-sm sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:px-4 sm:py-3 font-bold text-night-950 shadow-xl hover:bg-bronze-400 transition-transform active:scale-95"
-          aria-label="Apri l’assistente: hai una domanda?"
-        >
-          <MessageCircle className="h-5 w-5" />
-          <span className="hidden sm:inline">Hai una domanda?</span>
-        </button>
-      )}
-
+      {/* Nessun tasto flottante: l'assistente si apre da «Hai una domanda?» nel menu del sito e nel piè di pagina. */}
       {aperto && (
         <div
           role="dialog"

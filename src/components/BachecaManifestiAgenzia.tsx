@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
-import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, ScanText, Search, Trash2, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, ExternalLink, Link2, Loader2, MoreHorizontal, Pencil, Plus, ScanText, Search, Trash2, Undo2, X } from 'lucide-react';
 import { useToast } from '../lib';
 import { contaPerStato, filtraManifesti, statoRiga, type OrdineElenco, type StatoElenco } from '../lib/cruscottoAgenzia';
 import { dataInLettere } from '../lib/dataFunerale';
@@ -84,6 +84,43 @@ function PrimiPassi({ onCrea }: { onCrea: () => void }) {
 }
 
 
+/** Menu «⋯» con le azioni meno frequenti (ritira, togli dal link, elimina): si chiude cliccando fuori o con Esc. */
+function MenuAltreAzioni({ nome, children }: { nome: string; children: (chiudi: () => void) => React.ReactNode }) {
+  const [aperto, setAperto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aperto) return;
+    const fuori = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setAperto(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAperto(false);
+    document.addEventListener('mousedown', fuori);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', fuori);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [aperto]);
+  return (
+    <div ref={ref} className="relative ml-auto">
+      <button
+        onClick={() => setAperto((v) => !v)}
+        aria-expanded={aperto}
+        aria-label={`Altre azioni per ${nome}`}
+        title="Altre azioni"
+        className="grid h-10 w-10 place-items-center rounded-md border border-line text-ink-soft hover:border-bronze-500"
+      >
+        <MoreHorizontal size={17} />
+      </button>
+      {aperto && (
+        <div className="absolute bottom-12 right-0 z-30 w-56 overflow-hidden rounded-xl border border-line bg-card py-1 shadow-xl sm:bottom-auto sm:top-12">
+          {children(() => setAperto(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const voceMenu = 'flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-[13.5px] text-ink hover:bg-paper-deep';
+
 const SCHEDE_STATO: { id: StatoElenco; testo: string }[] = [
   { id: 'tutti', testo: 'Tutti' },
   { id: 'bozza', testo: 'Bozze' },
@@ -111,6 +148,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
   const [form, setForm] = useState<{ manifesto: Manifesto | null; ocr: boolean } | null>(null);
   const [daPubblicare, setDaPubblicare] = useState<Manifesto | null>(null);
   const [statistiche, setStatistiche] = useState<Record<string, StatisticheManifesto>>({});
+  const [kitAperto, setKitAperto] = useState<string | null>(null);
 
   useEffect(() => {
     void caricaManifesti();
@@ -238,8 +276,6 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
     );
   }
 
-  const bottoneIcona = 'grid h-10 w-10 place-items-center rounded-md border border-line text-ink-soft hover:border-bronze-500';
-
   return (
     <div>
       <TitoloPagina
@@ -268,14 +304,15 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
       ) : (
         <>
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div role="tablist" aria-label="Stato dei manifesti" className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1">
+            <div className="nice-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div role="tablist" aria-label="Stato dei manifesti" className="inline-flex gap-1 whitespace-nowrap rounded-lg border border-line bg-card p-1">
               {SCHEDE_STATO.map((s) => (
                 <button
                   key={s.id}
                   role="tab"
                   aria-selected={stato === s.id}
                   onClick={() => cambiaStato(s.id)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold ${
+                  className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[12.5px] font-semibold ${
                     stato === s.id ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
@@ -286,25 +323,26 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                 </button>
               ))}
             </div>
-            <div className="flex flex-1 flex-wrap gap-2">
-              <label className="relative min-w-0 flex-1 basis-48">
+            </div>
+            <div className="flex flex-1 gap-2">
+              <label className="relative min-w-0 flex-1">
                 <span className="sr-only">Cerca per nome o comune</span>
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
+                <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                 <input
                   type="search"
                   value={testo}
                   onChange={(e) => setTesto(e.target.value)}
                   placeholder="Cerca per nome o comune"
-                  className="min-h-[44px] w-full rounded-lg border border-line bg-card pl-9 pr-3 text-[14px] text-ink"
+                  className="min-h-[44px] w-full rounded-lg border border-line bg-card pl-8 pr-2 text-[13.5px] text-ink"
                 />
               </label>
-              <label className="flex items-center gap-2 text-[12.5px] text-ink-soft">
-                <span className="sr-only sm:not-sr-only">Ordina</span>
+              <label className="flex shrink-0 items-center gap-2 text-[12.5px] text-ink-soft">
+                <span className="sr-only lg:not-sr-only">Ordina</span>
                 <select
                   value={ordine}
                   onChange={(e) => setOrdine(e.target.value as OrdineElenco)}
                   aria-label="Ordina per"
-                  className="min-h-[44px] rounded-lg border border-line bg-card px-2 text-[13.5px] text-ink"
+                  className="min-h-[44px] w-[112px] rounded-lg border border-line bg-card px-2 text-[13.5px] text-ink sm:w-auto"
                 >
                   <option value="recenti">Più recenti</option>
                   <option value="funerale">Funerale più vicino</option>
@@ -380,41 +418,67 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {st === 'pubblicato' ? (
-                        <button onClick={() => void handleRitira(m)} className="min-h-[40px] rounded-md border border-line px-3 text-[13px] font-semibold text-ink hover:border-bronze-500">
-                          Ritira
-                        </button>
-                      ) : st === 'archiviato' ? (
-                        <button onClick={() => void handleTogliDalLink(m)} className="min-h-[40px] rounded-md border border-line px-3 text-[13px] font-semibold text-ink hover:border-bronze-500">
-                          Togli dal link
-                        </button>
-                      ) : (
+                      {st === 'bozza' && (
                         <button onClick={() => setDaPubblicare(m)} className="min-h-[40px] rounded-md bg-night-800 px-3 text-[13px] font-bold text-paper hover:bg-night-700">
                           Pubblica manifesto
                         </button>
                       )}
-                      <button onClick={() => setForm({ manifesto: m, ocr: false })} aria-label={`Modifica ${m.nome_defunto}`} title="Modifica" className={bottoneIcona}>
-                        <Pencil size={15} />
+                      <button
+                        onClick={() => setForm({ manifesto: m, ocr: false })}
+                        aria-label={`Modifica ${m.nome_defunto}`}
+                        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold ${
+                          st === 'bozza' ? 'border border-line text-ink hover:border-bronze-500' : 'bg-night-800 text-paper hover:bg-night-700'
+                        }`}
+                      >
+                        <Pencil size={14} aria-hidden /> Modifica
                       </button>
                       {pubblico && (
-                        <a href={`/manifesto/${m.id}`} target="_blank" rel="noopener" aria-label={`Vista pubblica di ${m.nome_defunto}`} title="Vista pubblica" className={bottoneIcona}>
-                          <ExternalLink size={15} />
-                        </a>
+                      <button
+                        onClick={() => setKitAperto((id) => (id === m.id ? null : m.id))}
+                        aria-expanded={kitAperto === m.id}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line px-3 text-[13px] font-semibold text-ink hover:border-bronze-500"
+                      >
+                        <Link2 size={14} aria-hidden /> Link e QR
+                        <ChevronDown size={13} className={`transition-transform ${kitAperto === m.id ? 'rotate-180' : ''}`} aria-hidden />
+                      </button>
                       )}
-                      {st !== 'pubblicato' && (
-                        <button
-                          onClick={() => void handleElimina(m)}
-                          aria-label={`Elimina ${m.nome_defunto}`}
-                          title="Elimina"
-                          className="grid h-10 w-10 place-items-center rounded-md border border-line text-ink-soft hover:border-red-400 hover:text-red-700"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      )}
+                      <MenuAltreAzioni nome={m.nome_defunto}>
+                        {(chiudi) => (
+                          <>
+                            {pubblico && (
+                              <a href={`/manifesto/${m.id}`} target="_blank" rel="noopener" onClick={chiudi} className={voceMenu}>
+                                <ExternalLink size={15} aria-hidden /> Vista pubblica
+                              </a>
+                            )}
+                            {st === 'pubblicato' && (
+                              <button onClick={() => { chiudi(); void handleRitira(m); }} className={voceMenu}>
+                                <Undo2 size={15} aria-hidden /> Ritira
+                              </button>
+                            )}
+                            {st === 'archiviato' && (
+                              <button onClick={() => { chiudi(); void handleTogliDalLink(m); }} className={voceMenu}>
+                                <X size={15} aria-hidden /> Togli dal link
+                              </button>
+                            )}
+                            {st !== 'pubblicato' && (
+                              <button
+                                onClick={() => { chiudi(); void handleElimina(m); }}
+                                aria-label={`Elimina ${m.nome_defunto}`}
+                                className={`${voceMenu} border-t border-line-soft text-red-700 hover:bg-red-50`}
+                              >
+                                <Trash2 size={15} aria-hidden /> Elimina
+                              </button>
+                            )}
+                            {st === 'pubblicato' && (
+                              <p className="border-t border-line-soft px-4 py-2 text-[11.5px] text-ink-faint">Per eliminarlo, prima ritiralo.</p>
+                            )}
+                          </>
+                        )}
+                      </MenuAltreAzioni>
                     </div>
 
                     <RigaStatistiche s={statistiche[m.id]} pubblicato={!!m.pubblicato} />
-                    <KitFamiglia manifestoId={m.id} nomeDefunto={m.nome_defunto} pubblicato={m.pubblicato} />
+                    {kitAperto === m.id && <KitFamiglia manifestoId={m.id} nomeDefunto={m.nome_defunto} pubblicato={m.pubblicato} soloPannello />}
                   </li>
                 );
               })}

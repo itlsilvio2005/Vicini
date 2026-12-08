@@ -378,6 +378,7 @@ function AreaAgenzia({
       ]}
       onEsci={onEsci}
       scorciatoie={scorciatoie}
+      ricercaPropria={sezione === 'manifesti' || sezione === 'cordogli'}
     >
       {contenuto()}
 

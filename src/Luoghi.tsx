@@ -31,8 +31,8 @@ const FILTRI_CATEGORIA: { id: CatLuogo | "tutte"; nome: string; breve: string }[
   { id: "tutte", nome: "Tutti i luoghi", breve: "Tutti" },
   { id: "chiese", nome: "Chiese e Luoghi di Culto Cattolici", breve: "Chiese" },
   { id: "sanitarie", nome: "Cimiteri, Ospedali e Case Funerarie", breve: "Cimiteri & Strutture" },
-  { id: "ortodosso", nome: "Comunità Ortodossa", breve: "Ortodossi" },
-  { id: "musulmano", nome: "Comunità Islamica", breve: "Musulmani" },
+  { id: "ortodosso", nome: "Comunità Ortodossa", breve: "Chiese ortodosse" },
+  { id: "musulmano", nome: "Comunità Islamica", breve: "Culto islamico" },
 ];
 
 /* ---------------- Mappa MapLibre GL + OpenFreeMap ---------------- */

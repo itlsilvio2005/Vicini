@@ -172,8 +172,8 @@ export const CATEGORIE_LUOGHI: { id: CatLuogo | "tutte"; nome: string; breve: st
   { id: "tutte", nome: "Tutti i luoghi", breve: "Tutti" },
   { id: "chiese", nome: "Chiese Cattoliche di Modena", breve: "Chiese Cattoliche" },
   { id: "sanitarie", nome: "Ospedali e Case Funerarie", breve: "Ospedali & Case Funerarie" },
-  { id: "ortodosso", nome: "Luoghi Ortodossi", breve: "Luoghi Ortodossi" },
-  { id: "musulmano", nome: "Luoghi Musulmani", breve: "Luoghi Musulmani" },
+  { id: "ortodosso", nome: "Chiese ortodosse", breve: "Chiese ortodosse" },
+  { id: "musulmano", nome: "Luoghi di culto islamici", breve: "Culto islamico" },
 ];
 
 export interface Luogo {

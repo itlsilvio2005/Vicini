@@ -36,7 +36,7 @@ export function Kpi({
       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
         <span className="text-bronze-600">{icona}</span> {titolo}
       </div>
-      <p className="mt-2 font-display text-3xl font-semibold text-ink">
+      <p className="mt-2 font-body text-[28px] font-semibold leading-none tabular-nums tracking-tight text-ink">
         {valore === null ? <Loader2 className="h-6 w-6 animate-spin text-line" aria-label="Caricamento" /> : valore}
       </p>
       {confronto && valore !== null && (
