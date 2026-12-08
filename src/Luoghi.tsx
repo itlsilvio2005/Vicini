@@ -12,9 +12,11 @@ import {
   ExternalLink,
   ListFilter,
   LocateFixed,
+  Maximize2,
+  Navigation,
 } from "lucide-react";
 import { LUOGHI, type CatLuogo, type Luogo } from "./data";
-import { CENTRO_MODENA, GEO } from "./geo";
+import { CENTRO_MODENA, GEO, urlIndicazioni } from "./geo";
 import { Badge, Modal, ModalHeader, PageMast, Reveal } from "./lib";
 
 const CAT_STYLES: Record<
@@ -37,18 +39,25 @@ const FILTRI_CATEGORIA: { id: CatLuogo | "tutte"; nome: string; breve: string }[
 
 /* ---------------- Mappa MapLibre GL + OpenFreeMap ---------------- */
 
+// Margine extra in alto: legenda e pulsanti coprono la fascia superiore della mappa.
+const PADDING = { top: 96, bottom: 36, left: 36, right: 36 };
+
 function MappaVettoriale({
   luoghi,
   onSeleziona,
   focus,
+  evidenziato,
 }: {
   luoghi: Luogo[];
   onSeleziona: (l: Luogo) => void;
   focus: Luogo | null;
+  evidenziato: string | null;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const markersRef = useRef<Map<string, { mk: maplibregl.Marker; el: HTMLButtonElement }>>(new Map());
+  const etichettaRef = useRef<maplibregl.Popup | null>(null);
+  const boundsRef = useRef<maplibregl.LngLatBounds | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
 
@@ -63,10 +72,17 @@ function MappaVettoriale({
       center: [CENTRO_MODENA[1], CENTRO_MODENA[0]], // MapLibre usa [lng, lat]
       zoom: 12,
       attributionControl: { compact: true },
+      // Rotella con Ctrl/⌘ su computer e due dita su telefono: la pagina continua a scorrere normalmente.
+      cooperativeGestures: true,
     });
 
-    map.scrollZoom.disable();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    etichettaRef.current = new maplibregl.Popup({
+      offset: 16,
+      closeButton: false,
+      closeOnClick: false,
+      className: "vicini-etichetta",
+    });
 
     mapRef.current = map;
     return () => {
@@ -75,13 +91,25 @@ function MappaVettoriale({
     };
   }, []);
 
+  const mostraEtichetta = useCallback((l: Luogo | null) => {
+    const map = mapRef.current;
+    const pop = etichettaRef.current;
+    if (!map || !pop) return;
+    const pos = l ? GEO[l.id] : null;
+    if (!l || !pos) {
+      pop.remove();
+      return;
+    }
+    pop.setLngLat([pos.lng, pos.lat]).setText(l.nome).addTo(map);
+  }, []);
+
   /* marker per i luoghi filtrati e adattamento automatico della visuale */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
+    markersRef.current.forEach(({ mk }) => mk.remove());
+    markersRef.current.clear();
 
     const bounds = new maplibregl.LngLatBounds();
     let count = 0;
@@ -96,45 +124,56 @@ function MappaVettoriale({
       const el = document.createElement("button");
       el.type = "button";
       el.className = "vicini-pin-wrap cursor-pointer border-0 bg-transparent p-0";
-      el.title = l.nome;
-      el.setAttribute("aria-label", l.nome);
+      el.setAttribute("aria-label", `${l.nome}, ${l.indirizzo}`);
       el.innerHTML = `<span class="vicini-pin" style="--pin:${st.color}"></span>`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         onSeleziona(l);
       });
+      el.addEventListener("mouseenter", () => mostraEtichetta(l));
+      el.addEventListener("mouseleave", () => mostraEtichetta(null));
+      el.addEventListener("focus", () => mostraEtichetta(l));
+      el.addEventListener("blur", () => mostraEtichetta(null));
 
-      const popup = new maplibregl.Popup({
-        offset: 14,
-        closeButton: false,
-        closeOnClick: false,
-      }).setText(l.nome);
-
-      el.addEventListener("mouseenter", () => popup.setLngLat([pos.lng, pos.lat]).addTo(map));
-      el.addEventListener("mouseleave", () => popup.remove());
-
-      const mk = new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(map);
-      markersRef.current.push(mk);
+      // anchor "center": il centro del pallino coincide con la coordinata, a ogni livello di zoom.
+      const mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      markersRef.current.set(l.id, { mk, el });
     });
 
-    if (count > 0 && !focus) {
-      if (count === 1) {
-        const pos = GEO[luoghi[0].id];
-        if (pos) map.flyTo({ center: [pos.lng, pos.lat], zoom: 14, duration: 700 });
-      } else {
-        map.fitBounds(bounds, { padding: 55, maxZoom: 14, duration: 700 });
-      }
+    boundsRef.current = count > 0 ? bounds : null;
+    if (count === 1) {
+      const pos = GEO[luoghi.find((l) => GEO[l.id])!.id];
+      map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 700 });
+    } else if (count > 1) {
+      map.fitBounds(bounds, { padding: PADDING, maxZoom: 15, duration: 700 });
     }
-  }, [luoghi, onSeleziona, focus]);
+  }, [luoghi, onSeleziona, mostraEtichetta]);
 
   /* volo sul luogo selezionato dall'elenco */
   useEffect(() => {
     if (!focus || !mapRef.current) return;
     const pos = GEO[focus.id];
     if (pos) {
-      mapRef.current.flyTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 900 });
+      mapRef.current.flyTo({ center: [pos.lng, pos.lat], zoom: 16, duration: 900 });
     }
   }, [focus]);
+
+  /* marker attivo: quello scelto o quello sotto il mouse nell'elenco */
+  useEffect(() => {
+    const attivo = evidenziato ?? focus?.id ?? null;
+    markersRef.current.forEach(({ el, mk }, id) => {
+      const on = id === attivo;
+      el.classList.toggle("is-active", on);
+      mk.getElement().style.zIndex = on ? "5" : "";
+    });
+    mostraEtichetta(attivo ? luoghi.find((l) => l.id === attivo) ?? null : null);
+  }, [evidenziato, focus, luoghi, mostraEtichetta]);
+
+  const vediTutti = () => {
+    const map = mapRef.current;
+    const b = boundsRef.current;
+    if (map && b) map.fitBounds(b, { padding: PADDING, maxZoom: 15, duration: 700 });
+  };
 
   const localizzami = () => {
     const map = mapRef.current;
@@ -174,12 +213,20 @@ function MappaVettoriale({
             </span>
           ))}
         </div>
-        <button
-          onClick={localizzami}
-          className="pointer-events-auto ml-auto flex items-center gap-2 rounded-lg border border-bronze-500/70 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-bronze-300 shadow-lg backdrop-blur transition hover:bg-bronze-500 hover:text-night-950 active:scale-95"
-        >
-          <LocateFixed size={14} /> La mia posizione
-        </button>
+        <div className="pointer-events-auto ml-auto flex flex-col items-end gap-2">
+          <button
+            onClick={localizzami}
+            className="flex items-center gap-2 rounded-lg border border-bronze-500/70 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-bronze-300 shadow-lg backdrop-blur transition hover:bg-bronze-500 hover:text-night-950 active:scale-95"
+          >
+            <LocateFixed size={14} /> La mia posizione
+          </button>
+          <button
+            onClick={vediTutti}
+            className="flex items-center gap-2 rounded-lg border border-night-600 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-mist shadow-lg backdrop-blur transition hover:text-paper active:scale-95"
+          >
+            <Maximize2 size={13} /> Vedi tutti
+          </button>
+        </div>
       </div>
 
       {geoMsg && (
@@ -189,8 +236,8 @@ function MappaVettoriale({
       )}
 
       <p className="flex items-center gap-2 border-t border-night-700 bg-night-900 px-5 py-2.5 text-[11px] text-mist">
-        <MapPin size={12} className="text-bronze-400" />
-        Tocca un marker sulla mappa o un elemento dell'elenco per aprire la scheda completa del luogo.
+        <MapPin size={12} className="shrink-0 text-bronze-400" />
+        Tocca un segnaposto o un luogo dell'elenco per la scheda completa. Posizioni da OpenStreetMap.
       </p>
     </div>
   );
@@ -261,8 +308,8 @@ export function Luoghi() {
         </Reveal>
 
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <Reveal>
-            <MappaVettoriale luoghi={visibili} onSeleziona={seleziona} focus={focus} />
+          <Reveal className="lg:sticky lg:top-24 lg:self-start">
+            <MappaVettoriale luoghi={visibili} onSeleziona={seleziona} focus={focus} evidenziato={hoverId} />
           </Reveal>
 
           <Reveal delay={120}>
@@ -368,13 +415,23 @@ export function Luoghi() {
                     </a>
                   </div>
                 )}
+                {GEO[sel.id] && (
+                  <a
+                    href={urlIndicazioni(GEO[sel.id])}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-md bg-night-800 px-4 py-2.5 text-[13px] font-semibold text-paper transition hover:bg-night-700"
+                  >
+                    <Navigation size={14} /> Indicazioni stradali
+                  </a>
+                )}
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sel.nome + " " + sel.indirizzo)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-md bg-night-800 px-4 py-2.5 text-[13px] font-semibold text-paper transition hover:bg-night-700"
+                  className="flex items-center justify-center gap-2 rounded-md border border-line bg-card px-4 py-2.5 text-[13px] font-semibold text-ink-soft transition hover:border-bronze-500 hover:text-bronze-700"
                 >
-                  <ExternalLink size={14} /> Apri in Google Maps
+                  <ExternalLink size={14} /> Cerca su Google Maps
                 </a>
               </div>
             </div>
