@@ -265,7 +265,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
       dettagli.push(`Ghusl (lavaggio rituale): ${ghusl ? "richiesto" : "non richiesto"}`);
     }
     if (ortodosso) {
-      dettagli.push("Celebrazione: Chiesa Ortodossa Rumena di San Nicola — Viale Amendola");
+      dettagli.push("Celebrazione: Chiesa Ortodossa di San Demetrio — Via Stanislao Cannizzaro, 90");
       dettagli.push(`Veglia funebre (parastas): ${veglia ? "richiesta" : "non richiesta"}`);
       dettagli.push("Cremazione non consentita dal rito");
     }
@@ -529,8 +529,8 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
                 <Church size={15} />
               </span>
               <div>
-                <p className="text-[13.5px] font-bold text-ink">Chiesa Ortodossa Rumena di San Nicola</p>
-                <p className="text-[12px] text-ink-faint">Viale Amendola — Modena · celebrazione secondo la tradizione bizantina</p>
+                <p className="text-[13.5px] font-bold text-ink">Chiesa Ortodossa di San Demetrio</p>
+                <p className="text-[12px] text-ink-faint">Via Stanislao Cannizzaro, 90 — Modena · celebrazione secondo la tradizione bizantina</p>
               </div>
               <CheckCircle2 size={18} className="ml-auto shrink-0 text-[#8a6a35]" />
             </div>

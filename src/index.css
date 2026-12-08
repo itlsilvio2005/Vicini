@@ -236,7 +236,7 @@ body {
   text-align: left;
 }
 
-/* ---- pin Leaflet personalizzati ---- */
+/* ---- segnaposto MapLibre personalizzati ---- */
 .vicini-pin-wrap {
   background: transparent;
   border: none;
@@ -281,3 +281,25 @@ a, button, [role="button"], summary { touch-action: manipulation; -webkit-tap-hi
     contain-intrinsic-block-size: auto 460px;
   }
 }
+
+/* ---- Mappa dei luoghi: segnaposto attivo ed etichetta ---- */
+.vicini-pin-wrap:focus-visible { outline: none; }
+.vicini-pin-wrap:hover .vicini-pin,
+.vicini-pin-wrap:focus-visible .vicini-pin,
+.vicini-pin-wrap.is-active .vicini-pin {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 4px rgba(221, 195, 141, 0.55), 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+.vicini-etichetta .maplibregl-popup-content {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #0b1424;
+  color: #f4efe6;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.vicini-etichetta.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #0b1424; }
+.vicini-etichetta.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #0b1424; }
+.vicini-etichetta.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #0b1424; }
+.vicini-etichetta.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #0b1424; }
