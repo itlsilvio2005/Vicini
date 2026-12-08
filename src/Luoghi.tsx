@@ -39,6 +39,9 @@ const FILTRI_CATEGORIA: { id: CatLuogo | "tutte"; nome: string; breve: string }[
 
 /* ---------------- Mappa MapLibre GL + OpenFreeMap ---------------- */
 
+// Margine extra in alto: legenda e pulsanti coprono la fascia superiore della mappa.
+const PADDING = { top: 96, bottom: 36, left: 36, right: 36 };
+
 function MappaVettoriale({
   luoghi,
   onSeleziona,
@@ -142,7 +145,7 @@ function MappaVettoriale({
       const pos = GEO[luoghi.find((l) => GEO[l.id])!.id];
       map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 700 });
     } else if (count > 1) {
-      map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 700 });
+      map.fitBounds(bounds, { padding: PADDING, maxZoom: 15, duration: 700 });
     }
   }, [luoghi, onSeleziona, mostraEtichetta]);
 
@@ -169,7 +172,7 @@ function MappaVettoriale({
   const vediTutti = () => {
     const map = mapRef.current;
     const b = boundsRef.current;
-    if (map && b) map.fitBounds(b, { padding: 48, maxZoom: 15, duration: 700 });
+    if (map && b) map.fitBounds(b, { padding: PADDING, maxZoom: 15, duration: 700 });
   };
 
   const localizzami = () => {
@@ -305,7 +308,7 @@ export function Luoghi() {
         </Reveal>
 
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <Reveal>
+          <Reveal className="lg:sticky lg:top-24 lg:self-start">
             <MappaVettoriale luoghi={visibili} onSeleziona={seleziona} focus={focus} evidenziato={hoverId} />
           </Reveal>
 
