@@ -20,7 +20,7 @@ function Base({ size = 24, strokeWidth = 2, className, children, ...resto }: Pro
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden={resto['aria-label'] ? undefined : true}
-      className={className}
+      className={`lucide ${className ?? ''}`}
       {...resto}
     >
       {children}
@@ -78,25 +78,42 @@ export function IconaScansione(props: PropsIcona) {
   );
 }
 
-/** Marchio del sito pubblico: fiamma piena color bronzo, senza cornice. */
-export function LogoFiamma({ className = '' }: { className?: string }) {
+/**
+ * Logo «Due persone a V» di Vicini: tracciati forniti da Silvio, da non ridisegnare.
+ * Sfondo chiaro: primaryColor="#0F1B2D", accento "#B89548".
+ * Sfondo blu notte: primaryColor="#FFFFFF", accento "#D4AF5A".
+ */
+export function ViciniLogoPeople({
+  className = "w-7 h-7",
+  primaryColor = "currentColor",
+  accentColor = "#B89548",
+}: {
+  className?: string;
+  primaryColor?: string;
+  accentColor?: string;
+}) {
   return (
-    <svg viewBox="0 0 20 28" className={className} aria-hidden="true">
-      <path d="M10.6 1C12 5.2 18 8.6 18 16.4A8 8 0 0 1 2 16.4c0-4 2.1-6.6 4-8.6.3 2.6 1.5 4.3 3.3 5C8.4 9.2 9.2 4.6 10.6 1Z" fill="#c7a262" />
-      <path d="M10.2 13.5c.9 2.3 4 3.6 4 7.1a4.2 4.2 0 0 1-8.4 0c0-2.2 1.2-3.4 2.3-4.4.2 1.1.7 1.8 1.5 2.1-.3-1.7.1-3.4.6-4.8Z" fill="#e6cf9c" />
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="11.5" cy="9.5" r="4.6" fill={primaryColor} />
+      <circle cx="28.5" cy="9.5" r="4.6" fill={accentColor} />
+      <path
+        d="M4.0 21.6 C7.4 16.2 14.4 16.4 18.2 20.8 C23.2 26.4 25.4 29.4 28.6 29.5 C26.2 32.0 23.2 34.8 21.2 36.6 C20.4 37.3 19.2 37.3 18.4 36.5 C13.6 31.8 8.2 26.5 4.4 22.8 C3.8 22.2 3.8 21.9 4.0 21.6 Z"
+        fill={primaryColor}
+      />
+      <path
+        d="M21.4 22.2 C25.2 16.6 32.4 16.5 36.0 21.6 C36.3 22.0 36.2 22.6 35.7 23.1 C33.2 25.5 30.8 27.4 28.8 28.1 C27.0 28.7 25.4 27.4 23.6 25.3 C22.6 24.1 21.9 23.1 21.4 22.2 Z"
+        fill={accentColor}
+      />
     </svg>
   );
 }
 
-/** Marchio dell'area agenzie: due figure (blu e oro) che formano un cuore. */
-export function LogoCuore({ className = '', chiaro = false }: { className?: string; chiaro?: boolean }) {
-  const blu = chiaro ? '#f5f1e7' : '#101d33';
-  return (
-    <svg viewBox="0 0 40 32" className={className} aria-hidden="true">
-      <circle cx="10" cy="6" r="4.6" fill={blu} />
-      <circle cx="27" cy="5" r="4.6" fill="#c7a262" />
-      <path d="M33.5 13.5 21.5 24" stroke="#c7a262" strokeWidth="7.5" strokeLinecap="round" fill="none" />
-      <path d="M6 15.5 19.5 28" stroke={blu} strokeWidth="7.5" strokeLinecap="round" fill="none" />
-    </svg>
-  );
-}
+/** Colori del logo per sfondo chiaro e per sfondo blu notte. */
+export const LOGO_CHIARO = { primaryColor: '#0F1B2D', accentColor: '#B89548' } as const;
+export const LOGO_SCURO = { primaryColor: '#FFFFFF', accentColor: '#D4AF5A' } as const;

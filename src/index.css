@@ -48,6 +48,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Icone a linea uniformi (mockup): stesso spessore per lucide, icone proprie e WhatsApp.
+   Una regola CSS vince sull'attributo stroke-width dei singoli componenti. */
+svg.lucide {
+  stroke-width: 1.75;
+}
+
 ::selection {
   background: var(--color-bronze-300);
   color: var(--color-night-900);

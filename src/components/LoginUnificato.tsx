@@ -2,7 +2,8 @@ import { Helmet } from "react-helmet-async";
 import { useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Building2, Mail, Lock, AlertCircle, Loader2, Flame } from 'lucide-react';
+import { User, Building2, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { LOGO_SCURO, ViciniLogoPeople } from './icone';
 import { validaEmail, validaFormRegistrazione, validaFormLogin } from '../lib/validazione';
 
 type TipoUtente = 'privato' | 'agenzia';
@@ -90,10 +91,10 @@ export function LoginUnificato() {
       <div className="max-w-md w-full">
         {/* Header con logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-night-800 mb-4">
-            <Flame className="w-8 h-8 text-bronze-400" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#0F1B2D] mb-4">
+            <ViciniLogoPeople className="h-9 w-9" {...LOGO_SCURO} />
           </div>
-          <h1 className="font-display text-4xl font-semibold text-ink mb-2">Vicini</h1>
+          <h1 className="font-display text-4xl font-bold text-[#0F1B2D] mb-2">Vicini</h1>
           <p className="text-ink-faint text-sm">Area Riservata · Provincia di Modena</p>
         </div>
 

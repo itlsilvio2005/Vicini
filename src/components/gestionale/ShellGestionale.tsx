@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bell, ChevronDown, ExternalLink, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
-import { LogoCuore } from '../icone';
+import { LOGO_CHIARO, LOGO_SCURO, ViciniLogoPeople } from '../icone';
 import { RicercaRapida, type RisultatoRicerca } from './RicercaRapida';
 import { Badge } from './ui';
 
@@ -232,10 +232,10 @@ export function ShellGestionale({
     return (
       <div className="flex h-full flex-col">
         <div className={`flex items-center gap-3 border-b border-night-700 px-4 ${stretta ? 'justify-center' : ''} min-h-[64px]`}>
-          <LogoCuore chiaro className="h-7 w-auto shrink-0" />
+          <ViciniLogoPeople className="h-8 w-8 shrink-0" {...LOGO_SCURO} />
           {!stretta && (
             <span className="min-w-0 leading-none">
-              <span className="block font-display text-[22px] font-semibold tracking-wide text-paper">Vicini</span>
+              <span className="block font-display text-[22px] font-bold text-white">Vicini</span>
               <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.24em] text-mist">{etichettaArea}</span>
             </span>
           )}
@@ -339,8 +339,8 @@ export function ShellGestionale({
           </button>
 
           <span className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
-            <LogoCuore className="h-[26px] w-auto shrink-0" />
-            <span className="font-display text-[26px] font-semibold leading-none text-ink">Vicini</span>
+            <ViciniLogoPeople className="h-8 w-8 shrink-0" {...LOGO_CHIARO} />
+            <span className="font-display text-[26px] font-bold leading-none text-[#0F1B2D]">Vicini</span>
           </span>
           <button
             onClick={() => setRicerca(true)}

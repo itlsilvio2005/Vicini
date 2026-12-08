@@ -22,7 +22,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { EMAIL_CONTATTO, REPERIBILITA } from "./data";
-import { LogoFiamma } from "./components/icone";
+import { LOGO_SCURO, ViciniLogoPeople } from "./components/icone";
 import { ErrorBoundary, ToastProvider, useToast } from "./lib";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
@@ -212,8 +212,8 @@ function Shell() {
       <header className="sticky top-0 z-50 border-b border-night-700/80 bg-night-900">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <button onClick={() => navigate("/bacheca")} className="group flex shrink-0 items-center gap-2.5 text-left" aria-label="Vicini, torna ai necrologi">
-            <LogoFiamma className="h-[26px] w-auto" />
-            <span className="font-display text-[24px] font-semibold leading-none text-paper">Vicini</span>
+            <ViciniLogoPeople className="h-8 w-8" {...LOGO_SCURO} />
+            <span className="font-display text-[25px] font-bold leading-none text-white">Vicini</span>
           </button>
 
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label="Sezioni della piattaforma">
@@ -334,8 +334,8 @@ function Shell() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-sm">
             <div className="flex items-center gap-2.5">
-              <LogoFiamma className="h-[22px] w-auto" />
-              <span className="font-display text-xl font-semibold text-paper">Vicini</span>
+              <ViciniLogoPeople className="h-7 w-7" {...LOGO_SCURO} />
+              <span className="font-display text-xl font-bold text-white">Vicini</span>
               <span className="text-[10px] uppercase tracking-[0.22em] text-mist">Provincia di Modena</span>
             </div>
             <p className="mt-3 text-[12.5px] leading-relaxed text-mist/90">
