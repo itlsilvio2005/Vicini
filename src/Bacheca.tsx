@@ -522,7 +522,6 @@ export function Bacheca() {
         <meta property="og:url" content={urlPagina} />
       </Helmet>
       <BachecaBand manifesti={manifesti} />
-      {!comuneAttivo && <FasciaFiducia />}
 
       <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
@@ -589,8 +588,10 @@ export function Bacheca() {
                   className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
                     attivo
                       ? "border-night-800 bg-night-800 text-paper shadow-md"
-                      : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
-                  } ${n === 0 ? "opacity-50" : ""}`}
+                      : n === 0
+                        ? "border-line-soft bg-transparent font-medium text-ink-faint hover:border-bronze-500 hover:text-bronze-700"
+                        : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
+                  }`}
                 >
                   {c} <span className="ml-1 opacity-70">{n}</span>
                 </Link>
@@ -670,6 +671,7 @@ export function Bacheca() {
           </p>
         )}
       </div>
+      {!comuneAttivo && !cercaAttiva && <FasciaFiducia />}
       {!comuneAttivo && <SezioneAgenzie />}
     </div>
   );
@@ -705,7 +707,7 @@ function ManifestoCard({
                 {m.nome}
               </Link>
               <p className="mt-0.5 text-[13.5px] font-medium text-ink">
-                di anni {m.anni} · {m.nascita} — {m.morte}
+                di anni {m.anni} · {m.nascita ? `${m.nascita} — ${m.morte}` : `† ${m.morte}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge tone="night">

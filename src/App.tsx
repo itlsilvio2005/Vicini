@@ -17,6 +17,7 @@ import {
   HeartHandshake,
   Lock,
   LogOut,
+  CalendarClock,
 } from "lucide-react";
 import { EMAIL_CONTATTO, REPERIBILITA } from "./data";
 import { ErrorBoundary, ToastProvider, useToast } from "./lib";
@@ -41,19 +42,20 @@ const AssistenteVicini = lazy(() => import("./components/AssistenteVicini").then
 const PannelloNotifiche = lazy(() => import("./components/NotificheNucleo").then((m) => ({ default: m.PannelloNotifiche })));
 
 const NAV = [
-  { to: "/bacheca", label: "Bacheca Manifesti", short: "Bacheca", icon: <ScrollText size={16} /> },
-  { to: "/imprese", label: "Le imprese del luogo", short: "Imprese", icon: <Landmark size={16} /> },
-  { to: "/mappa", label: "Mappa & Luoghi del Territorio", short: "Mappa", icon: <MapIcon size={16} /> },
-  { to: "/volonta-nucleo", label: "Le Mie Volontà & Il Nucleo", short: "Volontà", icon: <HeartHandshake size={16} /> },
-  { to: "/area-riservata", label: "Area Riservata", short: "Area", icon: <Lock size={16} /> },
+  { to: "/bacheca", label: "Necrologi", short: "Necrologi", icon: <ScrollText size={16} /> },
+  { to: "/oggi", label: "Funerali di oggi", short: "Oggi", icon: <CalendarClock size={16} /> },
+  { to: "/imprese", label: "Imprese funebri", short: "Imprese", icon: <Landmark size={16} /> },
+  { to: "/mappa", label: "Mappa dei luoghi", short: "Mappa", icon: <MapIcon size={16} /> },
+  { to: "/volonta-nucleo", label: "Le mie volontà", short: "Volontà", icon: <HeartHandshake size={16} /> },
+  { to: "/area-riservata", label: "Accedi", short: "Accedi", icon: <Lock size={16} /> },
 ];
 
 const TITOLI: Record<string, string> = {
-  "/bacheca": "Bacheca Manifesti",
-  "/imprese": "Le imprese del luogo",
-  "/mappa": "Mappa & Luoghi del Territorio",
-  "/volonta-nucleo": "Le Mie Volontà & Il Nucleo",
-  "/area-riservata": "Area Riservata",
+  "/bacheca": "Necrologi",
+  "/imprese": "Imprese funebri",
+  "/mappa": "Mappa dei luoghi",
+  "/volonta-nucleo": "Le mie volontà",
+  "/area-riservata": "Area riservata",
   "/admin": "Amministrazione",
   "/agenzia": "Scheda dell'impresa",
   "/oggi": "Funerali di oggi e domani",
@@ -212,7 +214,7 @@ function Shell() {
             <span className="leading-none">
               <span className="block font-display text-[24px] font-semibold sm:text-[26px] tracking-wide text-paper">Vicini</span>
               <span className="mt-1 hidden text-[10px] font-semibold uppercase tracking-[0.28em] text-mist sm:block">
-                Servizi funebri · Modena
+                Necrologi · Provincia di Modena
               </span>
             </span>
           </button>
@@ -243,23 +245,20 @@ function Shell() {
         <div className="mt-2 border-t border-night-800 sm:mt-3">
           <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6">
             <nav className="nice-scroll flex flex-1 gap-0 overflow-x-auto sm:gap-1" aria-label="Sezioni della piattaforma">
-              {NAV.map((t, idx) => {
+              {NAV.map((t) => {
                 const active = sezioneCorrente === t.to;
                 return (
                   <button
                     key={t.to}
                     onClick={() => navigate(t.to)}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex shrink-0 items-center gap-1.5 px-1.5 pb-3 pt-2.5 text-[12.5px] font-semibold tracking-wide transition-colors sm:gap-2 sm:px-3 sm:text-[13px] ${
+                    className={`relative flex shrink-0 items-center gap-1.5 px-[5px] pb-3 pt-2.5 text-[12.5px] font-semibold tracking-normal sm:tracking-wide transition-colors sm:gap-2 sm:px-3 sm:text-[13px] ${
                       active ? "text-bronze-300" : "text-mist hover:text-paper"
                     }`}
                   >
-                    <span className={`hidden font-display text-[11px] italic sm:inline ${active ? "text-bronze-400" : "text-mist-dark"}`}>
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className={`${active ? "text-bronze-400" : "hidden text-mist-dark sm:inline"}`}>{t.icon}</span>
-                    <span className="hidden md:inline">{t.label}</span>
-                    <span className="md:hidden">{t.short}</span>
+                    <span className={`hidden sm:inline ${active ? "text-bronze-400" : "text-mist-dark"}`}>{t.icon}</span>
+                    <span className="hidden md:inline">{t.to === "/area-riservata" && utente ? "La mia area" : t.label}</span>
+                    <span className="md:hidden">{t.to === "/area-riservata" && utente ? "Area" : t.short}</span>
                     {t.to === "/area-riservata" && utente && (
                       <span className="h-1.5 w-1.5 rounded-full bg-[#7fbf9a]" title="Accesso attivo" />
                     )}
@@ -273,13 +272,6 @@ function Shell() {
                 );
               })}
             </nav>
-            <p className="hidden shrink-0 pb-2.5 font-display text-sm italic tracking-wide text-mist lg:block">
-              sezione{" "}
-              <span className="text-bronze-300">
-                {String(Math.max(1, NAV.findIndex((t) => t.to === sezioneCorrente) + 1)).padStart(2, "0")}
-              </span>{" "}
-              / 05
-            </p>
           </div>
         </div>
       </header>
@@ -319,7 +311,7 @@ function Shell() {
                 {NAV.map((t) => (
                   <li key={t.to}>
                     <button onClick={() => navigate(t.to)} className="link-rule text-paper/85 transition hover:text-bronze-300">
-                      {t.short}
+                      {t.label}
                     </button>
                   </li>
                 ))}
@@ -328,11 +320,6 @@ function Shell() {
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Comuni</p>
               <ul className="space-y-1.5">
-                <li>
-                  <button onClick={() => navigate("/oggi")} className="link-rule font-semibold text-paper transition hover:text-bronze-300">
-                    Funerali di oggi
-                  </button>
-                </li>
                 {["Modena", "Nonantola", "Vignola", "Carpi", "Formigine", "Sassuolo"].map((c) => (
                   <li key={c}>
                     <button

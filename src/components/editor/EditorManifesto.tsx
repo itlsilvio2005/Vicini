@@ -64,6 +64,8 @@ export function FormManifesto({
   const iniziali = useMemo(() => (manifesto ? datiDaRiga(manifesto) : (iniziale ?? datiDaRiga(null))), [manifesto, iniziale]);
   const base = useRef<DatiEditor>(iniziali);
   const [d, setD] = useState<DatiEditor>(iniziali);
+  // Rosso sui campi obbligatori solo per un manifesto esistente o dopo aver provato a pubblicare: un modulo nuovo non parte tutto rosso.
+  const [mostraObbligatori, setMostraObbligatori] = useState(!!manifesto?.id);
   const [scheda, setScheda] = useState<IdScheda>('dati');
 
   // Compilazioni automatiche: valgono finché chi scrive non modifica a mano il campo.
@@ -210,7 +212,7 @@ export function FormManifesto({
 
   /** Rosso = obbligatorio vuoto; ambra = letto dall'OCR (da verificare) o non letto. */
   const bordo = (campo: keyof DatiEditor) => {
-    if (vuoto(campo) && OBBLIGATORI.has(campo)) return 'border-red-400 bg-red-50/60';
+    if (mostraObbligatori && vuoto(campo) && OBBLIGATORI.has(campo)) return 'border-red-400 bg-red-50/60';
     if (vuoto(campo) && ocrEseguito && (CAMPI_OCR as readonly string[]).includes(campo === 'nome_visualizzato' ? 'nome_defunto' : campo)) {
       return 'border-amber-400 border-dashed bg-amber-50/60';
     }
@@ -218,7 +220,11 @@ export function FormManifesto({
     return 'border-gray-300 bg-white';
   };
   const nota = (campo: keyof DatiEditor): ReactNode => {
-    if (vuoto(campo) && OBBLIGATORI.has(campo)) return <p className="mt-1 text-[11px] font-semibold text-red-700">Obbligatorio per pubblicare</p>;
+    if (vuoto(campo) && OBBLIGATORI.has(campo)) {
+      return mostraObbligatori
+        ? <p className="mt-1 text-[11px] font-semibold text-red-700">Obbligatorio per pubblicare</p>
+        : <p className="mt-1 text-[11px] text-gray-500">Serve per pubblicare</p>;
+    }
     if (vuoto(campo) && ocrEseguito && (CAMPI_OCR as readonly string[]).includes(campo === 'nome_visualizzato' ? 'nome_defunto' : campo)) {
       return <p className="mt-1 text-[11px] text-amber-800">Non letto dall’OCR: compila se presente sul manifesto</p>;
     }
@@ -418,6 +424,7 @@ export function FormManifesto({
 
   const pubblica = async () => {
     if (mancanti.length) {
+      setMostraObbligatori(true);
       setBloccoPubblica(true);
       return;
     }
@@ -564,7 +571,7 @@ export function FormManifesto({
                 }`}
               >
                 {s.etichetta}
-                {n > 0 && <span className="ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-red-100 px-1 text-[10px] font-bold text-red-700" title={`${n} campi obbligatori da compilare`}>{n}</span>}
+                {n > 0 && <span className={`ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold ${mostraObbligatori ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`} title={`${n} campi obbligatori da compilare`}>{n}</span>}
               </button>
             );
           })}
@@ -581,7 +588,7 @@ export function FormManifesto({
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" /> <span>{messaggioOcr}</span>
             </div>
           )}
-          <div className={`mb-5 rounded-xl border p-3 text-sm ${mancanti.length ? 'border-red-200 bg-red-50 text-red-900' : 'border-green-200 bg-green-50 text-green-900'}`} role="status">
+          <div className={`mb-5 rounded-xl border p-3 text-sm ${!mancanti.length ? 'border-green-200 bg-green-50 text-green-900' : mostraObbligatori ? 'border-red-200 bg-red-50 text-red-900' : 'border-gray-200 bg-gray-50 text-gray-800'}`} role="status">
             {mancanti.length ? (
               <>
                 <strong>Da compilare prima di pubblicare:</strong> {mancanti.map((m) => m.etichetta).join(', ')}.

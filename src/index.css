@@ -42,6 +42,8 @@ body {
   background-color: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-body);
+  /* Cifre allineate: con le cifre «antiche» del Cormorant lo 0 sembra una o e l'1 una I. */
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
