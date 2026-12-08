@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
-import { AlertCircle, ChevronDown, ExternalLink, Link2, Loader2, MoreHorizontal, Pencil, Plus, ScanText, Search, Trash2, Undo2, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, Church, ExternalLink, Loader2, MoreHorizontal, Pencil, Plus, QrCode, Search, Trash2, Undo2, X } from 'lucide-react';
+import { IconaScansione } from './icone';
 import { useToast } from '../lib';
 import { contaPerStato, filtraManifesti, statoRiga, type OrdineElenco, type StatoElenco } from '../lib/cruscottoAgenzia';
 import { dataInLettere } from '../lib/dataFunerale';
@@ -287,7 +288,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
               onClick={() => setForm({ manifesto: null, ocr: true })}
               className="flex min-h-[44px] items-center gap-2 rounded-lg border border-line bg-card px-4 text-[13.5px] font-semibold text-ink hover:border-bronze-500"
             >
-              <ScanText size={16} /> Da epigrafe
+              <IconaScansione size={16} /> Da epigrafe
             </button>
             <button
               onClick={() => setForm({ manifesto: null, ocr: false })}
@@ -397,13 +398,14 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                         <p className="mt-0.5 text-[13px] text-ink-soft">
                           {[m.anni ? `${m.anni} anni` : '', m.comune, m.rito].filter(Boolean).join(' · ')}
                         </p>
-                        <p className="mt-1 text-[13px] text-ink">
-                          <span className="text-ink-faint">Funerale: </span>
+                        <p className="mt-1 flex items-start gap-1.5 text-[13px] text-ink">
+                          <Church size={14} aria-hidden className="mt-0.5 shrink-0 text-ink-faint" />
+                          <span><span className="text-ink-faint">Funerale: </span>
                           {m.funerale_data
                             ? `${dataInLettere(m.funerale_data)}${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}`
                             : m.funerale_giorno
                               ? `${m.funerale_giorno}${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}`
-                              : 'non programmato'}
+                              : 'non programmato'}</span>
                         </p>
                         {st === 'archiviato' && m.archiviato_il && (
                           <p className="mt-1 text-[12px] text-ink-faint">
@@ -438,7 +440,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                         aria-expanded={kitAperto === m.id}
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line px-3 text-[13px] font-semibold text-ink hover:border-bronze-500"
                       >
-                        <Link2 size={14} aria-hidden /> Link e QR
+                        <QrCode size={14} aria-hidden /> Link e QR
                         <ChevronDown size={13} className={`transition-transform ${kitAperto === m.id ? 'rotate-180' : ''}`} aria-hidden />
                       </button>
                       )}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { IconaCandela, IconaScansione } from '../icone';
 import {
-  CalendarHeart, CheckCircle2, ChevronDown, Church, Circle, Plus, Eye, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText, X,
+  CalendarHeart, CheckCircle2, ChevronDown, Church, Circle, Plus, Eye, ExternalLink, FilePlus2, FileText, Heart, HeartHandshake, Pencil, QrCode, RefreshCw, X,
 } from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
 import { Kpi, SelettorePeriodo, STATO_MANIFESTO, TitoloPagina, dataOra, inizioPeriodo, statoManifesto, type Periodo } from '../gestionale/ui';
@@ -157,7 +158,7 @@ export function HomeAgenzia({
 
   const azioni = [
     { id: 'nuovo', testo: 'Nuovo manifesto', nota: 'Compila i campi a mano', icona: <FilePlus2 size={22} />, fai: () => onNuovoManifesto(false) },
-    { id: 'ocr', testo: 'Crea da epigrafe', nota: 'Foto del manifesto, lettura OCR in bozza', icona: <ScanText size={22} />, fai: () => onNuovoManifesto(true) },
+    { id: 'ocr', testo: 'Crea da epigrafe', nota: 'Foto del manifesto, lettura OCR in bozza', icona: <IconaScansione size={22} />, fai: () => onNuovoManifesto(true) },
     {
       id: 'modera',
       testo: 'Modera cordogli',
@@ -242,9 +243,9 @@ export function HomeAgenzia({
 
       <div className="flex flex-col">
       <section aria-label="Numeri del periodo" className="order-2 mb-8 grid grid-cols-2 gap-3 lg:order-1 lg:grid-cols-4">
-        <Kpi testId="kpi-pubblicati" icona={<ScrollText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
-        <Kpi testId="kpi-cordogli" icona={<HeartHandshake size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
-        <Kpi testId="kpi-omaggi" icona={<Flower2 size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori virtuali" />
+        <Kpi testId="kpi-pubblicati" icona={<FileText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
+        <Kpi testId="kpi-cordogli" icona={<Heart size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
+        <Kpi testId="kpi-omaggi" icona={<IconaCandela size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori virtuali" />
         <Kpi testId="kpi-visite" icona={<Eye size={15} />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} confronto={confronti.visite} nota="Una per persona ogni 30 minuti" />
       </section>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Flame, Flower, Flower2, Loader2 } from 'lucide-react';
+import { Flower, Flower2, Loader2 } from 'lucide-react';
+import { IconaCandela, IconaFiore } from './icone';
 import { Field, inputCls, Modal, ModalHeader, useToast } from '../lib';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { CampoTrappola, bersaglioBot } from './CampoTrappola';
@@ -14,7 +15,7 @@ export type TipoOmaggio = 'fiore' | 'rosa' | 'candela';
 const OMAGGI: { tipo: TipoOmaggio; nome: string; icona: React.ReactNode }[] = [
   { tipo: 'fiore', nome: 'Fiore bianco', icona: <Flower2 size={22} /> },
   { tipo: 'rosa', nome: 'Rosa', icona: <Flower size={22} /> },
-  { tipo: 'candela', nome: 'Candela', icona: <Flame size={22} /> },
+  { tipo: 'candela', nome: 'Candela', icona: <IconaCandela size={22} /> },
 ];
 
 type Conteggi = Record<string, number>; // manifesto_id -> totale
@@ -100,7 +101,7 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
         onClick={() => setAperto(true)}
         className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-bronze-500 px-3 py-2.5 text-sm font-bold text-night-950 shadow-sm transition hover:bg-bronze-400 active:scale-[0.98]"
       >
-        <Flower2 size={16} /> Deponi un fiore
+        <IconaFiore size={16} /> Deponi un fiore
       </button>
       {totale > 0 && (
         <p className="mt-1.5 text-center text-[12px] text-ink-soft">
@@ -112,7 +113,7 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
         <ModalHeader
           id="omaggio-title"
           onClose={() => setAperto(false)}
-          title={<span className="flex items-center gap-2"><Flower2 size={20} className="text-bronze-600" /> Deponi un omaggio</span>}
+          title={<span className="flex items-center gap-2"><IconaFiore size={20} className="text-bronze-600" /> Deponi un omaggio</span>}
           sub={`In memoria di ${nome}`}
         />
         <form onSubmit={deponi} className="relative space-y-4 px-6 py-5">

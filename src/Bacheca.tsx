@@ -3,7 +3,9 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { Helmet } from "react-helmet-async";
 import {
   HeartHandshake,
-  Clock3,
+  Clock,
+  Heart,
+  Link as IconaLink,
   Church,
   MoonStar,
   Landmark,
@@ -20,7 +22,6 @@ import {
   ArrowRight,
   CalendarClock,
   Loader2,
-  Link2,
   ShieldCheck,
   Share2,
   Building2,
@@ -38,6 +39,7 @@ import {
 import { origineDaUrl, registraVisita } from "./lib/visite";
 import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
+import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
 import { hrefTelefono } from "./lib/profiloAgenzia";
@@ -101,7 +103,7 @@ function CopiaLinkBtn({ m, className = "", etichetta }: { m: Manifesto; classNam
       title="Condividi o copia il link"
       className={className}
     >
-      <Link2 size={etichetta ? 14 : 16} aria-hidden={etichetta ? true : undefined} />
+      <IconaLink size={etichetta ? 14 : 16} aria-hidden={etichetta ? true : undefined} />
       {etichetta}
     </button>
   );
@@ -767,7 +769,7 @@ function ManifestoCard({
               </span>
             </p>
             <p className="flex items-start gap-2.5 text-[12.5px] leading-snug text-ink-soft">
-              <Clock3 size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
+              <Clock size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
               <span>
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-faint">Camera ardente</span>
                 <br />
@@ -796,7 +798,7 @@ function ManifestoCard({
               onClick={() => setCordoglioOpen(true)}
               className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-night-700 bg-night-800 px-3 text-[12px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300 active:scale-[0.98]"
             >
-              <HeartHandshake size={13} /> Lascia un Pensiero
+              <Heart size={13} /> Lascia un Pensiero
             </button>
             ) : (
               <span className="flex-1" />
@@ -1097,7 +1099,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                       onClick={() => setCordoglioOpen(true)}
                       className={`flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-night-700 bg-night-800 px-2 text-[13px] font-semibold text-paper sm:text-[13.5px] transition hover:border-bronze-500 hover:text-bronze-300 ${m.omaggiNascosti ? "col-span-2 lg:col-span-1" : ""}`}
                     >
-                      <HeartHandshake size={15} /> Lascia un Pensiero
+                      <Heart size={15} /> Lascia un Pensiero
                     </button>
                   )}
                   {!m.omaggiNascosti && (
@@ -1109,7 +1111,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               )}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 border-t border-line-soft pt-2 lg:mt-4">
                 <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700">
-                  <WhatsAppIcon /> <span className="sm:hidden">Condividi</span><span className="hidden sm:inline">Condividi su WhatsApp</span>
+                  <Share2 size={14} aria-hidden className="sm:hidden" /><span className="hidden sm:inline-flex"><WhatsAppIcon /></span> <span className="sm:hidden">Condividi</span><span className="hidden sm:inline">Condividi su WhatsApp</span>
                 </a>
                 <CopiaLinkBtn m={m} etichetta="Copia link" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700" />
                 <button onClick={() => setQrOpen(true)} className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700 lg:hidden">
@@ -1132,7 +1134,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
             {m.partenza && (
               <>
                 <InfoBlock
-                  icon={<Clock3 size={15} />}
+                  icon={<Clock size={15} />}
                   label="Chiusura feretro e partenza"
                   rows={[
                     [m.partenza.data ? dataInLettere(m.partenza.data) : "", m.partenza.ora ? `ore ${m.partenza.ora}` : ""].filter(Boolean).join(" — "),
@@ -1146,7 +1148,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               </>
             )}
             <InfoBlock
-              icon={<Clock3 size={15} />}
+              icon={<Clock size={15} />}
               label="Camera Ardente"
               rows={[m.cameraArdente.luogo, m.cameraArdente.indirizzo]}
               orari={m.cameraArdente.orari}
@@ -1180,7 +1182,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
             />
             <div className="border-t border-line-soft" />
             <InfoBlock
-              icon={<Landmark size={15} />}
+              icon={<IconaLapide size={15} />}
               label={m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo}
               rows={[
                 [m.sepoltura?.data ? dataInLettere(m.sepoltura.data) : "", m.sepoltura?.ora ? `ore ${m.sepoltura.ora}` : ""].filter(Boolean).join(" — "),
@@ -1233,7 +1235,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
           ) : (
             <>
               <h3 className="mt-10 flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-                <HeartHandshake size={19} className="text-bronze-600" /> Pensieri e cordogli ({pensieriM.length})
+                <Heart size={19} className="text-bronze-600" /> Pensieri e cordogli ({pensieriM.length})
               </h3>
               <ul className="mt-4 space-y-3">
                 {pensieriM.length === 0 && (
@@ -1244,7 +1246,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                         onClick={() => setCordoglioOpen(true)}
                         className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-line bg-paper px-4 text-[13.5px] font-semibold text-ink transition hover:border-bronze-500 hover:text-bronze-700"
                       >
-                        <HeartHandshake size={15} aria-hidden /> Lascia tu il primo pensiero
+                        <Heart size={15} aria-hidden /> Lascia tu il primo pensiero
                       </button>
                     )}
                   </li>
@@ -1411,7 +1413,7 @@ function InfoBlock({
         ))}
         {orari && (
           <p className="mt-1 inline-flex items-center gap-1.5 rounded bg-night-800 px-2 py-0.5 text-[11.5px] font-semibold text-bronze-300">
-            <Clock3 size={11} /> {orari}
+            <Clock size={11} /> {orari}
           </p>
         )}
         {nota && <p className="mt-1 text-[11.5px] italic leading-snug text-ink-faint">{nota}</p>}
@@ -1422,7 +1424,7 @@ function InfoBlock({
 
 function WhatsAppIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3Z" />
       <path d="M8.5 9.5c.5 2.5 3.5 5.5 6 6l1.5-1.5-2-1.2-1 .6c-1-.5-2-1.5-2.5-2.5l.6-1-1.2-2Z" fill="currentColor" stroke="none" />
     </svg>
@@ -1505,7 +1507,7 @@ function CordoglioModal({
       <ModalHeader
         id="cordoglio-title"
         onClose={onClose}
-        title={<span className="flex items-center gap-2"><HeartHandshake size={20} className="text-bronze-600" /> Lascia un pensiero</span>}
+        title={<span className="flex items-center gap-2"><Heart size={20} className="text-bronze-600" /> Lascia un pensiero</span>}
         sub={`In memoria di ${manifesto.nome} — sarà visibile dopo la verifica dell’agenzia`}
       />
       <form onSubmit={submit} className="relative space-y-4 px-6 py-5" noValidate>
