@@ -200,7 +200,22 @@ function Candle({ className = "h-36 sm:h-44" }: { className?: string }) {
 
 /* ---------------- Band di apertura ---------------- */
 
-function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
+function useSchermoLargo(): boolean {
+  const query = "(min-width: 640px)";
+  const [largo, setLargo] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const aggiorna = () => setLargo(mq.matches);
+    aggiorna();
+    mq.addEventListener("change", aggiorna);
+    return () => mq.removeEventListener("change", aggiorna);
+  }, []);
+  return largo;
+}
+
+function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string; onQ: (v: string) => void }) {
+  // Su telefono il ticker non c'è proprio: niente movimento e niente testo nascosto.
+  const schermoLargo = useSchermoLargo();
   const oggi = new Date().toLocaleDateString("it-IT", {
     weekday: "long",
     day: "numeric",
@@ -221,46 +236,33 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
 
-      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
-        <div>
-          <p className="flex flex-wrap items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
-            <Flame size={13} className="text-bronze-400" />
-            Bacheca digitale dei necrologi · Provincia di Modena
+      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-7 pt-7 sm:px-6 sm:pb-10 sm:pt-10 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
+        <div className="text-center sm:text-left">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-bronze-300">
+            <span className="sm:hidden">Provincia di Modena</span>
+            <span className="hidden sm:inline">Bacheca digitale dei necrologi · Provincia di Modena</span>
           </p>
-          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.03] sm:text-5xl lg:text-[54px]">
+          <h1 className="mt-3 font-display text-[31px] font-semibold leading-[1.08] sm:mt-4 sm:text-5xl lg:text-[54px]">
             I necrologi del territorio,
             <em className="italic text-bronze-300"> sempre aggiornati.</em>
           </h1>
-          <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-mist">
+          <p className="mt-4 hidden max-w-xl text-[14px] leading-relaxed text-mist sm:block">
             Consulta gli avvisi funebri pubblicati direttamente dalle imprese locali, trova subito orari e indicazioni per la
             cerimonia e lascia un pensiero di cordoglio alla famiglia.
           </p>
-          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
-            <a
-              href="#necrologi"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 bg-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-night-950 transition hover:border-bronze-400 hover:bg-bronze-400 active:scale-[0.98]"
-            >
-              Consulta i necrologi <ArrowRight size={15} />
-            </a>
+          <div className="mt-5 sm:mt-6">
+            <CampoRicercaNome valore={q} onCambia={onQ} />
+          </div>
+          <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
             <Link
               to="/oggi"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-night-600 px-5 py-2.5 text-[13.5px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300"
+              className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-bronze-300 underline decoration-bronze-500/60 underline-offset-4 transition hover:text-bronze-200"
             >
-              <CalendarClock size={15} /> Funerali di oggi
+              <CalendarClock size={15} aria-hidden /> Funerali di oggi
             </Link>
-            <a
-              href="#area-agenzie"
-              className="link-rule text-[12.5px] font-medium text-mist transition hover:text-bronze-300"
-            >
-              Sei un&apos;impresa funebre? Scopri l&apos;area agenzie
-            </a>
-          </div>
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-mist/90">
-            <span className="flex items-center gap-2">
-              <span className="blink-dot h-1.5 w-1.5 rounded-full bg-bronze-400" /> Modena, {oggi}
-            </span>
-            <span className="hidden h-1 w-1 rounded-full bg-bronze-500 sm:inline-block" />
-            <span>
+            <span className="flex items-center gap-2 text-[12.5px] text-mist/90">
+              <span className="blink-dot h-1.5 w-1.5 rounded-full bg-bronze-400" />
+              <span className="hidden sm:inline">Modena, {oggi} ·</span>
               {manifesti.length} {manifesti.length === 1 ? "manifesto in pubblicazione" : "manifesti in pubblicazione"}
             </span>
           </p>
@@ -276,7 +278,7 @@ function BachecaBand({ manifesti }: { manifesti: Manifesto[] }) {
       </div>
 
       {/* ticker ultime pubblicazioni */}
-      {manifesti.length > 0 && (
+      {manifesti.length > 0 && schermoLargo && (
       <div className="relative border-t border-night-700 bg-night-950/85">
         <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6">
           <p className="flex shrink-0 items-center gap-2 border-r border-night-700 py-2.5 pr-4 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">
@@ -431,34 +433,50 @@ function useArchiviatiPerNome(q: string, comune: string | null): { righe: Archiv
 
 function CampoRicercaNome({ valore, onCambia }: { valore: string; onCambia: (v: string) => void }) {
   return (
-    <form role="search" className="relative w-full max-w-xl" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
-      <label htmlFor="cerca-nome" className="mb-1.5 block text-[13px] font-semibold text-ink">
+    <form
+      role="search"
+      className="relative mx-auto w-full max-w-xl sm:mx-0"
+      onSubmit={(e) => {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        document.getElementById("necrologi")?.scrollIntoView({ behavior: "smooth" });
+      }}
+    >
+      <label htmlFor="cerca-nome" className="sr-only">
         Cerca per nome
       </label>
-      <div className="relative">
-        <Search size={18} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
-        <input
-          id="cerca-nome"
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          spellCheck={false}
-          value={valore}
-          onChange={(e) => onCambia(e.target.value)}
-          placeholder="Nome o cognome del defunto"
-          className="w-full rounded-lg border border-line bg-card py-3 pl-11 pr-11 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-ink-faint focus:border-bronze-500 focus:ring-2 focus:ring-bronze-300/50 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {valore && (
-          <button
-            type="button"
-            onClick={() => onCambia("")}
-            aria-label="Cancella la ricerca"
-            className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-ink-faint transition hover:bg-paper-deep hover:text-ink"
-          >
-            <X size={16} />
-          </button>
-        )}
+      <div className="flex items-stretch gap-1.5 rounded-lg bg-card p-1.5 shadow-lg shadow-night-950/30">
+        <div className="relative flex-1">
+          <input
+            id="cerca-nome"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            spellCheck={false}
+            value={valore}
+            onChange={(e) => onCambia(e.target.value)}
+            placeholder="Cerca per nome o cognome…"
+            className="h-11 w-full rounded-md bg-transparent pl-3 pr-10 text-[16px] text-ink outline-none placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-bronze-300/60 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {valore && (
+            <button
+              type="button"
+              onClick={() => onCambia("")}
+              aria-label="Cancella la ricerca"
+              className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-ink-faint transition hover:bg-paper-deep hover:text-ink"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        <button
+          type="submit"
+          aria-label="Cerca"
+          className="grid h-11 w-12 shrink-0 place-items-center rounded-md bg-bronze-500 text-night-950 transition hover:bg-bronze-400"
+        >
+          <Search size={19} />
+        </button>
       </div>
     </form>
   );
@@ -469,6 +487,7 @@ export function Bacheca() {
   const { manifesti, tutti, stato } = useManifesti();
   const caricamento = stato === "caricamento";
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const q = params.get("q") ?? "";
   const cercaAttiva = paroleRicerca(q).length > 0;
   const impostaQ = (v: string) => {
@@ -521,12 +540,12 @@ export function Bacheca() {
         <meta property="og:description" content={descrizionePagina} />
         <meta property="og:url" content={urlPagina} />
       </Helmet>
-      <BachecaBand manifesti={manifesti} />
+      <BachecaBand manifesti={manifesti} q={q} onQ={impostaQ} />
 
       <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
           <h2 className="font-display text-2xl font-semibold text-ink">
-            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Cerca un necrologio"}
+            {comuneAttivo ? `Manifesti — Comune di ${comuneAttivo}` : "Necrologi in pubblicazione"}
           </h2>
           <span className="h-px flex-1 bg-line" />
           {comuneAttivo && (
@@ -534,10 +553,6 @@ export function Bacheca() {
               Vedi tutti
             </Link>
           )}
-        </div>
-
-        <div className="mb-6">
-          <CampoRicercaNome valore={q} onCambia={impostaQ} />
         </div>
 
         <div className="mb-6">
@@ -577,7 +592,7 @@ export function Bacheca() {
             >
               Tutti <span className="ml-1 opacity-70">{manifesti.length}</span>
             </Link>
-            {COMUNI.map((c) => {
+            {COMUNI.filter((c) => (counts.get(c) ?? 0) > 0 || comuneAttivo === c).map((c) => {
               const n = counts.get(c) ?? 0;
               const attivo = comuneAttivo === c;
               return (
@@ -588,15 +603,30 @@ export function Bacheca() {
                   className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
                     attivo
                       ? "border-night-800 bg-night-800 text-paper shadow-md"
-                      : n === 0
-                        ? "border-line-soft bg-transparent font-medium text-ink-faint hover:border-bronze-500 hover:text-bronze-700"
-                        : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
+                      : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
                   }`}
                 >
                   {c} <span className="ml-1 opacity-70">{n}</span>
                 </Link>
               );
             })}
+            {COMUNI.some((c) => (counts.get(c) ?? 0) === 0 && comuneAttivo !== c) && (
+              <label className="relative">
+                <span className="sr-only">Altri comuni</span>
+                <select
+                  value=""
+                  onChange={(e) => e.target.value && navigate(`/bacheca/${e.target.value}${q ? `?q=${encodeURIComponent(q)}` : ""}`)}
+                  className="h-[38px] cursor-pointer rounded-full border border-line-soft bg-transparent pl-4 pr-8 text-[13px] font-medium text-ink-soft transition hover:border-bronze-500"
+                >
+                  <option value="">Altri comuni</option>
+                  {COMUNI.filter((c) => (counts.get(c) ?? 0) === 0 && comuneAttivo !== c).map((c) => (
+                    <option key={c} value={slug(c)}>
+                      {c} (nessun manifesto)
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </Reveal>
         )}
 
@@ -709,16 +739,10 @@ function ManifestoCard({
               <p className="mt-0.5 text-[13.5px] font-medium text-ink">
                 di anni {m.anni} · {m.nascita ? `${m.nascita} — ${m.morte}` : `† ${m.morte}`}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Badge tone="night">
-                  <MapPin size={11} /> {m.comune}
-                </Badge>
-                <Badge tone={m.rito === "Musulmano" ? "bronze" : "neutral"}>
-                  <IconRito size={11} /> Rito {(m.rito ?? "").toLowerCase()}
-                </Badge>
-                <Badge tone="neutral">{m.pubblicato}</Badge>
-                {svolta && <Badge tone="amber">Cerimonia già svolta</Badge>}
-              </div>
+              <p className="mt-1 text-[13px] text-ink-soft">
+                {[m.comune, m.rito ? `Rito ${m.rito.toLowerCase()}` : null].filter(Boolean).join(" · ")}
+              </p>
+              {svolta && <div className="mt-2"><Badge tone="amber">Cerimonia già svolta</Badge></div>}
             </div>
           </div>
 
@@ -749,9 +773,9 @@ function ManifestoCard({
           <button
             onClick={() => setAperto((v) => !v)}
             aria-expanded={aperto}
-            className="mt-3 flex w-full items-center justify-between rounded-md border border-line bg-card px-3.5 py-2 text-[12px] font-bold uppercase tracking-[0.14em] text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-between rounded-md border border-line bg-card px-3.5 py-2 text-left text-[13px] font-semibold text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600"
           >
-            Dettagli: camera ardente · cerimonia · {m.commiato.tipo.toLowerCase()}
+            Tutti i dettagli: camera ardente, cerimonia, {m.commiato.tipo.toLowerCase()}
             <ChevronDown size={15} className={`transition-transform duration-300 ${aperto ? "rotate-180 text-bronze-600" : ""}`} />
           </button>
           <div className={`grid transition-all duration-500 ease-out ${aperto ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>

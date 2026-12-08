@@ -21,6 +21,12 @@ const BENVENUTO: Messaggio = {
 
 export function AssistenteVicini() {
   const [aperto, setAperto] = useState(false);
+  // Aperto anche dal menu del sito e dal piè di pagina (sul telefono il pulsante flottante non c'è).
+  useEffect(() => {
+    const apri = () => setAperto(true);
+    window.addEventListener('vicini:apri-assistente', apri);
+    return () => window.removeEventListener('vicini:apri-assistente', apri);
+  }, []);
   const [messaggi, setMessaggi] = useState<Messaggio[]>([BENVENUTO]);
   const [testo, setTesto] = useState('');
   const [consensoIA, setConsensoIA] = useState(false);
@@ -133,11 +139,13 @@ export function AssistenteVicini() {
       {!aperto && (
         <button
           onClick={() => setAperto(true)}
-          className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-bronze-500 text-sm sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:px-4 sm:py-3 font-bold text-night-950 shadow-xl hover:bg-bronze-400 transition-transform active:scale-95"
+          // Solo su schermi larghi, nel margine accanto al contenuto (max 1280px): così non copre mai testi o pulsanti.
+          // Altrove l'assistente si apre da «Hai una domanda?» nel menu e nel piè di pagina.
+          className="fixed bottom-6 right-5 z-50 hidden h-12 w-12 items-center justify-center rounded-full bg-bronze-500 text-night-950 shadow-xl transition-transform hover:bg-bronze-400 active:scale-95 min-[1400px]:flex"
           aria-label="Apri l’assistente: hai una domanda?"
+          title="Hai una domanda?"
         >
           <MessageCircle className="h-5 w-5" />
-          <span className="hidden sm:inline">Hai una domanda?</span>
         </button>
       )}
 

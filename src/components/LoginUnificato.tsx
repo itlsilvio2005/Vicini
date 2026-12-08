@@ -248,6 +248,13 @@ export function LoginUnificato() {
               {tipoUtente === 'privato' ? (
                 <>
                   <strong className="text-ink">Utente Privato:</strong> Accedi per gestire le tue volontà funebri e il tuo nucleo familiare.
+                  <button
+                    type="button"
+                    onClick={() => setTipoUtente('agenzia')}
+                    className="mt-2 block font-semibold text-bronze-700 link-rule"
+                  >
+                    Sei un&apos;impresa funebre? Scopri l&apos;area agenzie
+                  </button>
                 </>
               ) : (
                 <>
@@ -260,7 +267,7 @@ export function LoginUnificato() {
 
         {/* Footer */}
         <div className="text-center mt-6 text-ink-faint text-xs">
-          <p>Provincia di Modena · Servizi Funebri</p>
+          <p>Necrologi · Provincia di Modena</p>
         </div>
       </div>
     </div>
