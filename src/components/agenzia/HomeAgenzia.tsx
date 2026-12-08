@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { IconaCandela, IconaScansione } from '../icone';
 import {
-  CalendarHeart, CheckCircle2, ChevronDown, Church, Circle, Plus, Eye, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Pencil, QrCode, RefreshCw, ScanText, ScrollText, X,
+  CalendarHeart, CheckCircle2, ChevronDown, Church, Circle, Plus, Eye, ExternalLink, FilePlus2, FileText, Heart, HeartHandshake, Pencil, QrCode, RefreshCw, X,
 } from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
 import { Kpi, SelettorePeriodo, STATO_MANIFESTO, TitoloPagina, dataOra, inizioPeriodo, statoManifesto, type Periodo } from '../gestionale/ui';
@@ -157,7 +158,7 @@ export function HomeAgenzia({
 
   const azioni = [
     { id: 'nuovo', testo: 'Nuovo manifesto', nota: 'Compila i campi a mano', icona: <FilePlus2 size={22} />, fai: () => onNuovoManifesto(false) },
-    { id: 'ocr', testo: 'Crea da epigrafe', nota: 'Foto del manifesto, lettura OCR in bozza', icona: <ScanText size={22} />, fai: () => onNuovoManifesto(true) },
+    { id: 'ocr', testo: 'Crea da epigrafe', nota: 'Foto del manifesto, lettura OCR in bozza', icona: <IconaScansione size={22} />, fai: () => onNuovoManifesto(true) },
     {
       id: 'modera',
       testo: 'Modera cordogli',
@@ -172,17 +173,18 @@ export function HomeAgenzia({
   return (
     <div>
       <TitoloPagina
+        kicker="Dashboard agenzia"
         titolo={agenzia.nome}
-        sottotitolo="Il riepilogo della tua attività su Vicini."
+        sottotitolo="Il riepilogo della tua attività su Vicini"
         azioni={
           <>
             <SelettorePeriodo valore={periodo} onCambia={setPeriodo} />
             <button
               onClick={() => void carica()}
               aria-label="Aggiorna i numeri"
-              className="grid h-[44px] w-[44px] place-items-center rounded-lg border border-line bg-card text-ink-soft hover:border-bronze-500"
+              className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg border border-line bg-white text-ink-soft hover:border-bronze-500"
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={18} />
             </button>
             {/* Su telefono «Nuovo manifesto» è nelle azioni principali subito sotto. */}
             <button
@@ -198,57 +200,71 @@ export function HomeAgenzia({
       {errore && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700" role="alert">{errore}</p>}
 
       {mostraGuida && (
-        <section aria-label="Primi passi" className="mb-6 rounded-xl border border-bronze-300/70 bg-bronze-50/60 px-4 py-3" data-testid="guida-avvio">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="w-full text-[14px] font-semibold text-ink sm:w-auto">
-              Per partire bene <span className="font-normal text-ink-soft">· {passiFatti} di {passi.length} passi completati</span>
+        <section aria-label="Primi passi" className="mb-5 rounded-xl border border-bronze-300/70 bg-bronze-200/25 px-4 py-3.5" data-testid="guida-avvio">
+          <button
+            onClick={() => setPassiAperti((v) => !v)}
+            aria-expanded={passiAperti}
+            aria-controls="passi-avvio"
+            className="flex w-full items-center justify-between gap-3 text-left"
+          >
+            <h2 className="text-[15px] font-medium text-ink">
+              Per partire bene <span className="font-normal text-ink-soft">· {passiFatti}/{passi.length}</span>
+              <span className="sr-only">{passiAperti ? ', nascondi passi' : ', mostra passi'}</span>
             </h2>
-            <div className="h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
-              <div className="h-full rounded-full bg-bronze-500" style={{ width: `${Math.round((passiFatti / passi.length) * 100)}%` }} />
-            </div>
-            <div className="ml-auto flex items-center gap-1">
-              <button
-                onClick={() => setPassiAperti((v) => !v)}
-                aria-expanded={passiAperti}
-                aria-controls="passi-avvio"
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 text-[13px] font-semibold text-bronze-800 hover:bg-card"
-              >
-                {passiAperti ? 'Nascondi passi' : 'Mostra passi'}
-                <ChevronDown size={14} className={`transition-transform ${passiAperti ? 'rotate-180' : ''}`} aria-hidden />
-              </button>
-              <button onClick={chiudiGuida} aria-label="Nascondi la guida" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-paper-deep">
-                <X size={16} />
-              </button>
-            </div>
+            <ChevronDown size={18} className={`shrink-0 text-ink-soft transition-transform ${passiAperti ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+            <div className="h-full rounded-full bg-bronze-500" style={{ width: `${Math.round((passiFatti / passi.length) * 100)}%` }} />
           </div>
-          <ul id="passi-avvio" hidden={!passiAperti} className="mt-2 grid gap-1 border-t border-bronze-200 pt-2 sm:grid-cols-2">
-            {passi.map((p) => (
-              <li key={p.id}>
-                <button
-                  onClick={() => vaiPasso(p.sezione)}
-                  disabled={p.fatto}
-                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-md px-2 text-left text-[13.5px] ${
-                    p.fatto ? 'text-ink-faint line-through' : 'text-ink hover:bg-card'
-                  }`}
-                >
-                  {p.fatto ? <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-label="Fatto" /> : <Circle size={16} className="shrink-0 text-bronze-600" aria-label="Da fare" />}
-                  {p.testo}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div id="passi-avvio" hidden={!passiAperti} className="mt-3 border-t border-bronze-200 pt-2">
+            <ul className="grid gap-1 sm:grid-cols-2">
+              {passi.map((p) => (
+                <li key={p.id}>
+                  <button
+                    onClick={() => vaiPasso(p.sezione)}
+                    disabled={p.fatto}
+                    className={`flex min-h-[44px] w-full items-center gap-2 rounded-md px-2 text-left text-[13.5px] ${
+                      p.fatto ? 'text-ink-faint line-through' : 'text-ink hover:bg-card'
+                    }`}
+                  >
+                    {p.fatto ? <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-label="Fatto" /> : <Circle size={16} className="shrink-0 text-bronze-600" aria-label="Da fare" />}
+                    {p.testo}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button onClick={chiudiGuida} className="mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-[13px] text-ink-soft hover:bg-card">
+              <X size={14} aria-hidden /> Nascondi la guida
+            </button>
+          </div>
         </section>
       )}
 
       <div className="flex flex-col">
-      <section aria-label="Numeri del periodo" className="order-2 mb-8 grid grid-cols-2 gap-3 lg:order-1 lg:grid-cols-4">
-        <Kpi testId="kpi-pubblicati" icona={<ScrollText size={15} />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
-        <Kpi testId="kpi-cordogli" icona={<HeartHandshake size={15} />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
-        <Kpi testId="kpi-omaggi" icona={<Flower2 size={15} />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori virtuali" />
-        <Kpi testId="kpi-visite" icona={<Eye size={15} />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} confronto={confronti.visite} nota="Una per persona ogni 30 minuti" />
+      <section aria-label="Numeri del periodo" className="order-2 mb-8 grid grid-cols-2 gap-3.5 lg:order-1 lg:grid-cols-4">
+        <Kpi testId="kpi-pubblicati" icona={<FileText />} titolo="Manifesti pubblicati" valore={numeri?.pubblicati ?? null} confronto={confronti.pubblicati} />
+        <Kpi testId="kpi-cordogli" icona={<Heart />} titolo="Cordogli ricevuti" valore={numeri?.cordogli ?? null} confronto={confronti.cordogli} />
+        <Kpi testId="kpi-omaggi" icona={<IconaCandela />} titolo="Omaggi ricevuti" valore={numeri?.omaggi ?? null} confronto={confronti.omaggi} nota="Lumini e fiori" />
+        <Kpi testId="kpi-visite" icona={<Eye />} titolo="Visite ai manifesti" valore={numeri?.visite ?? null} confronto={confronti.visite} nota="Una per persona ogni 30 minuti" />
       </section>
 
-      <section aria-label="Azioni rapide" className="order-1 mb-6 lg:order-2 lg:mb-8">
+      {/* Su telefono, come nel mockup: due pulsanti principali; gli altri comandi stanno sotto «Da fare». */}
+      <div className="order-1 mb-5 grid grid-cols-2 gap-3 lg:hidden">
+        <button
+          onClick={() => onNuovoManifesto(false)}
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-night-800 px-2 text-[15px] font-medium text-white hover:bg-night-700"
+        >
+          <Plus size={18} aria-hidden /> Nuovo manifesto
+        </button>
+        <button
+          onClick={() => onNuovoManifesto(true)}
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-bronze-500 bg-white px-2 text-[15px] font-medium text-ink hover:bg-bronze-200/30"
+        >
+          <IconaScansione size={18} className="text-bronze-600" aria-hidden /> Da epigrafe
+        </button>
+      </div>
+
+      <section aria-label="Azioni rapide" className="order-4 mb-6 hidden lg:order-2 lg:mb-8 lg:block">
         <h2 className="mb-3 hidden text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint lg:block">Azioni rapide</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {azioni.map((a) => {
@@ -281,13 +297,14 @@ export function HomeAgenzia({
       </div>
 
       <section aria-label="Da fare" className="mb-8" data-testid="agenda">
-        <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Da fare</h2>
+        <h2 className="mb-3 hidden text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint lg:block">Da fare</h2>
         {agenda === null ? (
           <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             <SchedaAgenda
               titolo="Cerimonie di oggi e domani"
+              kicker="Da fare"
               icona={<Church size={16} />}
               vuoto="Nessuna cerimonia oggi o domani."
               righe={[
@@ -327,6 +344,25 @@ export function HomeAgenzia({
         )}
       </section>
 
+      {/* Su telefono gli altri comandi rapidi, sotto l'agenda */}
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:hidden">
+        {azioni.filter((a) => a.id === 'modera' || a.id === 'qr').map((a) => (
+          <button
+            key={a.id}
+            onClick={a.fai}
+            className="relative flex min-h-[60px] items-center gap-3 rounded-xl border border-line-soft bg-white px-3 py-2.5 text-left hover:border-bronze-500"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper-deep text-bronze-700 [&>svg]:h-5 [&>svg]:w-5">{a.icona}</span>
+            <span className="text-[14px] font-medium text-ink">{a.testo}</span>
+            {!!a.badge && a.badge > 0 && (
+              <span className="absolute right-2 top-2 min-w-[22px] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold text-white" aria-label={`${a.badge} cordogli in attesa`}>
+                {a.badge > 99 ? '99+' : a.badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       <section aria-label="Ultimi manifesti inseriti">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Ultimi manifesti inseriti</h2>
@@ -365,7 +401,7 @@ export function HomeAgenzia({
                   </div>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${stato.classe}`}>{stato.testo}</span>
                   <span className="flex items-center gap-1 text-[12px] text-ink-soft" title="Cordogli">
-                    <HeartHandshake size={14} /> {cordogliPerManifesto[m.id] ?? 0}
+                    <Heart size={14} /> {cordogliPerManifesto[m.id] ?? 0}
                   </span>
                   <div className="flex gap-1">
                     <button
@@ -402,9 +438,11 @@ export function HomeAgenzia({
 }
 
 function SchedaAgenda({
-  titolo, icona, vuoto, righe, extra, testId,
+  titolo, icona, vuoto, righe, extra, testId, kicker,
 }: {
   titolo: string;
+  /** Etichetta sopra il titolo, solo su telefono (sul desktop c'è il titolo della sezione). */
+  kicker?: string;
   icona: React.ReactNode;
   vuoto: string;
   righe: { id: string; titolo: string; nota: string; azione: () => void }[];
@@ -412,11 +450,14 @@ function SchedaAgenda({
   testId: string;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-card" data-testid={testId}>
-      <p className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[13px] font-semibold text-ink">
-        <span className="text-bronze-600">{icona}</span> {titolo}
-        {righe.length > 0 && <span className="ml-auto rounded-full bg-paper-deep px-2 text-[11px] font-bold text-ink-soft">{righe.length}</span>}
-      </p>
+    <div className="rounded-xl border border-line-soft bg-white shadow-[0_1px_2px_rgba(16,29,51,0.04)]" data-testid={testId}>
+      <div className="px-4 pb-2 pt-3.5">
+        {kicker && <p className="mb-1.5 text-[12px] font-medium uppercase tracking-[0.08em] text-ink-soft lg:hidden">{kicker}</p>}
+        <p className="flex items-center gap-2 text-[16px] font-semibold text-ink">
+          <span className="hidden text-bronze-600 lg:inline">{icona}</span> {titolo}
+          {righe.length > 0 && <span className="ml-auto rounded-full bg-paper-deep px-2 text-[11px] font-bold text-ink-soft">{righe.length}</span>}
+        </p>
+      </div>
       {righe.length === 0 ? (
         <p className="px-4 py-4 text-[13px] text-ink-faint">{vuoto}</p>
       ) : (
@@ -424,7 +465,7 @@ function SchedaAgenda({
           {righe.map((r) => (
             <li key={r.id}>
               <button onClick={r.azione} className="block min-h-[44px] w-full px-4 py-2 text-left hover:bg-paper-deep">
-                <span className="block break-words text-[13.5px] font-semibold text-ink">{r.titolo}</span>
+                <span className="block break-words text-[15px] text-ink">{r.titolo}</span>
                 <span className="block text-[12px] text-ink-faint">{r.nota}</span>
               </button>
             </li>

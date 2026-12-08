@@ -3,7 +3,9 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { Helmet } from "react-helmet-async";
 import {
   HeartHandshake,
-  Clock3,
+  Clock,
+  Heart,
+  Link as IconaLink,
   Church,
   MoonStar,
   Landmark,
@@ -20,7 +22,6 @@ import {
   ArrowRight,
   CalendarClock,
   Loader2,
-  Link2,
   ShieldCheck,
   Share2,
   Building2,
@@ -38,6 +39,7 @@ import {
 import { origineDaUrl, registraVisita } from "./lib/visite";
 import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
+import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
 import { hrefTelefono } from "./lib/profiloAgenzia";
@@ -101,7 +103,7 @@ function CopiaLinkBtn({ m, className = "", etichetta }: { m: Manifesto; classNam
       title="Condividi o copia il link"
       className={className}
     >
-      <Link2 size={etichetta ? 14 : 16} aria-hidden={etichetta ? true : undefined} />
+      <IconaLink size={etichetta ? 14 : 16} aria-hidden={etichetta ? true : undefined} />
       {etichetta}
     </button>
   );
@@ -767,7 +769,7 @@ function ManifestoCard({
               </span>
             </p>
             <p className="flex items-start gap-2.5 text-[12.5px] leading-snug text-ink-soft">
-              <Clock3 size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
+              <Clock size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
               <span>
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-faint">Camera ardente</span>
                 <br />
@@ -796,7 +798,7 @@ function ManifestoCard({
               onClick={() => setCordoglioOpen(true)}
               className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-night-700 bg-night-800 px-3 text-[12px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300 active:scale-[0.98]"
             >
-              <HeartHandshake size={13} /> Lascia un Pensiero
+              <Heart size={13} /> Lascia un Pensiero
             </button>
             ) : (
               <span className="flex-1" />
@@ -976,17 +978,9 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
   return (
     <div>
 
-      {/* intestazione scura */}
-      <div className="relative overflow-hidden bg-night-900 text-paper">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(800px 400px at 85% -10%, rgba(176,138,69,0.16), transparent 60%), radial-gradient(700px 500px at -10% 30%, rgba(44,70,116,0.3), transparent 55%)",
-          }}
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      {/* intestazione scura, centrata */}
+      <div className="bg-night-900 text-paper">
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6 lg:pb-12 lg:pt-9">
           {!anteprima && (
           <button
             onClick={() => {
@@ -1000,54 +994,54 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               }
               navigate("/bacheca");
             }}
-            className="flex items-center gap-2 text-[12.5px] font-semibold text-mist transition hover:text-bronze-300"
+            className="flex items-center gap-1.5 text-[13px] text-mist transition hover:text-bronze-300"
           >
             <ArrowLeft size={14} /> Torna alla bacheca
           </button>
           )}
-          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+          <div className="mt-4 flex flex-col items-center text-center lg:-mt-2">
             {m.foto ? (
-              <img src={m.foto} alt={`Fotografia di ${m.nome}`} className="aspect-[5/6] w-[92px] shrink-0 rounded-md border border-bronze-500/60 object-cover" />
+              <img src={m.foto} alt={`Fotografia di ${m.nome}`} className="h-[64px] w-[64px] rounded-full border-2 border-bronze-500 object-cover lg:h-[80px] lg:w-[80px]" />
             ) : (
-              <Monogram initials={initialsOf(m.nome)} size={92} />
+              <span className="grid h-[52px] w-[52px] place-items-center rounded-full border-2 border-bronze-500 bg-night-800 font-display text-[22px] font-semibold text-paper lg:h-[62px] lg:w-[62px] lg:text-[26px]" aria-hidden="true">
+                {initialsOf(m.nome)}
+              </span>
             )}
-            <div>
-              {m.tipoAvviso && m.tipoAvviso !== "Annuncio" && (
-                <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.22em] text-bronze-300">{m.tipoAvviso}</p>
-              )}
-              <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
-                {m.titolo ? `${m.titolo} ` : ""}
-                {m.nome}
-              </h1>
-              {m.secondaRiga && <p className="mt-1 font-display text-[19px] text-paper/90">{m.secondaRiga}</p>}
-              {m.terzaRiga && <p className="font-display text-[16px] text-mist">{m.terzaRiga}</p>}
-              <p className="mt-1.5 text-[14px] text-mist">
-                {m.anni ? `di anni ${m.anni}` : ""}
-                {m.anni && (m.nascita || m.morte) ? " · " : ""}
-                {m.nascita ? `nato/a ${m.nascita}` : ""}
-                {m.nascita && m.morte ? " — " : ""}
-                {!m.nascita && m.morte ? "† " : ""}
-                {m.morte}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-night-600/70 bg-night-800/70 px-2.5 py-1 text-[12.5px] text-mist">
-                  {[
-                    m.localita ? `${m.comune} · ${m.localita}` : m.comune,
-                    ...(m.altriComuni ?? []),
-                    m.rito ? `Rito ${m.rito.toLowerCase()}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+            {m.tipoAvviso && m.tipoAvviso !== "Annuncio" && (
+              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-bronze-300">{m.tipoAvviso}</p>
+            )}
+            <h1 className="mt-3 font-display text-[29px] font-bold uppercase leading-tight tracking-[0.01em] sm:text-[36px] lg:mt-4 lg:text-[42px]">
+              {m.titolo ? `${m.titolo} ` : ""}
+              {m.nome}
+            </h1>
+            {m.secondaRiga && <p className="mt-1 font-display text-[18px] text-paper/90">{m.secondaRiga}</p>}
+            {m.terzaRiga && <p className="font-display text-[15px] text-mist">{m.terzaRiga}</p>}
+            <p className="mt-1 text-[15px] text-mist lg:text-[16px]">
+              {m.anni ? `di anni ${m.anni}` : ""}
+              {m.anni && (m.nascita || m.morte) ? " · " : ""}
+              {m.nascita ? `nato/a ${m.nascita}` : ""}
+              {m.nascita && m.morte ? " — " : ""}
+              {!m.nascita && m.morte ? "† " : ""}
+              {m.morte}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              <span className="inline-flex items-center rounded bg-night-700/80 px-2.5 py-1 text-[12.5px] text-mist">
+                {[
+                  m.localita ? `${m.comune} · ${m.localita}` : m.comune,
+                  ...(m.altriComuni ?? []),
+                  m.rito ? `Rito ${m.rito.toLowerCase()}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              {archiviato && (
+                <span className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">
+                  <Archive size={11} aria-hidden /> Archiviato
                 </span>
-                {archiviato && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">
-                    <Archive size={11} aria-hidden /> Archiviato
-                  </span>
-                )}
-                {svolta && (
-                  <span className="rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">Cerimonia già svolta</span>
-                )}
-              </div>
+              )}
+              {svolta && (
+                <span className="rounded border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[12px] font-semibold text-amber-200">Cerimonia già svolta</span>
+              )}
             </div>
           </div>
         </div>
@@ -1072,12 +1066,12 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
         </div>
       )}
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.15fr_0.85fr] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[1fr_380px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4 lg:py-8">
         {/* azioni: su telefono subito sotto l'intestazione, su desktop nella colonna a destra */}
         <div className="lg:col-start-2 lg:row-start-1">
           {archiviato ? (
-            <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Condividi il ricordo</p>
+            <div className="-mx-4 border-b border-line-soft bg-white px-4 py-4 sm:mx-0 sm:mt-6 sm:rounded-lg sm:border lg:mt-0 lg:p-5">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">Condividi il ricordo</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4">
                 <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700">
                   <WhatsAppIcon /> Condividi su WhatsApp
@@ -1086,18 +1080,18 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-line bg-card p-4 sm:p-6">
-              <p className="hidden text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint lg:block">
+            <div className="-mx-4 border-b border-line-soft bg-white px-4 pb-2 pt-4 sm:mx-0 sm:mt-6 sm:rounded-lg sm:border lg:mt-0 lg:px-5 lg:pb-3 lg:pt-5">
+              <p className="hidden text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft lg:block">
                 {m.cordogliNascosti && m.omaggiNascosti ? "Condividi" : "Partecipa al cordoglio"}
               </p>
               {(!m.cordogliNascosti || !m.omaggiNascosti) && (
-                <div className="grid grid-cols-2 gap-2 lg:mt-3 lg:grid-cols-1">
+                <div className="grid grid-cols-2 gap-2.5 lg:mt-3 lg:grid-cols-1">
                   {!m.cordogliNascosti && (
                     <button
                       onClick={() => setCordoglioOpen(true)}
-                      className={`flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-night-700 bg-night-800 px-2 text-[13px] font-semibold text-paper sm:text-[13.5px] transition hover:border-bronze-500 hover:text-bronze-300 ${m.omaggiNascosti ? "col-span-2 lg:col-span-1" : ""}`}
+                      className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-md bg-night-800 px-2 text-[14px] font-medium text-paper transition hover:bg-night-700 lg:min-h-[40px] ${m.omaggiNascosti ? "col-span-2 lg:col-span-1" : ""}`}
                     >
-                      <HeartHandshake size={15} /> Lascia un Pensiero
+                      <Heart size={16} /> Lascia un Pensiero
                     </button>
                   )}
                   {!m.omaggiNascosti && (
@@ -1107,12 +1101,14 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                   )}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 border-t border-line-soft pt-2 lg:mt-4">
-                <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700">
-                  <WhatsAppIcon /> <span className="sm:hidden">Condividi</span><span className="hidden sm:inline">Condividi su WhatsApp</span>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 lg:mt-3 lg:border-t lg:border-line-soft lg:pt-2">
+                <a href={waLink(m)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] text-ink-soft transition hover:text-bronze-700">
+                  <Share2 size={14} aria-hidden className="sm:hidden" /><span className="hidden sm:inline-flex"><WhatsAppIcon /></span> <span className="sm:hidden">Condividi</span><span className="hidden sm:inline">Condividi su WhatsApp</span>
                 </a>
-                <CopiaLinkBtn m={m} etichetta="Copia link" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700" />
-                <button onClick={() => setQrOpen(true)} className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] font-medium text-ink-soft transition hover:text-bronze-700 lg:hidden">
+                <span className="text-ink-faint/70" aria-hidden="true">·</span>
+                <CopiaLinkBtn m={m} etichetta="Copia link" className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] text-ink-soft transition hover:text-bronze-700" />
+                <span className="text-ink-faint/70 lg:hidden" aria-hidden="true">·</span>
+                <button onClick={() => setQrOpen(true)} className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[13px] text-ink-soft transition hover:text-bronze-700 lg:hidden">
                   <QrCode size={14} aria-hidden /> Mostra QR
                 </button>
               </div>
@@ -1123,75 +1119,65 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
         {/* colonna informazioni */}
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <AvvisoTestuale m={m} />
-          <SectionHeading
-            num="—"
-            kicker="Orari e luoghi"
-            title={<span className="text-3xl sm:text-4xl">Il percorso del commiato</span>}
-          />
-          <div className="space-y-5 rounded-xl border border-line bg-card p-6 sm:p-7">
-            {m.partenza && (
-              <>
-                <InfoBlock
-                  icon={<Clock3 size={15} />}
-                  label="Chiusura feretro e partenza"
-                  rows={[
-                    [m.partenza.data ? dataInLettere(m.partenza.data) : "", m.partenza.ora ? `ore ${m.partenza.ora}` : ""].filter(Boolean).join(" — "),
-                    m.partenza.luogo,
-                  ]}
-                  nota={m.partenza.chiusuraOra ? `Chiusura del feretro alle ore ${m.partenza.chiusuraOra}` : undefined}
-                  maps={m.partenza.maps}
-                  cerca={[m.partenza.luogo, m.comune]}
-                />
-                <div className="border-t border-line-soft" />
-              </>
-            )}
-            <InfoBlock
-              icon={<Clock3 size={15} />}
-              label="Camera Ardente"
-              rows={[m.cameraArdente.luogo, m.cameraArdente.indirizzo]}
-              orari={m.cameraArdente.orari}
-              nota={m.cameraArdente.indicazioni}
-              maps={m.mapsCameraArdente}
-              cerca={[m.cameraArdente.luogo, m.cameraArdente.indirizzo, m.cameraArdente.indirizzo ? undefined : m.comune]}
-            />
-            <div className="border-t border-line-soft" />
-            {m.rosario && (
-              <>
-                <InfoBlock
-                  icon={<IconRito size={15} />}
-                  label="Santo Rosario"
-                  rows={[
-                    [m.rosario.data ? dataInLettere(m.rosario.data) : "", m.rosario.ora ? `ore ${m.rosario.ora}` : ""].filter(Boolean).join(" — "),
-                    m.rosario.luogo,
-                  ]}
-                  maps={m.rosario.maps}
-                  cerca={[m.rosario.luogo, m.comune]}
-                />
-                <div className="border-t border-line-soft" />
-              </>
-            )}
-            <InfoBlock
-              icon={<IconRito size={15} />}
-              label={m.rito === "Musulmano" ? "Preghiera / Cerimonia" : "Funerale / Cerimonia"}
-              rows={[`${m.funerale.giorno} — ore ${m.funerale.ora}`, m.funerale.luogo, m.funerale.indirizzo]}
-              nota={m.funerale.dettagli}
-              maps={m.mapsFunerale}
-              cerca={[m.funerale.luogo, m.funerale.indirizzo, m.funerale.indirizzo ? undefined : m.comune]}
-            />
-            <div className="border-t border-line-soft" />
-            <InfoBlock
-              icon={<Landmark size={15} />}
-              label={m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo}
-              rows={[
-                [m.sepoltura?.data ? dataInLettere(m.sepoltura.data) : "", m.sepoltura?.ora ? `ore ${m.sepoltura.ora}` : ""].filter(Boolean).join(" — "),
-                m.commiato.luogo,
-                m.commiato.cimitero,
-                m.sepoltura?.posizione,
-              ]}
-              nota={m.sepoltura?.accompagnamento}
-              maps={m.sepoltura?.maps}
-              cerca={[m.commiato.cimitero || m.commiato.luogo, m.commiato.cimitero && m.commiato.luogo ? m.commiato.luogo : m.comune]}
-            />
+          <h2 className="mb-3 mt-2 font-display text-[22px] font-semibold text-ink lg:mb-4 lg:mt-0 lg:text-[26px]">Il percorso del commiato</h2>
+          <div className="rounded-lg border border-line-soft bg-white px-4 py-1 sm:px-5">
+            {[
+              m.partenza && {
+                icon: <Clock size={18} />,
+                label: "Chiusura feretro e partenza",
+                rows: [
+                  [m.partenza.data ? dataInLettere(m.partenza.data) : "", m.partenza.ora ? `ore ${m.partenza.ora}` : ""].filter(Boolean).join(" · "),
+                  m.partenza.luogo,
+                ],
+                nota: m.partenza.chiusuraOra ? `Chiusura del feretro alle ore ${m.partenza.chiusuraOra}` : undefined,
+                maps: m.partenza.maps,
+                cerca: [m.partenza.luogo, m.comune],
+              },
+              {
+                icon: <Clock size={18} />,
+                label: "Camera Ardente",
+                rows: [m.cameraArdente.luogo, m.cameraArdente.indirizzo],
+                orari: m.cameraArdente.orari,
+                nota: m.cameraArdente.indicazioni,
+                maps: m.mapsCameraArdente,
+                cerca: [m.cameraArdente.luogo, m.cameraArdente.indirizzo, m.cameraArdente.indirizzo ? undefined : m.comune],
+              },
+              m.rosario && {
+                icon: <IconRito size={18} />,
+                label: "Santo Rosario",
+                rows: [
+                  [m.rosario.data ? dataInLettere(m.rosario.data) : "", m.rosario.ora ? `ore ${m.rosario.ora}` : ""].filter(Boolean).join(" · "),
+                  m.rosario.luogo,
+                ],
+                maps: m.rosario.maps,
+                cerca: [m.rosario.luogo, m.comune],
+              },
+              {
+                icon: <IconRito size={18} />,
+                label: m.rito === "Musulmano" ? "Preghiera / Cerimonia" : "Funerale / Cerimonia",
+                rows: [`${m.funerale.giorno} · ore ${m.funerale.ora}`, m.funerale.luogo, m.funerale.indirizzo],
+                nota: m.funerale.dettagli,
+                maps: m.mapsFunerale,
+                cerca: [m.funerale.luogo, m.funerale.indirizzo, m.funerale.indirizzo ? undefined : m.comune],
+              },
+              {
+                icon: <IconaLapide size={18} />,
+                label: m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo,
+                rows: [
+                  [m.sepoltura?.data ? dataInLettere(m.sepoltura.data) : "", m.sepoltura?.ora ? `ore ${m.sepoltura.ora}` : ""].filter(Boolean).join(" · "),
+                  m.commiato.luogo,
+                  m.commiato.cimitero,
+                  m.sepoltura?.posizione,
+                ],
+                nota: m.sepoltura?.accompagnamento,
+                maps: m.sepoltura?.maps,
+                cerca: [m.commiato.cimitero || m.commiato.luogo, m.commiato.cimitero && m.commiato.luogo ? m.commiato.luogo : m.comune],
+              },
+            ]
+              .filter((x): x is Exclude<typeof x, null | undefined | "" | false> => !!x)
+              .map((blocco, i, tutti) => (
+                <InfoBlock key={blocco.label} {...blocco} primo={i === 0} ultimo={i === tutti.length - 1} />
+              ))}
           </div>
 
           {m.diretta && !archiviato && (
@@ -1232,25 +1218,26 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
             </div>
           ) : (
             <>
-              <h3 className="mt-10 flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-                <HeartHandshake size={19} className="text-bronze-600" /> Pensieri e cordogli ({pensieriM.length})
-              </h3>
-              <ul className="mt-4 space-y-3">
+              <section className="mt-6 rounded-lg border border-line-soft bg-white p-4 lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0">
+              <h2 className="font-display text-[20px] font-semibold text-ink lg:text-[26px]">
+                Pensieri e cordogli ({pensieriM.length})
+              </h2>
+              <ul className="mt-3 space-y-3 lg:mt-4">
                 {pensieriM.length === 0 && (
-                  <li className="rounded-lg border border-dashed border-line bg-card p-6 text-center">
-                    <p className="text-[13.5px] text-ink-soft">Nessun pensiero pubblicato.</p>
+                  <li className="text-center lg:rounded-lg lg:border lg:border-line-soft lg:bg-white lg:px-6 lg:py-6">
+                    <p className="hidden text-[15px] text-ink lg:block">Nessun pensiero pubblicato</p>
                     {!anteprima && (
                       <button
                         onClick={() => setCordoglioOpen(true)}
-                        className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-line bg-paper px-4 text-[13.5px] font-semibold text-ink transition hover:border-bronze-500 hover:text-bronze-700"
+                        className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-line bg-white px-4 text-[14px] font-medium text-ink transition hover:border-bronze-500 hover:text-bronze-700 lg:mt-3 lg:min-h-[36px] lg:w-auto"
                       >
-                        <HeartHandshake size={15} aria-hidden /> Lascia tu il primo pensiero
+                        Lascia tu il primo pensiero
                       </button>
                     )}
                   </li>
                 )}
                 {pensieriM.map((p, i) => (
-                  <li key={i} className="rounded-lg border border-line-soft bg-card px-5 py-4 text-[13.5px] italic leading-relaxed text-ink-soft">
+                  <li key={i} className="rounded-lg border border-line-soft bg-white px-5 py-4 text-[13.5px] italic leading-relaxed text-ink-soft">
                     «{p.testo}»
                     <span className="mt-1.5 block text-[11.5px] not-italic text-ink-faint">
                       — {p.nome}
@@ -1259,62 +1246,59 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                   </li>
                 ))}
               </ul>
+              </section>
             </>
           )}
-          <p className="mt-10 border-t border-line-soft pt-4 text-[12px] text-ink-faint">Pubblicato {m.pubblicato.toLowerCase()}</p>
+          <p className="mt-8 text-[12px] text-ink-faint">Pubblicato {m.pubblicato.toLowerCase()}</p>
         </div>
 
-        <div className="space-y-6 lg:col-start-2 lg:row-start-2 lg:self-start">
+        <div className="space-y-4 lg:col-start-2 lg:row-start-2 lg:self-start">
           {/* agenzia: nome e logo portano alla scheda pubblica dell'impresa */}
-          <div className="rounded-xl border border-line bg-card p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">Pratica curata da</p>
+          <div className="rounded-lg border border-line-soft bg-white p-4 lg:p-5">
+            <p className="text-[13px] text-ink-soft lg:text-[12px] lg:font-semibold lg:uppercase lg:tracking-[0.06em]">Pratica curata da</p>
             {eUuid(m.agenzia) ? (
-              <Link to={`/agenzia/${m.agenzia}`} className="group mt-2 flex items-center gap-3">
+              <Link to={`/agenzia/${m.agenzia}`} className="group mt-1 flex items-center gap-3">
                 {agenzia.logo && (
                   <img src={agenzia.logo} alt="" className="h-12 w-12 shrink-0 rounded-md border border-line bg-white object-contain p-0.5" />
                 )}
-                <span className="font-display text-xl font-semibold text-ink group-hover:text-bronze-700 group-hover:underline">
+                <span className="font-display text-[20px] font-semibold text-ink group-hover:text-bronze-700 group-hover:underline">
                   {agenzia.nome}
                 </span>
               </Link>
             ) : (
-              <p className="mt-2 font-display text-xl font-semibold text-ink">{agenzia.nome}</p>
+              <p className="mt-1 font-display text-[20px] font-semibold text-ink">{agenzia.nome}</p>
             )}
-            <ul className="mt-3 space-y-1.5 text-[12.5px] text-ink-soft">
-              {agenzia.indirizzo && (
-                <li className="flex items-center gap-2">
-                  <MapPin size={13} className="text-bronze-600" /> {agenzia.indirizzo}
-                </li>
-              )}
+            <ul className="mt-2 space-y-1 text-[14px] text-ink-soft">
               {agenzia.telefono && (
                 <li>
-                  <a href={hrefTelefono(agenzia.telefono) || `tel:${agenzia.telefono.replace(/\s/g, "")}`} className="flex items-center gap-2 font-semibold text-ink-soft hover:text-bronze-600">
-                    <Phone size={13} className="text-bronze-600" /> {agenzia.telefono}
+                  <a href={hrefTelefono(agenzia.telefono) || `tel:${agenzia.telefono.replace(/\s/g, "")}`} className="hover:text-bronze-600">
+                    {agenzia.telefono}
                   </a>
                 </li>
               )}
+              {agenzia.indirizzo && <li>{agenzia.indirizzo}</li>}
               {agenzia.email && (
                 <li>
-                  <a href={`mailto:${agenzia.email}`} className="link-rule flex items-center gap-2 hover:text-bronze-600">
-                    <Mail size={13} className="text-bronze-600" /> {agenzia.email}
+                  <a href={`mailto:${agenzia.email}`} className="hover:text-bronze-600">
+                    {agenzia.email}
                   </a>
                 </li>
               )}
             </ul>
             {eUuid(m.agenzia) && (
-              <Link to={`/agenzia/${m.agenzia}`} className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-bronze-700 hover:underline">
-                Scheda dell&apos;impresa <ArrowRight size={13} />
+              <Link to={`/agenzia/${m.agenzia}`} className="mt-3 inline-flex items-center gap-1 text-[14px] text-bronze-600 hover:underline">
+                Scheda impresa <ArrowRight size={14} />
               </Link>
             )}
           </div>
 
           {/* QR compatto solo su desktop: da telefono si condivide il link o si apre «Mostra QR» */}
           {!archiviato && (
-            <div className="hidden items-center gap-4 rounded-xl border border-line bg-card p-5 lg:flex">
-              <QrVisual url={`${urlManifesto(m)}?da=qr`} size={88} />
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-700">QR Code Manifesto</p>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">Inquadra con il telefono per aprire il manifesto e lasciare un pensiero.</p>
+            <div className="hidden rounded-lg border border-line-soft bg-white p-5 lg:block">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">QR Code Manifesto</p>
+              <div className="mt-3 flex items-center gap-4">
+                <span className="rounded border border-line-soft p-1"><QrVisual url={`${urlManifesto(m)}?da=qr`} size={60} /></span>
+                <p className="text-[14px] leading-snug text-ink-soft">Inquadra per visualizzare<br />dal cellulare</p>
               </div>
             </div>
           )}
@@ -1370,6 +1354,8 @@ function InfoBlock({
   nota,
   maps,
   cerca,
+  primo = false,
+  ultimo = false,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -1380,41 +1366,39 @@ function InfoBlock({
   maps?: string;
   /** Luogo e indirizzo: senza link incollato dall'agenzia si cerca questo su Google Maps. */
   cerca?: (string | undefined)[];
+  /** Prima e ultima tappa: la linea del percorso parte e finisce sulle icone. */
+  primo?: boolean;
+  ultimo?: boolean;
 }) {
   const linkDiretto = maps && /^https:\/\//i.test(maps) ? maps : "";
   const linkRicerca = linkDiretto ? "" : linkMaps(...(cerca ?? []));
   const indicazioni = linkDiretto || linkRicerca;
+  const testo = rows.filter(Boolean).join(" · ");
   return (
-    <div className="flex gap-3">
-      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-bronze-500/50 bg-bronze-300/15 text-bronze-600">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
+    <div className="flex gap-3.5">
+      <div className="flex w-5 shrink-0 flex-col items-center" aria-hidden="true">
+        <span className={`mb-1.5 h-3.5 w-px ${primo ? "" : "bg-line"}`} />
+        <span className="text-ink-soft">{icon}</span>
+        <span className={`mt-1.5 w-px flex-1 ${ultimo ? "" : "bg-line"}`} />
+      </div>
+      <div className={`min-w-0 flex-1 py-4 ${ultimo ? "" : "border-b border-line-soft"}`}>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-bronze-700">{label}</p>
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.04em] text-ink">{label}</p>
           {indicazioni && (
             <a
               href={indicazioni}
               target="_blank"
               rel="noopener noreferrer nofollow"
               aria-label={`Indicazioni per ${label}. ${linkDiretto ? "Apri su Google Maps" : "Cerca su Google Maps"}`}
-              className="-my-2 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-[12.5px] font-semibold text-bronze-700 hover:underline"
+              className="-my-2 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-[14px] text-bronze-600 hover:underline"
             >
-              Indicazioni <ArrowRight size={12} aria-hidden />
+              Indicazioni <ArrowRight size={13} aria-hidden />
             </a>
           )}
         </div>
-        {rows.filter(Boolean).map((r, i) => (
-          <p key={i} className={`mt-0.5 text-[13px] leading-snug ${i === 0 ? "font-semibold text-ink" : "text-ink-soft"}`}>
-            {r}
-          </p>
-        ))}
-        {orari && (
-          <p className="mt-1 inline-flex items-center gap-1.5 rounded bg-night-800 px-2 py-0.5 text-[11.5px] font-semibold text-bronze-300">
-            <Clock3 size={11} /> {orari}
-          </p>
-        )}
-        {nota && <p className="mt-1 text-[11.5px] italic leading-snug text-ink-faint">{nota}</p>}
+        {testo && <p className="mt-0.5 text-[14px] leading-snug text-ink">{testo}</p>}
+        {orari && <p className="mt-0.5 text-[14px] text-ink-soft">Orario: {orari}</p>}
+        {nota && <p className="mt-1 text-[12.5px] italic leading-snug text-ink-faint">{nota}</p>}
       </div>
     </div>
   );
@@ -1422,7 +1406,7 @@ function InfoBlock({
 
 function WhatsAppIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="lucide">
       <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3Z" />
       <path d="M8.5 9.5c.5 2.5 3.5 5.5 6 6l1.5-1.5-2-1.2-1 .6c-1-.5-2-1.5-2.5-2.5l.6-1-1.2-2Z" fill="currentColor" stroke="none" />
     </svg>
@@ -1505,7 +1489,7 @@ function CordoglioModal({
       <ModalHeader
         id="cordoglio-title"
         onClose={onClose}
-        title={<span className="flex items-center gap-2"><HeartHandshake size={20} className="text-bronze-600" /> Lascia un pensiero</span>}
+        title={<span className="flex items-center gap-2"><Heart size={20} className="text-bronze-600" /> Lascia un pensiero</span>}
         sub={`In memoria di ${manifesto.nome} — sarà visibile dopo la verifica dell’agenzia`}
       />
       <form onSubmit={submit} className="relative space-y-4 px-6 py-5" noValidate>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Cormorant Garamond", "Georgia", serif;
-  --font-body: "Archivo", "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-display: "Playfair Display", "Georgia", serif;
+  --font-body: "Inter", "Segoe UI", "Helvetica Neue", sans-serif;
 
   --color-night-950: #070d18;
   --color-night-900: #0b1424;
@@ -46,6 +46,12 @@ body {
   font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Icone a linea uniformi (mockup): stesso spessore per lucide, icone proprie e WhatsApp.
+   Una regola CSS vince sull'attributo stroke-width dei singoli componenti. */
+svg.lucide {
+  stroke-width: 1.75;
 }
 
 ::selection {

@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase, Manifesto, isSupabaseConfigured } from '../lib/supabase';
-import { AlertCircle, ChevronDown, ExternalLink, Link2, Loader2, MoreHorizontal, Pencil, Plus, ScanText, Search, Trash2, Undo2, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, Church, ExternalLink, Loader2, MoreHorizontal, Pencil, Plus, QrCode, Search, Trash2, Undo2, X } from 'lucide-react';
+import { IconaScansione } from './icone';
 import { useToast } from '../lib';
 import { contaPerStato, filtraManifesti, statoRiga, type OrdineElenco, type StatoElenco } from '../lib/cruscottoAgenzia';
 import { dataInLettere } from '../lib/dataFunerale';
@@ -106,9 +107,9 @@ function MenuAltreAzioni({ nome, children }: { nome: string; children: (chiudi: 
         aria-expanded={aperto}
         aria-label={`Altre azioni per ${nome}`}
         title="Altre azioni"
-        className="grid h-10 w-10 place-items-center rounded-md border border-line text-ink-soft hover:border-bronze-500"
+        className="grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper-deep"
       >
-        <MoreHorizontal size={17} />
+        <MoreHorizontal size={20} />
       </button>
       {aperto && (
         <div className="absolute bottom-12 right-0 z-30 w-56 overflow-hidden rounded-xl border border-line bg-card py-1 shadow-xl sm:bottom-auto sm:top-12">
@@ -118,6 +119,16 @@ function MenuAltreAzioni({ nome, children }: { nome: string; children: (chiudi: 
     </div>
   );
 }
+
+/** «Persona di Prova» → «PD». */
+const iniziali = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join('');
+
+/** «2026-12-09» → «Mercoledì 9 dic». */
+const dataBreve = (iso: string) => {
+  const [giorno, numero, mese] = dataInLettere(iso).split(' ');
+  return giorno ? `${giorno} ${numero} ${mese.slice(0, 3)}` : '';
+};
 
 const voceMenu = 'flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-[13.5px] text-ink hover:bg-paper-deep';
 
@@ -279,23 +290,24 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
   return (
     <div>
       <TitoloPagina
+        kicker="Manifesti"
         titolo="Manifesti"
-        sottotitolo="Crea un manifesto compilando i campi o fotografando l’epigrafe: resta bozza finché non lo pubblichi."
+        sottotitolo="Gestione e pubblicazione dei manifesti"
         azioni={
-          <>
-            <button
-              onClick={() => setForm({ manifesto: null, ocr: true })}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg border border-line bg-card px-4 text-[13.5px] font-semibold text-ink hover:border-bronze-500"
-            >
-              <ScanText size={16} /> Da epigrafe
-            </button>
+          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
             <button
               onClick={() => setForm({ manifesto: null, ocr: false })}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg bg-night-800 px-4 text-[13.5px] font-semibold text-paper hover:bg-night-700"
+              className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-night-800 px-2 text-[15px] font-medium text-white hover:bg-night-700 sm:px-4"
             >
-              <Plus size={16} /> Nuovo manifesto
+              <Plus size={18} /> Nuovo manifesto
             </button>
-          </>
+            <button
+              onClick={() => setForm({ manifesto: null, ocr: true })}
+              className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-bronze-500 bg-white px-2 text-[15px] font-medium text-ink hover:bg-bronze-200/30 sm:px-4"
+            >
+              <IconaScansione size={18} className="text-bronze-600" /> Da epigrafe
+            </button>
+          </div>
         }
       />
 
@@ -303,37 +315,35 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
         <PrimiPassi onCrea={() => setForm({ manifesto: null, ocr: false })} />
       ) : (
         <>
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center">
             <div className="nice-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <div role="tablist" aria-label="Stato dei manifesti" className="inline-flex gap-1 whitespace-nowrap rounded-lg border border-line bg-card p-1">
+            <div role="tablist" aria-label="Stato dei manifesti" className="inline-flex gap-1 whitespace-nowrap rounded-full border border-line bg-white p-1">
               {SCHEDE_STATO.map((s) => (
                 <button
                   key={s.id}
                   role="tab"
                   aria-selected={stato === s.id}
                   onClick={() => cambiaStato(s.id)}
-                  className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[12.5px] font-semibold ${
-                    stato === s.id ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'
+                  className={`flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[15px] ${
+                    stato === s.id ? 'bg-night-800 text-white' : 'text-ink hover:text-night-700'
                   }`}
                 >
                   {s.testo}
-                  <span className={`rounded-full px-1.5 text-[11px] ${stato === s.id ? 'bg-night-600 text-paper' : 'bg-paper-deep text-ink-faint'}`}>
-                    {conteggi[s.id]}
-                  </span>
+                  <span className={stato === s.id ? 'text-white/60' : 'text-ink-faint'}>{conteggi[s.id]}</span>
                 </button>
               ))}
             </div>
             </div>
-            <div className="flex flex-1 gap-2">
+            <div className="flex flex-1 gap-2.5">
               <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Cerca per nome o comune</span>
-                <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+                <span className="sr-only">Cerca nome o comune</span>
+                <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
                 <input
                   type="search"
                   value={testo}
                   onChange={(e) => setTesto(e.target.value)}
-                  placeholder="Cerca per nome o comune"
-                  className="min-h-[44px] w-full rounded-lg border border-line bg-card pl-8 pr-2 text-[13.5px] text-ink"
+                  placeholder="Cerca nome o comune"
+                  className="min-h-[46px] w-full rounded-lg border border-line bg-white pl-10 pr-2 text-[15px] text-ink placeholder:text-ink-faint"
                 />
               </label>
               <label className="flex shrink-0 items-center gap-2 text-[12.5px] text-ink-soft">
@@ -342,7 +352,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                   value={ordine}
                   onChange={(e) => setOrdine(e.target.value as OrdineElenco)}
                   aria-label="Ordina per"
-                  className="min-h-[44px] w-[112px] rounded-lg border border-line bg-card px-2 text-[13.5px] text-ink sm:w-auto"
+                  className="min-h-[46px] w-[122px] rounded-lg border border-line bg-white px-2.5 text-[15px] text-ink sm:w-auto"
                 >
                   <option value="recenti">Più recenti</option>
                   <option value="funerale">Funerale più vicino</option>
@@ -352,7 +362,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
             </div>
           </div>
 
-          <p className="mb-3 text-[12.5px] text-ink-faint" aria-live="polite" data-testid="conteggio-manifesti">
+          <p className="sr-only" aria-live="polite" data-testid="conteggio-manifesti">
             {visibili.length === 1 ? '1 manifesto' : `${visibili.length} manifesti`}
             {testo.trim() ? ` per «${testo.trim()}»` : ''}
           </p>
@@ -377,58 +387,56 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                 const badge = STATO_MANIFESTO[st];
                 const pubblico = st !== 'bozza';
                 return (
-                  <li key={m.id} className="rounded-xl border border-line bg-card p-4 sm:p-5" data-testid="riga-manifesto">
-                    <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
+                  <li key={m.id} className="rounded-xl border border-line-soft bg-white p-5 shadow-[0_1px_2px_rgba(16,29,51,0.04)]" data-testid="riga-manifesto">
+                    <div className="flex items-start justify-between gap-3">
                       {m.foto_url ? (
-                        <img src={m.foto_url} alt="" loading="lazy" className="h-20 w-16 shrink-0 rounded-lg border border-line object-cover" />
+                        <img src={m.foto_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full border border-line-soft object-cover" />
                       ) : (
-                        <span className="grid h-20 w-16 shrink-0 place-items-center rounded-lg bg-paper-deep font-display text-2xl text-ink-faint" aria-hidden="true">
-                          {m.nome_defunto.charAt(0)}
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#efe1e1] text-[20px] font-semibold text-[#7d3b4c]" aria-hidden="true">
+                          {iniziali(m.nome_defunto)}
                         </span>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="min-w-0 break-words font-display text-xl font-semibold text-ink">{m.nome_defunto}</h3>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.classe}`}>{badge.testo}</span>
-                          {m.tipo_avviso && m.tipo_avviso !== 'Annuncio' && (
-                            <span className="rounded-full bg-bronze-100 px-2 py-0.5 text-[11px] font-bold text-bronze-800">{m.tipo_avviso}</span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-[13px] text-ink-soft">
-                          {[m.anni ? `${m.anni} anni` : '', m.comune, m.rito].filter(Boolean).join(' · ')}
-                        </p>
-                        <p className="mt-1 text-[13px] text-ink">
-                          <span className="text-ink-faint">Funerale: </span>
-                          {m.funerale_data
-                            ? `${dataInLettere(m.funerale_data)}${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}`
-                            : m.funerale_giorno
-                              ? `${m.funerale_giorno}${m.funerale_ora ? ` ore ${m.funerale_ora}` : ''}`
-                              : 'non programmato'}
-                        </p>
-                        {st === 'archiviato' && m.archiviato_il && (
-                          <p className="mt-1 text-[12px] text-ink-faint">
-                            Archiviato il {new Date(m.archiviato_il).toLocaleDateString('it-IT')}: il link resta attivo per 12 mesi dal funerale.
-                          </p>
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        {m.tipo_avviso && m.tipo_avviso !== 'Annuncio' && (
+                          <span className="rounded-full bg-bronze-200/60 px-2.5 py-1 text-[12px] font-semibold text-bronze-700">{m.tipo_avviso}</span>
                         )}
-                        <p className="mt-1 text-[12px] text-ink-faint">
-                          Creato il {new Date(m.created_at).toLocaleDateString('it-IT')}
-                          {m.updated_at ? ` · aggiornato il ${new Date(m.updated_at).toLocaleDateString('it-IT')}` : ''}
-                        </p>
+                        <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${badge.classe}`}>{badge.testo}</span>
                       </div>
                     </div>
+                    <h3 className="mt-3 break-words font-display text-[24px] font-semibold leading-tight text-ink">{m.nome_defunto}</h3>
+                    <p className="mt-1 text-[15px] text-ink-soft">
+                      {[m.anni ? `${m.anni} anni` : '', m.comune, m.rito ? `Rito ${m.rito.toLowerCase()}` : ''].filter(Boolean).join(' · ')}
+                    </p>
+                    <div className="mt-3 border-t border-line-soft pt-3">
+                      <p className="flex items-start gap-2 text-[15px] text-ink">
+                        <Church size={17} aria-hidden className="mt-0.5 shrink-0 text-ink-soft" />
+                        <span>
+                          Funerale:{' '}
+                          {m.funerale_data
+                            ? `${dataBreve(m.funerale_data)}${m.funerale_ora ? ` · ore ${m.funerale_ora}` : ''}`
+                            : m.funerale_giorno
+                              ? `${m.funerale_giorno}${m.funerale_ora ? ` · ore ${m.funerale_ora}` : ''}`
+                              : 'non programmato'}
+                          {m.funerale_luogo && <span className="block text-[13px] text-ink-soft">{m.funerale_luogo}</span>}
+                        </span>
+                      </p>
+                      {st === 'archiviato' && m.archiviato_il && (
+                        <p className="mt-2 text-[12px] text-ink-faint">
+                          Archiviato il {new Date(m.archiviato_il).toLocaleDateString('it-IT')}: il link resta attivo per 12 mesi dal funerale.
+                        </p>
+                      )}
+                    </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="mt-4 flex flex-wrap items-center gap-2.5">
                       {st === 'bozza' && (
-                        <button onClick={() => setDaPubblicare(m)} className="min-h-[40px] rounded-md bg-night-800 px-3 text-[13px] font-bold text-paper hover:bg-night-700">
+                        <button onClick={() => setDaPubblicare(m)} className="min-h-[40px] rounded-md bg-night-800 px-3.5 text-[14px] font-medium text-white hover:bg-night-700">
                           Pubblica manifesto
                         </button>
                       )}
                       <button
                         onClick={() => setForm({ manifesto: m, ocr: false })}
                         aria-label={`Modifica ${m.nome_defunto}`}
-                        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold ${
-                          st === 'bozza' ? 'border border-line text-ink hover:border-bronze-500' : 'bg-night-800 text-paper hover:bg-night-700'
-                        }`}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-[14px] font-medium text-ink hover:border-bronze-500"
                       >
                         <Pencil size={14} aria-hidden /> Modifica
                       </button>
@@ -436,10 +444,9 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
                       <button
                         onClick={() => setKitAperto((id) => (id === m.id ? null : m.id))}
                         aria-expanded={kitAperto === m.id}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line px-3 text-[13px] font-semibold text-ink hover:border-bronze-500"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-bronze-500 px-3.5 text-[14px] font-medium text-white hover:bg-bronze-600"
                       >
-                        <Link2 size={14} aria-hidden /> Link e QR
-                        <ChevronDown size={13} className={`transition-transform ${kitAperto === m.id ? 'rotate-180' : ''}`} aria-hidden />
+                        <QrCode size={15} aria-hidden /> Link e QR
                       </button>
                       )}
                       <MenuAltreAzioni nome={m.nome_defunto}>

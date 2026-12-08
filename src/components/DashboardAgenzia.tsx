@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  BarChart3, Building2, CalendarHeart, ExternalLink, FilePlus2, Flower2, HeartHandshake, Home, Images,
-  LayoutDashboard, LifeBuoy, Loader2, MapPin, MessageCircle, Newspaper, QrCode, ScanText, ScrollText, Sparkles, DoorOpen, Users,
+  BarChart3, Building2, CalendarHeart, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Home, Images,
+  LayoutDashboard, LifeBuoy, Loader2, MapPin, MessageCircle, Newspaper, QrCode, ScrollText, Sparkles, DoorOpen, Users,
 } from 'lucide-react';
+import { IconaScansione } from './icone';
 import { useAuth } from '../lib/auth';
 import { supabase, type Agenzia, type Manifesto } from '../lib/supabase';
 import { BachecaManifestiAgenzia, FormManifesto } from './BachecaManifestiAgenzia';
@@ -214,7 +215,7 @@ function AreaAgenzia({
     {
       titolo: 'Manifesti',
       voci: [
-        { id: 'manifesti', etichetta: 'Manifesti', icona: <ScrollText size={18} /> },
+        { id: 'manifesti', etichetta: 'Manifesti', icona: <FileText size={18} /> },
         { id: 'anniversari', etichetta: 'Anniversari', icona: <CalendarHeart size={18} /> },
         { id: 'report', etichetta: 'Report', icona: <BarChart3 size={18} /> },
       ],
@@ -254,7 +255,7 @@ function AreaAgenzia({
 
   const comandi: RisultatoRicerca[] = [
     { id: 'nuovo', gruppo: 'Comandi', titolo: 'Nuovo manifesto', icona: <FilePlus2 size={15} />, azione: () => setForm({ manifesto: null, ocr: false }) },
-    { id: 'ocr', gruppo: 'Comandi', titolo: 'Crea da epigrafe (OCR)', dettaglio: 'Foto del manifesto, salvato come bozza', icona: <ScanText size={15} />, azione: () => setForm({ manifesto: null, ocr: true }) },
+    { id: 'ocr', gruppo: 'Comandi', titolo: 'Crea da epigrafe (OCR)', dettaglio: 'Foto del manifesto, salvato come bozza', icona: <IconaScansione size={15} />, azione: () => setForm({ manifesto: null, ocr: true }) },
     { id: 'qr', gruppo: 'Comandi', titolo: 'Generatore QR code', icona: <QrCode size={15} />, azione: () => void apriQr() },
     ...gruppi.flatMap((g) =>
       g.voci.map((v) => ({ id: `vai-${v.id}`, gruppo: 'Vai a', titolo: v.etichetta, dettaglio: g.titolo, icona: v.icona, azione: () => vai(v.id) })),

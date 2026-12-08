@@ -617,7 +617,8 @@ test('area agenzia: KPI reali, azioni rapide, QR, ricerca rapida e voci senza 40
   await expect.poll(() => periodoChiesto.includes(30)).toBe(true);
 
   // Azioni rapide: badge rosso dei cordogli in attesa, ultimi manifesti con stato
-  await expect(page.getByLabel('1 cordogli in attesa')).toBeVisible();
+  // su telefono il badge sta sotto l'agenda, su desktop nelle azioni rapide: uno solo è visibile
+  await expect(page.getByLabel('1 cordogli in attesa').filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId('manifesto-recente').first()).toContainText('Persona di Prova');
   await expect(page.getByTestId('manifesto-recente').first()).toContainText('Pubblicato');
 
@@ -1565,7 +1566,7 @@ test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nel
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(3);
 
   // Ricerca senza accenti
-  await page.getByPlaceholder('Cerca per nome o comune').fill('nicolo');
+  await page.getByPlaceholder('Cerca nome o comune').fill('nicolo');
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(1);
   await expect(page.getByTestId('riga-manifesto')).toContainText('Nicolò Bianchi');
   // Pubblicato: si ritira, non si elimina
@@ -1579,7 +1580,7 @@ test('manifesti: schede per stato con conteggi, ricerca senza accenti, stato nel
   await expect(conferma).toHaveCount(0);
 
   // Filtri senza risultati: stato vuoto con azzeramento
-  await page.getByPlaceholder('Cerca per nome o comune').fill('nessuno così');
+  await page.getByPlaceholder('Cerca nome o comune').fill('nessuno così');
   await expect(page.getByTestId('nessun-risultato')).toBeVisible();
   await page.getByRole('button', { name: 'Azzera i filtri' }).click();
   await expect(page.getByTestId('riga-manifesto')).toHaveCount(3);
@@ -1627,6 +1628,8 @@ test('home agenzia: agenda «Da fare», confronto col periodo precedente e guida
   // Guida: logo mancante e scheda non pubblica (AGENZIA_PROPRIA), si nasconde e resta nascosta
   const guida = page.getByTestId('guida-avvio');
   await expect(guida).toContainText('Carica il logo');
+  // come nel mockup la guida è chiusa: il chevron apre i passi e il comando per nasconderla
+  await guida.getByRole('button', { name: /Per partire bene/ }).click();
   await guida.getByRole('button', { name: 'Nascondi la guida' }).click();
   await expect(guida).toHaveCount(0);
   await page.reload();
@@ -1652,9 +1655,9 @@ test('scorciatoie da tastiera: ? elenco, g m Manifesti, n nuovo manifesto, mai m
   await expect(page).toHaveURL(/\/dashboard-agenzia\/manifesti$/);
 
   // Scrivendo nella ricerca la «n» resta una lettera
-  await page.getByPlaceholder('Cerca per nome o comune').fill('');
-  await page.getByPlaceholder('Cerca per nome o comune').press('n');
-  await expect(page.getByPlaceholder('Cerca per nome o comune')).toHaveValue('n');
+  await page.getByPlaceholder('Cerca nome o comune').fill('');
+  await page.getByPlaceholder('Cerca nome o comune').press('n');
+  await expect(page.getByPlaceholder('Cerca nome o comune')).toHaveValue('n');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('heading', { name: 'Manifesti', level: 1 }).click();

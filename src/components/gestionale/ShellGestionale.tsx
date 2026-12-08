@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, ExternalLink, Flame, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
+import { Bell, ChevronDown, ExternalLink, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
+import { LOGO_CHIARO, LOGO_SCURO, ViciniLogoPeople } from '../icone';
 import { RicercaRapida, type RisultatoRicerca } from './RicercaRapida';
 import { Badge } from './ui';
 
@@ -231,12 +232,10 @@ export function ShellGestionale({
     return (
       <div className="flex h-full flex-col">
         <div className={`flex items-center gap-3 border-b border-night-700 px-4 ${stretta ? 'justify-center' : ''} min-h-[64px]`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-bronze-500/60 bg-night-800">
-            <Flame size={18} className="text-bronze-400" />
-          </span>
+          <ViciniLogoPeople className="h-8 w-8 shrink-0" {...LOGO_SCURO} />
           {!stretta && (
             <span className="min-w-0 leading-none">
-              <span className="block font-display text-[22px] font-semibold tracking-wide text-paper">Vicini</span>
+              <span className="block font-display text-[22px] font-bold text-white">Vicini</span>
               <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.24em] text-mist">{etichettaArea}</span>
             </span>
           )}
@@ -323,13 +322,13 @@ export function ShellGestionale({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Barra in alto */}
-        <header className="sticky top-0 z-40 flex min-h-[64px] items-center gap-2 border-b border-line bg-card/95 px-3 backdrop-blur sm:gap-3 sm:px-5">
+        <header className="sticky top-0 z-40 flex min-h-[64px] items-center gap-2 border-b border-line-soft bg-white px-3 sm:gap-3 sm:px-5">
           <button
             onClick={() => setCassetto(true)}
             aria-label="Apri menu"
-            className="grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper-deep lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-md text-ink hover:bg-paper-deep lg:hidden"
           >
-            <Menu size={20} />
+            <Menu size={22} strokeWidth={1.75} />
           </button>
           <button
             onClick={() => setCompatta((v) => !v)}
@@ -339,17 +338,13 @@ export function ShellGestionale({
             {compatta ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
 
-          {ricercaPropria && (
-            <span className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-bronze-500/60 bg-night-800">
-                <Flame size={16} className="text-bronze-400" />
-              </span>
-              <span className="font-display text-[20px] font-semibold text-ink">Vicini</span>
-            </span>
-          )}
+          <span className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
+            <ViciniLogoPeople className="h-8 w-8 shrink-0" {...LOGO_CHIARO} />
+            <span className="font-display text-[26px] font-bold leading-none text-[#0F1B2D]">Vicini</span>
+          </span>
           <button
             onClick={() => setRicerca(true)}
-            className={`${ricercaPropria ? 'hidden sm:flex' : 'flex'} min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-left text-[13px] text-ink-faint hover:border-bronze-400 sm:max-w-md`}
+            className={`hidden sm:flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-paper px-3 text-left text-[13px] text-ink-faint hover:border-bronze-400 sm:max-w-md`}
             aria-label="Ricerca rapida (Ctrl+K)"
           >
             <Search size={15} className="shrink-0" />
@@ -366,9 +361,9 @@ export function ShellGestionale({
                   aria-expanded={menuAperto === 'campanella'}
                   className="relative grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper-deep"
                 >
-                  <Bell size={19} />
+                  <Bell size={21} strokeWidth={1.75} />
                   {totaleAvvisi > 0 && (
-                    <span className="absolute right-1 top-1 min-w-[17px] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-[17px] text-white">
+                    <span className="absolute right-0.5 top-0.5 min-w-[17px] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-[17px] text-white ring-2 ring-white">
                       {totaleAvvisi > 9 ? '9+' : totaleAvvisi}
                     </span>
                   )}
@@ -408,7 +403,7 @@ export function ShellGestionale({
                 aria-expanded={menuAperto === 'utente'}
                 className="flex min-h-[40px] items-center gap-2 rounded-md px-2 text-ink-soft hover:bg-paper-deep"
               >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-night-800 text-[13px] font-bold uppercase text-bronze-300">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-night-800 text-[15px] font-medium uppercase text-white">
                   {email.charAt(0) || '?'}
                 </span>
                 <span className="hidden max-w-[180px] truncate text-[13px] md:block">{email}</span>
