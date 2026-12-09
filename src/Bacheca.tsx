@@ -17,7 +17,6 @@ import {
   Phone,
   Mail,
   BellRing,
-  Flame,
   ArrowLeft,
   ArrowRight,
   CalendarClock,
@@ -37,7 +36,7 @@ import {
   type Manifesto,
 } from "./data";
 import { origineDaUrl, registraVisita } from "./lib/visite";
-import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
+import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -121,87 +120,6 @@ function initialsOf(nome: string) {
 
 const slug = (c: string) => c.toLowerCase();
 
-/* ---------------- Candela ---------------- */
-
-function Candle({ className = "h-36 sm:h-44" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 200" className={`w-auto overflow-visible ${className}`} aria-hidden="true">
-      <defs>
-        {/* luce calda attorno alla fiamma */}
-        <radialGradient id="cv-alone" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ffd98a" stopOpacity="0.7" />
-          <stop offset="30%" stopColor="#f2b75b" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#f2b75b" stopOpacity="0" />
-        </radialGradient>
-        {/* fiamma: cuore chiaro in basso, bordo ambra */}
-        <radialGradient id="cv-fiamma" cx="50%" cy="78%" r="70%" fx="50%" fy="82%">
-          <stop offset="0%" stopColor="#fffdf2" />
-          <stop offset="28%" stopColor="#fff1c4" />
-          <stop offset="62%" stopColor="#ffc35c" />
-          <stop offset="100%" stopColor="#e8822f" stopOpacity="0.85" />
-        </radialGradient>
-        <linearGradient id="cv-base-fiamma" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7aa2ff" stopOpacity="0" />
-          <stop offset="100%" stopColor="#5b86f0" stopOpacity="0.75" />
-        </linearGradient>
-        {/* cera avorio, illuminata da sinistra */}
-        <linearGradient id="cv-cera" x1="0" x2="1">
-          <stop offset="0%" stopColor="#e2d3b4" />
-          <stop offset="30%" stopColor="#fffaf0" />
-          <stop offset="55%" stopColor="#f3e7cf" />
-          <stop offset="100%" stopColor="#b9a47d" />
-        </linearGradient>
-        <linearGradient id="cv-riflesso" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffcf7a" stopOpacity="0.45" />
-          <stop offset="45%" stopColor="#ffcf7a" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="cv-pozza" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#fff6dc" />
-          <stop offset="100%" stopColor="#e6d2a6" />
-        </radialGradient>
-        <linearGradient id="cv-ottone" x1="0" x2="1">
-          <stop offset="0%" stopColor="#7a5a26" />
-          <stop offset="35%" stopColor="#e3c88f" />
-          <stop offset="60%" stopColor="#b08a45" />
-          <stop offset="100%" stopColor="#5e4419" />
-        </linearGradient>
-      </defs>
-
-      <circle cx="60" cy="44" r="54" fill="url(#cv-alone)" className="candela-alone" />
-
-      {/* stoppino */}
-      <path d="M60 70c0-3 .4-5.5 1.4-7.6" stroke="#2a1d10" strokeWidth="1.7" strokeLinecap="round" fill="none" />
-      <circle cx="61.4" cy="62.4" r="1.1" fill="#ff8a3d" />
-
-      <g className="candela-fiamma">
-        <path d="M60.6 16c5.6 11 11.4 19.5 11.4 31.5C72 56.3 66.8 63 60.6 63S49.2 56.3 49.2 47.5C49.2 35.5 55 27 60.6 16Z" fill="url(#cv-fiamma)" />
-        <ellipse cx="60.6" cy="59.5" rx="3.6" ry="3.8" fill="url(#cv-base-fiamma)" opacity="0.7" />
-        <ellipse cx="60.6" cy="49" rx="3.2" ry="7.5" fill="#fffef8" opacity="0.85" className="candela-cuore" />
-      </g>
-
-      {/* corpo della candela */}
-      <path d="M40 76h40v100a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V76Z" fill="url(#cv-cera)" />
-      <path d="M40 76h40v100a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V76Z" fill="url(#cv-riflesso)" />
-      {/* bordo superiore con cera colata */}
-      <path
-        d="M40 76c0-3.2 9-5.6 20-5.6s20 2.4 20 5.6v4c-1.2 0-1.6 1.4-1.6 5.5v7.5a1.9 1.9 0 0 1-3.8 0v-9c0-2-1.6-2.6-4-2.9-3.4-.4-7-.6-10.6-.6s-8 .3-11.3.9c-2.4.4-3.3 1.4-3.3 3.6v14.5a2.1 2.1 0 0 1-4.2 0V84c0-2.3-.4-4-1.2-4V76Z"
-        fill="#fbf3e2"
-      />
-      <ellipse cx="60" cy="76" rx="18.5" ry="4.2" fill="url(#cv-pozza)" />
-      <ellipse cx="60" cy="75.4" rx="12" ry="2.2" fill="#fffaf0" opacity="0.7" />
-      {/* filetti oro */}
-      <rect x="40" y="150" width="40" height="1.2" fill="#b08a45" opacity="0.85" />
-      <rect x="40" y="153.5" width="40" height="0.6" fill="#b08a45" opacity="0.6" />
-
-      {/* piattino in ottone */}
-      <ellipse cx="60" cy="188" rx="40" ry="6" fill="#050b16" opacity="0.55" />
-      <path d="M24 181c0 4.4 16 8 36 8s36-3.6 36-8v-1.5H24V181Z" fill="url(#cv-ottone)" />
-      <ellipse cx="60" cy="179.5" rx="36" ry="6.5" fill="url(#cv-ottone)" />
-      <ellipse cx="60" cy="179" rx="28" ry="4.2" fill="#3d2c10" opacity="0.35" />
-    </svg>
-  );
-}
-
 /* ---------------- Band di apertura ---------------- */
 
 function useSchermoLargo(): boolean {
@@ -228,16 +146,14 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
   });
 
   return (
-    <div className="relative overflow-hidden bg-night-900 text-paper">
-      <div className="absolute inset-0" style={{ background: SFONDO_MAST }} aria-hidden="true" />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(97deg, #0b1424 0%, rgba(11,20,36,0.9) 45%, rgba(11,20,36,0.55) 72%, rgba(16,29,51,0.75) 100%), linear-gradient(to top, #0b1424 6%, transparent 50%)",
-        }}
-        aria-hidden="true"
-      />
+    <div
+      className="relative overflow-hidden text-paper"
+      style={{
+        // Solo un bagliore caldo in alto a destra, che sfuma prima di titolo e ricerca.
+        background:
+          "radial-gradient(ellipse 60% 55% at 100% 0%, rgba(201,163,90,0.22) 0%, rgba(201,163,90,0.08) 45%, transparent 75%), #0F1E36",
+      }}
+    >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
 
       <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-7 pt-7 sm:px-6 sm:pb-10 sm:pt-10 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
@@ -272,7 +188,6 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
           </p>
         </div>
         <div className="hidden items-end justify-end gap-6 lg:flex">
-          <Candle />
           <div className="max-w-[230px] pb-2">
             <p className="text-[11.5px] leading-relaxed text-mist">
               Ogni manifesto ha una pagina propria raggiungibile anche da cellulare tramite QR code.
