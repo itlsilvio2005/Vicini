@@ -232,7 +232,7 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
       style={{
         // Solo un bagliore caldo in alto a destra, che sfuma prima di titolo e ricerca.
         background:
-          "radial-gradient(ellipse 60% 55% at 100% 0%, rgba(201,163,90,0.22) 0%, rgba(201,163,90,0.08) 45%, transparent 75%), #0F1E36",
+          "radial-gradient(ellipse 60% 55% at 100% 0%, rgba(201,163,90,0.30) 0%, rgba(201,163,90,0.11) 45%, transparent 75%), #0F1E36",
       }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
