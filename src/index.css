@@ -108,6 +108,36 @@ svg.lucide {
 }
 
 /* ---- animations ---- */
+/* Candela della bacheca: la fiamma oscilla attorno alla propria base. */
+@keyframes candelaFiamma {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  20% { transform: scale(0.97, 1.04) skewX(1.5deg); }
+  45% { transform: scale(1.02, 0.97) skewX(-1.8deg); }
+  70% { transform: scale(0.98, 1.05) skewX(1deg); }
+}
+@keyframes candelaAlone {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  45% { opacity: 1; transform: scale(1.05); }
+  70% { opacity: 0.8; transform: scale(0.97); }
+}
+@keyframes candelaCuore {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.6; }
+}
+.candela-fiamma {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: candelaFiamma 3.4s ease-in-out infinite;
+}
+.candela-alone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: candelaAlone 3.4s ease-in-out infinite;
+}
+.candela-cuore {
+  animation: candelaCuore 1.7s ease-in-out infinite;
+}
+
 @keyframes tickerX {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
