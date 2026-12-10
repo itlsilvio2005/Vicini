@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEO, RIQUADRO_MODENA, CENTRO_MODENA, urlIndicazioni } from '../src/geo.ts';
 import { readFileSync } from 'node:fs';
+import { distanzaM as distanzaLib, formattaDistanza, filtraLuoghi, ordinaPerDistanza, luogoDaParametro, idBreve } from '../src/lib/luoghi.ts';
 
 // data.ts legge import.meta.env (Vite), quindi qui si leggono i luoghi dal sorgente.
 const sorgente = readFileSync(new URL('../src/data.ts', import.meta.url), 'utf8');
@@ -16,7 +17,7 @@ const distanzaM = (a, b) => {
 };
 
 test('ogni luogo della mappa ha coordinate, e non ci sono coordinate orfane', () => {
-  assert.equal(LUOGHI.length, 18);
+  assert.equal(LUOGHI.length, 19);
   const ids = new Set(LUOGHI.map((l) => l.id));
   for (const l of LUOGHI) assert.ok(GEO[l.id], `manca la posizione di ${l.id}`);
   for (const id of Object.keys(GEO)) assert.ok(ids.has(id), `coordinate senza luogo: ${id}`);
@@ -56,4 +57,43 @@ test('le indicazioni portano alle coordinate esatte', () => {
     urlIndicazioni({ lat: 44.64631, lng: 10.92551 }),
     'https://www.google.com/maps/dir/?api=1&destination=44.64631,10.92551',
   );
+});
+
+test('San Cataldo: cimitero principale, separato dal reparto islamico', () => {
+  // OSM way 984857469 (Cimitero Nuovo «Aldo Rossi»), complesso di San Cataldo
+  assert.ok(distanzaM(GEO['l-sancataldo'], { lat: 44.66142, lng: 10.90353 }) < 30);
+  assert.ok(distanzaM(GEO['l-sancataldo'], GEO['l-repartoislamico']) > 200);
+});
+
+const L = [
+  { id: 'l-duomo', nome: 'Duomo di Modena', categoria: 'chiese', indirizzo: 'Corso Duomo — Modena' },
+  { id: 'l-sancataldo', nome: 'Cimitero di San Cataldo', categoria: 'cimiteri', indirizzo: 'Strada Cimitero San Cataldo — Modena' },
+  { id: 'l-baggiovara', nome: 'Ospedale Civile di Baggiovara', categoria: 'ospedali', indirizzo: 'Via Pietro Giardini, 1355' },
+];
+
+test('filtro per categoria e ricerca senza accenti, per nome o via', () => {
+  assert.deepEqual(filtraLuoghi(L, 'cimiteri', '').map((l) => l.id), ['l-sancataldo']);
+  assert.deepEqual(filtraLuoghi(L, 'tutte', 'giardini').map((l) => l.id), ['l-baggiovara']);
+  assert.deepEqual(filtraLuoghi(L, 'tutte', 'CATALDO').map((l) => l.id), ['l-sancataldo']);
+  assert.deepEqual(filtraLuoghi(L, 'chiese', 'cataldo'), []);
+  assert.equal(filtraLuoghi(L, 'tutte', '  ').length, 3);
+});
+
+test('distanze: ordinamento e formato', () => {
+  const daBaggiovara = ordinaPerDistanza(L, GEO, GEO['l-baggiovara']).map((l) => l.id);
+  assert.equal(daBaggiovara[0], 'l-baggiovara');
+  assert.equal(formattaDistanza(342), '340 m');
+  assert.equal(formattaDistanza(4), '10 m');
+  assert.equal(formattaDistanza(1234), '1,2 km');
+  assert.equal(formattaDistanza(15400), '15 km');
+  assert.ok(Math.abs(distanzaLib(GEO['l-duomo'], GEO['l-sancataldo']) - distanzaM(GEO['l-duomo'], GEO['l-sancataldo'])) < 1);
+});
+
+test('link diretti ?luogo=: forma lunga e breve', () => {
+  assert.equal(luogoDaParametro(L, 'duomo')?.id, 'l-duomo');
+  assert.equal(luogoDaParametro(L, 'l-duomo')?.id, 'l-duomo');
+  assert.equal(luogoDaParametro(L, 'Duomo ')?.id, 'l-duomo');
+  assert.equal(luogoDaParametro(L, 'nessuno'), null);
+  assert.equal(luogoDaParametro(L, null), null);
+  assert.equal(idBreve(L[1]), 'sancataldo');
 });

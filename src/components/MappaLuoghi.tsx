@@ -1,29 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed, MapPin, Maximize2 } from "lucide-react";
+import { LocateFixed, Maximize2 } from "lucide-react";
 import type { Luogo } from "../data";
-import { CENTRO_MODENA, GEO } from "../geo";
-import { CAT_STYLES } from "../luoghiStile";
+import { CENTRO_MODENA, GEO, type GeoPoint } from "../geo";
+import { CAT_STYLES, htmlSegnaposto } from "../luoghiStile";
 
 // File separato e caricato solo dopo "Mostra la mappa": MapLibre pesa circa 1 MB (300 KB compressi)
 // e non deve rallentare l'apertura di /mappa, che mostra subito filtri ed elenco.
 
 /* ---------------- Mappa MapLibre GL + OpenFreeMap ---------------- */
 
-// Margine extra in alto: legenda e pulsanti coprono la fascia superiore della mappa.
-const PADDING = { top: 96, bottom: 36, left: 36, right: 36 };
+// Margine extra: pulsanti in alto e scheda del luogo in basso coprono parte della mappa.
+const PADDING = { top: 64, bottom: 48, left: 40, right: 40 };
+// Quando c'è la scheda aperta il punto scelto va sopra di essa.
+const PADDING_SCHEDA = { top: 40, bottom: 190, left: 20, right: 20 };
 
 export default function MappaVettoriale({
   luoghi,
   onSeleziona,
-  focus,
+  scelto,
   evidenziato,
+  posizione,
+  onLocalizza,
+  onPronta,
 }: {
   luoghi: Luogo[];
   onSeleziona: (l: Luogo) => void;
-  focus: Luogo | null;
+  scelto: Luogo | null;
   evidenziato: string | null;
+  posizione: GeoPoint | null;
+  onLocalizza: () => void;
+  onPronta: () => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -31,7 +39,8 @@ export default function MappaVettoriale({
   const etichettaRef = useRef<maplibregl.Popup | null>(null);
   const boundsRef = useRef<maplibregl.LngLatBounds | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const [geoMsg, setGeoMsg] = useState<string | null>(null);
+  const onSelezionaRef = useRef(onSeleziona);
+  onSelezionaRef.current = onSeleziona;
 
   /* inizializzazione una sola volta */
   useEffect(() => {
@@ -48,19 +57,32 @@ export default function MappaVettoriale({
       cooperativeGestures: true,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     etichettaRef.current = new maplibregl.Popup({
-      offset: 16,
+      offset: [0, -40],
+      anchor: "bottom",
       closeButton: false,
       closeOnClick: false,
       className: "vicini-etichetta",
     });
 
+    // Sotto lo zoom 13 i segnaposto si rimpiccioliscono: in centro le chiese sono a poche centinaia di metri.
+    const aggiornaScala = () => boxRef.current?.classList.toggle("vicini-zoom-basso", map.getZoom() < 13);
+    map.on("zoom", aggiornaScala);
+    aggiornaScala();
+
+    // L'attribuzione parte chiusa (resta il tasto «i»): aperta finirebbe sotto la scheda del luogo.
+    map.once("load", () =>
+      boxRef.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show")
+    );
+
     mapRef.current = map;
+    onPronta();
     return () => {
       map.remove();
       mapRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const mostraEtichetta = useCallback((l: Luogo | null) => {
@@ -75,7 +97,7 @@ export default function MappaVettoriale({
     pop.setLngLat([pos.lng, pos.lat]).setText(l.nome).addTo(map);
   }, []);
 
-  /* marker per i luoghi filtrati e adattamento automatico della visuale */
+  /* segnaposto per i luoghi filtrati e adattamento automatico della visuale */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -92,23 +114,26 @@ export default function MappaVettoriale({
       count++;
       bounds.extend([pos.lng, pos.lat]);
 
-      const st = CAT_STYLES[l.categoria];
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "vicini-pin-wrap cursor-pointer border-0 bg-transparent p-0";
-      el.setAttribute("aria-label", `${l.nome}, ${l.indirizzo}`);
-      el.innerHTML = `<span class="vicini-pin" style="--pin:${st.color}"></span>`;
+      el.className = "vicini-pin-wrap";
+      el.dataset.luogo = l.id;
+      el.setAttribute("aria-label", `${l.nome}, ${CAT_STYLES[l.categoria].label}, ${l.indirizzo}`);
+      el.innerHTML = htmlSegnaposto(l.categoria);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        onSeleziona(l);
+        onSelezionaRef.current(l);
       });
       el.addEventListener("mouseenter", () => mostraEtichetta(l));
       el.addEventListener("mouseleave", () => mostraEtichetta(null));
       el.addEventListener("focus", () => mostraEtichetta(l));
       el.addEventListener("blur", () => mostraEtichetta(null));
 
-      // anchor "center": il centro del pallino coincide con la coordinata, a ogni livello di zoom.
-      const mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      // anchor "bottom": la punta della goccia coincide con la coordinata, a ogni livello di zoom.
+      const mk = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      // I punti più a sud stanno davanti: le gocce si coprono come su una mappa vera.
+      el.dataset.z = String(Math.round((45 - pos.lat) * 10000));
+      mk.getElement().style.zIndex = el.dataset.z;
       markersRef.current.set(l.id, { mk, el });
     });
 
@@ -119,27 +144,48 @@ export default function MappaVettoriale({
     } else if (count > 1) {
       map.fitBounds(bounds, { padding: PADDING, maxZoom: 15, duration: 700 });
     }
-  }, [luoghi, onSeleziona, mostraEtichetta]);
+  }, [luoghi, mostraEtichetta]);
 
-  /* volo sul luogo selezionato dall'elenco */
+  /* volo sul luogo scelto, lasciando spazio alla scheda in basso */
   useEffect(() => {
-    if (!focus || !mapRef.current) return;
-    const pos = GEO[focus.id];
+    if (!scelto || !mapRef.current) return;
+    const pos = GEO[scelto.id];
     if (pos) {
-      mapRef.current.flyTo({ center: [pos.lng, pos.lat], zoom: 16, duration: 900 });
+      mapRef.current.flyTo({
+        center: [pos.lng, pos.lat],
+        zoom: Math.max(mapRef.current.getZoom(), 15),
+        padding: PADDING_SCHEDA,
+        duration: 900,
+      });
     }
-  }, [focus]);
+  }, [scelto]);
 
-  /* marker attivo: quello scelto o quello sotto il mouse nell'elenco */
+  /* segnaposto attivo: quello scelto o quello sotto il mouse nell'elenco */
   useEffect(() => {
-    const attivo = evidenziato ?? focus?.id ?? null;
+    const attivo = evidenziato ?? scelto?.id ?? null;
     markersRef.current.forEach(({ el, mk }, id) => {
       const on = id === attivo;
       el.classList.toggle("is-active", on);
-      mk.getElement().style.zIndex = on ? "5" : "";
+      mk.getElement().style.zIndex = on ? "100000" : el.dataset.z ?? "";
     });
-    mostraEtichetta(attivo ? luoghi.find((l) => l.id === attivo) ?? null : null);
-  }, [evidenziato, focus, luoghi, mostraEtichetta]);
+    // L'etichetta serve solo al passaggio del mouse: il luogo scelto ha già la sua scheda.
+    mostraEtichetta(evidenziato ? luoghi.find((l) => l.id === evidenziato) ?? null : null);
+  }, [evidenziato, scelto, luoghi, mostraEtichetta]);
+
+  /* punto «sei qui» */
+  useEffect(() => {
+    const map = mapRef.current;
+    userMarkerRef.current?.remove();
+    userMarkerRef.current = null;
+    if (!map || !posizione) return;
+    const dot = document.createElement("div");
+    dot.className = "vicini-qui";
+    dot.setAttribute("aria-label", "La tua posizione");
+    userMarkerRef.current = new maplibregl.Marker({ element: dot }).setLngLat([posizione.lng, posizione.lat]).addTo(map);
+    const b = boundsRef.current ? new maplibregl.LngLatBounds(boundsRef.current.toArray()) : new maplibregl.LngLatBounds();
+    b.extend([posizione.lng, posizione.lat]);
+    map.fitBounds(b, { padding: PADDING, maxZoom: 14, duration: 900 });
+  }, [posizione]);
 
   const vediTutti = () => {
     const map = mapRef.current;
@@ -147,71 +193,30 @@ export default function MappaVettoriale({
     if (map && b) map.fitBounds(b, { padding: PADDING, maxZoom: 15, duration: 700 });
   };
 
-  const localizzami = () => {
-    const map = mapRef.current;
-    if (!map || !navigator.geolocation) {
-      setGeoMsg("Geolocalizzazione non disponibile in questo browser.");
-      return;
-    }
-    setGeoMsg("Ricerca della posizione in corso…");
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        const lngLat: [number, number] = [p.coords.longitude, p.coords.latitude];
-        userMarkerRef.current?.remove();
-        const dot = document.createElement("div");
-        dot.style.cssText =
-          "width:16px;height:16px;border-radius:9999px;background:#b08a45;border:3px solid #ddc38d;box-shadow:0 0 0 4px rgba(176,138,69,0.25);";
-        userMarkerRef.current = new maplibregl.Marker({ element: dot }).setLngLat(lngLat).addTo(map);
-        map.flyTo({ center: lngLat, zoom: 14, duration: 900 });
-        setGeoMsg("Posizione trovata: la mappa è centrata su di te.");
-      },
-      () => setGeoMsg("Geolocalizzazione non disponibile o negata."),
-      { timeout: 8000 }
-    );
-  };
-
   return (
-    <div className="relative z-10 isolate overflow-hidden rounded-xl border border-night-700 shadow-inner">
-      <div ref={boxRef} className="h-[420px] w-full sm:h-[540px]" aria-label="Mappa dei luoghi del commiato" />
+    <div className="relative z-10 isolate overflow-hidden rounded-xl border border-line shadow-sm">
+      <div ref={boxRef} className="h-[440px] w-full sm:h-[580px]" aria-label="Mappa dei luoghi del commiato" />
 
-      {/* overlay comandi */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3">
-        {/* Legenda solo da tablet in su: su telefono coprirebbe i marker, e i filtri sopra la mappa mostrano già i colori. */}
-        <div className="pointer-events-auto hidden flex-wrap gap-1.5 rounded-lg border border-night-700 bg-night-900/95 px-3 py-2 text-[10.5px] text-mist shadow-lg backdrop-blur sm:flex">
-          {Object.entries(CAT_STYLES).map(([k, v]) => (
-            <span key={k} className="flex items-center gap-1.5 pr-1">
-              <span className="h-2 w-2 rounded-full" style={{ background: v.color }} />
-              {v.label}
-            </span>
-          ))}
-        </div>
-        <div className="pointer-events-auto ml-auto flex flex-col items-end gap-2">
-          <button
-            onClick={localizzami}
-            className="flex items-center gap-2 rounded-lg border border-bronze-500/70 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-bronze-300 shadow-lg backdrop-blur transition hover:bg-bronze-500 hover:text-night-950 active:scale-95"
-          >
-            <LocateFixed size={14} /> La mia posizione
-          </button>
-          <button
-            onClick={vediTutti}
-            className="flex items-center gap-2 rounded-lg border border-night-600 bg-night-900/95 px-3.5 py-2 text-[12px] font-bold text-mist shadow-lg backdrop-blur transition hover:text-paper active:scale-95"
-          >
-            <Maximize2 size={13} /> Vedi tutti
-          </button>
-        </div>
+      {/* comandi in alto a sinistra (lo zoom è in alto a destra) */}
+      <div className="pointer-events-none absolute left-2.5 top-2.5 flex gap-2">
+        <button
+          type="button"
+          onClick={onLocalizza}
+          aria-label="Mostra la mia posizione"
+          className="pointer-events-auto flex h-10 items-center gap-2 rounded-lg border border-line bg-card/95 px-3 text-[12.5px] font-semibold text-ink shadow-md backdrop-blur transition hover:border-bronze-500 active:scale-95"
+        >
+          <LocateFixed size={15} className="text-bronze-600" /> <span className="hidden sm:inline">La mia posizione</span>
+        </button>
+        <button
+          type="button"
+          onClick={vediTutti}
+          aria-label="Vedi tutti i luoghi"
+          className="pointer-events-auto flex h-10 items-center gap-2 rounded-lg border border-line bg-card/95 px-3 text-[12.5px] font-semibold text-ink shadow-md backdrop-blur transition hover:border-bronze-500 active:scale-95"
+        >
+          <Maximize2 size={14} className="text-bronze-600" /> <span className="hidden sm:inline">Vedi tutti</span>
+        </button>
       </div>
 
-      {geoMsg && (
-        <p className="anim-fade absolute bottom-12 left-3 rounded-md border border-night-600 bg-night-900/95 px-3 py-1.5 text-[11.5px] text-mist shadow-lg backdrop-blur">
-          {geoMsg}
-        </p>
-      )}
-
-      <p className="flex items-center gap-2 border-t border-night-700 bg-night-900 px-5 py-2.5 text-[11px] text-mist">
-        <MapPin size={12} className="shrink-0 text-bronze-400" />
-        Tocca un segnaposto o un luogo dell'elenco per la scheda completa. Posizioni da OpenStreetMap.
-      </p>
     </div>
   );
 }
-

@@ -28,6 +28,9 @@ export const GEO: Record<string, GeoPoint> = {
   "l-sanbiagio": { lat: 44.64485, lng: 10.93015 }, // OSM way 167306206, San Biagio nel Carmine
   "l-sanfaustino": { lat: 44.64027, lng: 10.91168 }, // OSM way 167120236, Via Pietro Giardini 231
 
+  /* Cimiteri */
+  "l-sancataldo": { lat: 44.66142, lng: 10.90353 }, // OSM way 984857469, Cimitero Nuovo "Aldo Rossi" (complesso di San Cataldo)
+
   /* Ospedali e case funerarie */
   "l-terracielo": { lat: 44.62557, lng: 10.97484 }, // OSM way 167122396, Via Emilia Est 1320, Fossalta
   "l-policlinico": { lat: 44.63535, lng: 10.94215 }, // OSM way 440058720, Via del Pozzo 71
