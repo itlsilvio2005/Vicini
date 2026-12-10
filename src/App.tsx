@@ -33,6 +33,7 @@ import { Bacheca, ManifestoDettaglio } from "./Bacheca";
 import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
+import { NonTrovata } from "./NonTrovata";
 const AnteprimaManifesto = lazyPagina(() => import("./AnteprimaManifesto"), (m) => m.AnteprimaManifesto);
 const Dpa = lazyPagina(() => import("./Dpa"), (m) => m.Dpa);
 const Accreditamento = lazyPagina(() => import("./Accreditamento"), (m) => m.Accreditamento);
@@ -220,7 +221,7 @@ function Shell() {
         <Route path="/famiglia/:token" element={<Famiglia />} />
         <Route path="/admin" element={<AreaAdmin />} />
         <Route path="/admin/:sezione" element={<AreaAdmin />} />
-        <Route path="*" element={<Navigate to="/bacheca" replace />} />
+        <Route path="*" element={<NonTrovata />} />
       </Routes>
   );
 

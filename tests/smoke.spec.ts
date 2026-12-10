@@ -2035,3 +2035,17 @@ test('telefono 375px: intestazione dei dati aziendali leggibile (nome non ridott
   const larghezza = await titolo.evaluate((el) => el.getBoundingClientRect().width);
   expect(larghezza).toBeGreaterThan(150);
 });
+
+test('indirizzo inesistente: pagina «non trovata» con ricerca, non indicizzabile, niente rinvio muto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/manifesti/persona-di-prova');
+  await expect(page).toHaveURL(/\/manifesti\/persona-di-prova$/);
+  await expect(page.getByTestId('pagina-non-trovata')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await page.getByLabel('Cerca per nome o cognome').fill('Prova');
+  await page.getByRole('button', { name: 'Cerca' }).click();
+  await expect(page).toHaveURL(/\/bacheca\?q=Prova$/);
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  expect(errori).toEqual([]);
+});
