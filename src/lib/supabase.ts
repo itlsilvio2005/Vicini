@@ -44,7 +44,6 @@ export interface ProfiloUtente {
   email: string;
   ruolo: Ruolo;
   nome_completo: string | null;
-  telefono: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -158,38 +157,6 @@ export interface Pensiero {
   creato_il: string;
 }
 
-export interface OrdineFiori {
-  id: string;
-  manifesto_id: string;
-  user_id: string | null;
-  composizione: string;
-  importo: number;
-  nastro: string | null;
-  cliente_nome: string;
-  cliente_email: string;
-  cliente_telefono: string;
-  stato: 'Da evadere' | 'Confermato' | 'Completato';
-  fattura_inviata: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Pratica {
-  id: string;
-  agenzia_id: string;
-  manifesto_id: string | null;
-  num_fattura: string;
-  defunto: string;
-  comune: string;
-  data_cerimonia: string;
-  rito: string;
-  stato: 'In corso' | 'Completata';
-  imponibile: number;
-  famiglia: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Volonta {
   id: string;
   user_id: string;
@@ -213,7 +180,6 @@ export interface MembroNucleo {
   nome: string;
   relazione: string;
   comune: string;
-  contatto: string;
   created_at: string;
 }
 

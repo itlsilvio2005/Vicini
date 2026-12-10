@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FileCheck2,
@@ -43,6 +43,7 @@ import {
 import { Badge, Field, inputCls, Modal, ModalHeader, PageMast, Reveal, Switch, useToast } from "./lib";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { useAuth } from "./lib/auth";
+import { EliminaAccount } from "./components/EliminaAccount";
 import { PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, nomeAgenzia as nomeDaElenco } from "./lib/volonta";
 
 const nomeAgenzia = (id: string) => nomeDaElenco(id, AGENZIE);
@@ -54,15 +55,12 @@ interface Membro {
   nome: string;
   relazione: string;
   comune: Comune;
-  /** Vecchio recapito (non più chiesto: il sito non manda email né SMS). */
-  contatto?: string | null;
   annoNascita?: number | null;
   codiceCollegato?: string | null;
 }
 
 interface VolontaSalvata {
-  nome: string;
-  email: string;
+  // Nome ed email non si chiedono più (minimizzazione, dicembre 2026): non servivano a nulla.
   agenzia: string;
   rito: Rito;
   destinazione: string;
@@ -119,6 +117,7 @@ export function B2C({ prefillAgenzia }: { prefillAgenzia: { id: string; ts: numb
           <Volonta prefill={prefillAgenzia} />
           <Nucleo />
         </div>
+        <EliminaAccount />
       </div>
     </div>
   );
@@ -129,8 +128,6 @@ export function B2C({ prefillAgenzia }: { prefillAgenzia: { id: string; ts: numb
 function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
   const toast = useToast();
   const { utente } = useAuth();
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
   const [agenzia, setAgenzia] = useState("");
   const [trasportoOn, setTrasportoOn] = useState(false);
   const [tComune, setTComune] = useState("");
@@ -165,8 +162,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
         if (data && !error) {
           const letta = leggiAgenziaVolonta(data.agenzia_id, data.dettagli_rito, AGENZIE);
           const v: VolontaSalvata = {
-            nome: utente.nome_completo || utente.email,
-            email: utente.email,
             agenzia: letta.agenzia,
             rito: data.rito as Rito,
             destinazione: data.destinazione || "",
@@ -179,8 +174,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             salvataIl: new Date(data.updated_at).toLocaleDateString("it-IT"),
           };
           setSalvata(v);
-          setNome(v.nome);
-          setEmail(v.email);
           setAgenzia(v.agenzia);
           setRito(v.rito);
           setDestinazione(v.destinazione);
@@ -199,10 +192,11 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
         try {
           const raw = localStorage.getItem("vicini_volonta_v2");
           if (raw) {
-            const v = JSON.parse(raw) as VolontaSalvata;
+            // Le copie salvate prima di dicembre 2026 contengono anche nome ed email: si scartano.
+            const { nome: _n, email: _e, ...v } = JSON.parse(raw) as VolontaSalvata & { nome?: string; email?: string };
+            void _n;
+            void _e;
             setSalvata(v);
-            setNome(v.nome);
-            setEmail(v.email);
             setAgenzia(v.agenzia);
             setRito(v.rito);
             setDestinazione(v.destinazione);
@@ -240,8 +234,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (nome.trim().length < 2) errs.nome = "Inserisci nome e cognome.";
-    if (!/^\S+@\S+\.\S+$/.test(email)) errs.email = "Inserisci un'email valida.";
     if (!agenzia) errs.agenzia = "Seleziona l'agenzia di fiducia dall'elenco «Le imprese del luogo».";
     if (trasportoOn) {
       if (tComune.trim().length < 2) errs.tComune = "Indica il comune/provincia di destinazione.";
@@ -273,8 +265,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
     if (rito === "Civile" && sala) dettagli.push(`Sala: ${sala}`);
 
     const v: VolontaSalvata = {
-      nome: nome.trim(),
-      email: email.trim(),
       agenzia,
       rito: rito as Rito,
       destinazione,
@@ -332,15 +322,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             <h3 className="font-display text-2xl font-semibold text-ink sm:text-3xl">Le Mie Volontà</h3>
             <p className="text-[12.5px] text-ink-faint">Modulo dinamico e riservato · revocabile in qualsiasi momento</p>
           </div>
-        </div>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field label="Nome e cognome" required error={errors.nome}>
-            <input value={nome} onChange={(e) => setNome(e.target.value)} className={inputCls(!!errors.nome)} placeholder="Es. Carla Mantovani" />
-          </Field>
-          <Field label="Email riservata" required error={errors.email}>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls(!!errors.email)} placeholder="nome@esempio.it" />
-          </Field>
         </div>
 
         <div className="mt-6">
@@ -640,7 +621,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
         {salvata && (
           <p className="mt-4 rounded-md border border-line-soft bg-paper px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
             <Badge tone="green"><ShieldCheck size={11} /> Attive</Badge>{" "}
-            Volontà di <strong className="text-ink">{salvata.nome}</strong> registrate il {salvata.salvataIl} · rito{" "}
+            Volontà registrate il {salvata.salvataIl} · rito{" "}
             <Badge tone="bronze">{salvata.rito}</Badge> · agenzia {nomeAgenzia(salvata.agenzia)}. Ricompila per aggiornarle.
           </p>
         )}
@@ -658,7 +639,6 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             <div className="px-6 py-5">
               <dl className="space-y-3 text-[13.5px]">
                 {[
-                  ["Titolare", `${riepilogo.nome} · ${riepilogo.email}`],
                   ["Agenzia di fiducia", nomeAgenzia(riepilogo.agenzia)],
                   ["Rito", riepilogo.rito],
                   ["Destinazione finale", riepilogo.destinazione],
@@ -764,8 +744,18 @@ function Nucleo() {
     inizializzaNucleo();
   }, [utente]);
 
+  // Senza account il Nucleo vive solo nel browser. Si scrive SOLO dopo che l'utente aggiunge o toglie
+  // una persona (non all'apertura della pagina); se l'elenco torna vuoto la chiave viene cancellata.
+  const nucleoModificato = useRef(false);
   useEffect(() => {
-    if (!isSupabaseConfigured() || !utente) {
+    if (!nucleoModificato.current || (isSupabaseConfigured() && utente)) return;
+    if (membri.length === 0) {
+      try {
+        localStorage.removeItem("vicini_nucleo_v2");
+      } catch {
+        /* ignora */
+      }
+    } else {
       saveLS("vicini_nucleo_v2", membri);
     }
   }, [membri, utente]);
@@ -903,6 +893,7 @@ function Nucleo() {
         ]);
       }
     } else {
+      nucleoModificato.current = true;
       setMembri((m) => [nuovoMembro, ...m]);
     }
 
@@ -925,6 +916,7 @@ function Nucleo() {
       }
     }
 
+    nucleoModificato.current = true;
     setMembri((list) => list.filter((x) => x.id !== id));
     if (m) toast(`${m.nome} rimosso dall'Elenco Nucleo.`, "info");
   };

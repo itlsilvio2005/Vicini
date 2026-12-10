@@ -10,7 +10,6 @@ export interface UtenteAutenticato {
   email: string;
   ruolo: Ruolo;
   nome_completo: string | null;
-  telefono: string | null;
 }
 
 interface AuthContextType {
@@ -112,7 +111,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: profilo.email,
         ruolo: profilo.ruolo,
         nome_completo: profilo.nome_completo,
-        telefono: profilo.telefono,
       });
     } catch (err) {
       console.error('Errore caricamento profilo:', err);
@@ -135,7 +133,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email,
           ruolo: credenzialiDemo[email as keyof typeof credenzialiDemo].ruolo,
           nome_completo: credenzialiDemo[email as keyof typeof credenzialiDemo].nome,
-          telefono: null,
         };
         localStorage.setItem('vicini_mock_session', JSON.stringify(mockUser));
         setUtente(mockUser);
@@ -149,7 +146,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email,
           ruolo: email.includes('agenzia') ? 'agenzia' : 'privato',
           nome_completo: 'Utente Demo',
-          telefono: null,
         };
         localStorage.setItem('vicini_mock_session', JSON.stringify(mockUser));
         setUtente(mockUser);
@@ -180,7 +176,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email,
         ruolo,
         nome_completo: nome || 'Nuovo Utente',
-        telefono: null,
       };
       localStorage.setItem('vicini_mock_session', JSON.stringify(mockUser));
       setUtente(mockUser);

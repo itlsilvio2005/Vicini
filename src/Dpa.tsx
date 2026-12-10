@@ -1,11 +1,12 @@
 import { Helmet } from "react-helmet-async";
 import { Printer } from "lucide-react";
 import { PageMast } from "./lib";
-import { EMAIL_CONTATTO as EMAIL } from "./data";
+import { EMAIL_CONTATTO as EMAIL, TITOLARE } from "./data";
+import { identitaTitolare, vociLegali } from "./lib/titolare";
 import { Sezione } from "./Privacy";
 
 /** Versione del testo: cambiarla a ogni modifica sostanziale, così l'agenzia sa quale ha letto. */
-export const VERSIONE_DPA = "Bozza 1 · 7 dicembre 2026";
+export const VERSIONE_DPA = "Bozza 2 · 10 dicembre 2026";
 
 const Mail = ({ oggetto }: { oggetto?: string }) => (
   <a href={`mailto:${EMAIL}${oggetto ? `?subject=${encodeURIComponent(oggetto)}` : ""}`} className="font-semibold text-bronze-700 underline">
@@ -54,14 +55,14 @@ export function Dpa() {
             usa l’area agenzia di Vicini per il servizio che svolge per le famiglie.
           </p>
           <p>
-            <strong className="text-ink">Responsabile del trattamento</strong> è Silvio Boahene (Modena), gestore di Vicini (di seguito
+            <strong className="text-ink">Responsabile del trattamento</strong> è {identitaTitolare(TITOLARE)}{vociLegali(TITOLARE).map((v) => `, ${v}`).join("")}, gestore di Vicini (di seguito
             «Vicini»), per i soli trattamenti descritti in questo accordo, svolti per conto dell’Agenzia e secondo le sue istruzioni.
           </p>
           <p>
             Restano fuori da questo accordo i dati che Vicini tratta come titolare autonomo, descritti nell’
-            <a href="/privacy" className="font-semibold text-bronze-700 underline">informativa privacy</a>: gli account, i pensieri e gli
-            omaggi lasciati dai visitatori, gli avvisi per comune, i conteggi anonimi delle visite e i dati amministrativi e fiscali
-            dell’Agenzia.
+            <a href="/privacy" className="font-semibold text-bronze-700 underline">informativa privacy</a>: gli account degli utenti
+            privati, le volontà, il Nucleo e gli avvisi, gli omaggi simbolici, i conteggi anonimi delle visite e i dati di contatto,
+            amministrativi e fiscali dell’Agenzia.
           </p>
         </Sezione>
 
@@ -80,9 +81,8 @@ export function Dpa() {
               informazioni sulla cerimonia. Il rito può rivelare convinzioni religiose.
             </li>
             <li>
-              <strong className="text-ink">Familiari:</strong> nomi presenti nel testo del manifesto e, se l’Agenzia li inserisce,
-              recapiti email e telefono della famiglia. I recapiti sono conservati in una tabella riservata, non compaiono mai
-              nella pagina pubblica e li vedono solo l’Agenzia e Vicini.
+              <strong className="text-ink">Familiari:</strong> nomi presenti nel testo del manifesto e l’uso del link riservato
+              che l’Agenzia consegna alla famiglia per leggere i cordogli. Vicini non raccoglie recapiti della famiglia.
             </li>
             <li>
               <strong className="text-ink">Personale dell’Agenzia:</strong> email dei collaboratori invitati e nome e telefono degli
@@ -90,7 +90,8 @@ export function Dpa() {
             </li>
             <li>
               <strong className="text-ink">Chi scrive un cordoglio:</strong> nome, legame, testo e l’eventuale recapito, che l’Agenzia
-              vede per moderare i cordogli dei propri manifesti.
+              vede per moderare i cordogli dei propri manifesti. I cordogli sono pubblicati solo dopo l’approvazione dell’Agenzia o
+              della famiglia.
             </li>
           </ul>
         </Sezione>
@@ -98,8 +99,12 @@ export function Dpa() {
         <Sezione titolo="4. Cosa fa Vicini per l’Agenzia">
           <ul className="list-disc space-y-2 pl-5">
             <li>Conserva i dati e li mostra al pubblico solo quando l’Agenzia pubblica il manifesto.</li>
-            <li>Mostra ai soli utenti dell’Agenzia i dati riservati (bozze, recapiti della famiglia, cordogli in attesa o privati).</li>
+            <li>Mostra ai soli utenti dell’Agenzia i dati riservati (bozze, operatori, cordogli in attesa o privati).</li>
             <li>Toglie il manifesto dalla bacheca dopo il funerale e lo lascia leggibile dal link per 12 mesi, salvo che l’Agenzia lo tolga prima.</li>
+            <li>
+              Cancella il manifesto archiviato, le sue foto, i cordogli e i dati riservati collegati 12 mesi dopo l’archiviazione.
+              Se l’Agenzia cancella prima un manifesto, le foto vengono tolte dall’archivio entro pochi giorni.
+            </li>
             <li>Su richiesta dell’Agenzia, corregge, sospende o cancella un contenuto.</li>
           </ul>
           <p>
@@ -122,7 +127,12 @@ export function Dpa() {
             <li><strong className="text-ink">Vercel:</strong> pubblicazione del sito (Stati Uniti, sulla base del Data Privacy Framework UE-USA o delle clausole contrattuali standard).</li>
             <li>
               <strong className="text-ink">Google (Gemini):</strong> solo quando l’Agenzia preme «Migliora forma con AI», riceve il testo
-              scritto in quel campo per correggerne ortografia e punteggiatura. Non riceve recapiti, foto né altri dati.
+              scritto in quel campo per correggerne ortografia e punteggiatura. Non riceve recapiti, foto né altri dati. Per gli
+              utenti dello Spazio economico europeo Google si impegna a non usare questi testi per addestrare i propri modelli.
+            </li>
+            <li>
+              <strong className="text-ink">Anthropic (Claude):</strong> fornitore alternativo per la stessa funzione, usato solo se
+              configurato al posto di Google, con gli stessi limiti (Stati Uniti, clausole contrattuali standard).
             </li>
             <li><strong className="text-ink">Nominatim / OpenStreetMap:</strong> riceve solo l’indirizzo della sede quando l’Agenzia ne verifica la posizione.</li>
           </ul>
@@ -137,7 +147,7 @@ export function Dpa() {
             <li>Collegamenti cifrati (HTTPS) e password gestite dal servizio di accesso in forma protetta, non leggibili da Vicini.</li>
             <li>Ogni Agenzia vede solo i propri dati: lo controlla il database con regole di accesso per riga, non solo il sito.</li>
             <li>Ruoli distinti nell’Agenzia (titolare, amministratore, operatore) e accesso sospendibile da Vicini.</li>
-            <li>Recapiti della famiglia e dati fiscali in tabelle separate, mai leggibili dalle pagine pubbliche.</li>
+            <li>Operatori e dati fiscali in tabelle separate, mai leggibili dalle pagine pubbliche.</li>
             <li>Gli errori tecnici del sito vengono registrati senza nomi, email o indirizzi IP.</li>
           </ul>
         </Sezione>
@@ -153,7 +163,9 @@ export function Dpa() {
         <Sezione titolo="9. Richieste degli interessati e collaborazione">
           <p>
             Se una persona chiede a Vicini di accedere, correggere o cancellare dati di un manifesto, Vicini inoltra la richiesta
-            all’Agenzia e la aiuta a rispondere; se serve, sospende subito il contenuto. Vicini fornisce all’Agenzia le informazioni
+            all’Agenzia e la aiuta a rispondere entro 30 giorni. Se l’Agenzia non risponde, Vicini può sospendere il contenuto dopo
+            aver verificato l’identità di chi lo chiede. Per i dati della persona defunta i diritti possono essere esercitati da chi
+            ha un interesse proprio, agisce a sua tutela o per ragioni familiari meritevoli (art. 2-terdecies del Codice privacy). Vicini fornisce all’Agenzia le informazioni
             necessarie a dimostrare il rispetto di questo accordo.
           </p>
         </Sezione>
@@ -161,14 +173,15 @@ export function Dpa() {
         <Sezione titolo="10. Fine del rapporto">
           <p>
             Alla chiusura dell’account Vicini, a scelta dell’Agenzia, restituisce i dati in un formato leggibile oppure li
-            cancella entro 30 giorni, salvo che la legge ne imponga la conservazione. Le copie tecniche dei fornitori vengono
+            cancella. In mancanza di indicazioni, i dati vengono cancellati 12 mesi dopo la chiusura, salvo che la legge ne
+            imponga la conservazione. Le copie tecniche dei fornitori vengono
             eliminate secondo i loro tempi di conservazione.
           </p>
         </Sezione>
 
         <Sezione titolo="Come firmarlo">
           <p>
-            Scrivi a <Mail oggetto="Firma DPA" /> indicando ragione sociale, partita IVA e nome del legale rappresentante: ti mandiamo
+            Scrivi a <Mail oggetto="Firma DPA" /> indicando ragione sociale, partita IVA dell’Agenzia e nome del legale rappresentante: ti mandiamo
             il testo definitivo da firmare. Puoi stampare questa pagina per leggerla con calma o farla vedere al tuo consulente.
           </p>
         </Sezione>

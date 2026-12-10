@@ -62,19 +62,10 @@ begin
 
   insert into public.agenzia_sedi (agenzia_id, nome, indirizzo, comune) values (v_a, 'Sede centrale', 'Via Prova 15', 'Modena');
   insert into public.agenzia_operatori (agenzia_id, nome) values (v_a, 'Operatore Uno') returning id into v_op;
-  insert into public.manifesti_riservati (manifesto_id, email_famiglia, telefono_famiglia, operatori)
-    values (v_m, array['famiglia@example.invalid'], array['+39 333 1234567'], array[v_op]);
+  -- (blocco 19: i recapiti della famiglia non esistono più, restano solo gli operatori)
+  insert into public.manifesti_riservati (manifesto_id, operatori) values (v_m, array[v_op]);
 
   -- validazioni
-  v_ok := false;
-  begin insert into public.manifesti_riservati (manifesto_id, email_famiglia) values (v_m, array['non-una-email']);
-  exception when others then v_ok := true; end;
-  -- (la chiave primaria o il formato devono comunque impedire l'inserimento)
-  if not v_ok then raise exception 'FALLITO: email non valida accettata'; end if;
-  v_ok := false;
-  begin update public.manifesti_riservati set telefono_famiglia = array['abc'] where manifesto_id = v_m;
-  exception when others then v_ok := true; end;
-  if not v_ok then raise exception 'FALLITO: telefono non valido accettato'; end if;
   v_ok := false;
   begin update public.manifesti_riservati set operatori = array[gen_random_uuid()] where manifesto_id = v_m;
   exception when others then v_ok := true; end;
@@ -106,7 +97,7 @@ begin
   select count(*) into v_n from public.agenzia_sedi;
   if v_n <> 0 then raise exception 'FALLITO: agenzia B vede le sedi di A'; end if;
   v_ok := false;
-  begin insert into public.manifesti_riservati (manifesto_id, email_famiglia) values (v_m, array['intruso@example.invalid']);
+  begin insert into public.manifesti_riservati (manifesto_id, operatori) values (v_m, '{}');
   exception when others then v_ok := true; end;
   if not v_ok then raise exception 'FALLITO: agenzia B scrive recapiti su un manifesto di A'; end if;
   insert into public.agenzia_operatori (agenzia_id, nome) values (v_b, 'Operatore B') returning id into v_opb;
@@ -158,7 +149,7 @@ begin
   perform set_config('role', 'postgres', true);
   insert into public.pensieri (manifesto_id, nome, testo, approvato) values (v_m, 'Ospite', 'Un pensiero di prova', false);
   update public.pensieri set approvato = true where manifesto_id = v_m;
-  insert into public.omaggi_virtuali (manifesto_id, tipo, nome, dispositivo) values (v_m::text, 'rosa', 'Ospite', repeat('a', 20));
+  insert into public.omaggi_virtuali (manifesto_id, tipo, dispositivo) values (v_m::text, 'rosa', repeat('a', 20));
 
   perform set_config('role', 'anon', true);
   select count(*) into v_n from public.pensieri_pubblici() where manifesto_id = v_m;
@@ -185,7 +176,7 @@ begin
   exception when others then v_ok := true; end;
   if not v_ok then raise exception 'FALLITO: nuovo pensiero accettato con cordogli nascosti'; end if;
   v_ok := false;
-  begin insert into public.omaggi_virtuali (manifesto_id, tipo, nome, dispositivo) values (v_m::text, 'fiore', 'Altro', repeat('b', 20));
+  begin insert into public.omaggi_virtuali (manifesto_id, tipo, dispositivo) values (v_m::text, 'fiore', repeat('b', 20));
   exception when others then v_ok := true; end;
   if not v_ok then raise exception 'FALLITO: nuovo omaggio accettato con omaggi nascosti'; end if;
 

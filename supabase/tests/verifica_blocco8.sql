@@ -20,7 +20,8 @@ select
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE'))                 as funzioni_anon,
   has_function_privilege('authenticated', 'public.mia_agenzia()', 'EXECUTE')                          as mia_agenzia_auth,
-  (select count(*) from pg_policy where polrelid in ('public.pratiche'::regclass, 'public.ordini_fiori'::regclass)
+  -- (blocco 19: pratiche e ordini_fiori eliminate, to_regclass le salta)
+  (select count(*) from pg_policy where polrelid in (select to_regclass(x) from unnest(array['public.pratiche', 'public.ordini_fiori']) x)
     and pg_get_expr(polqual, polrelid) || coalesce(pg_get_expr(polwithcheck, polrelid), '') like '%user_id = auth.uid()%'
     and pg_get_expr(polqual, polrelid) || coalesce(pg_get_expr(polwithcheck, polrelid), '') like '%agenzie%') as regole_su_user_id;
 

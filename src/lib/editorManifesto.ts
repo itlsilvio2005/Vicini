@@ -32,9 +32,8 @@ export interface DatiEditor {
   localita: string;
   altri_comuni: string[];
   rito: string;
-  /** Riservati: finiscono SOLO nella tabella manifesti_riservati, mai in manifesti. */
-  email_famiglia: string[];
-  telefono_famiglia: string[];
+  /** Riservati: finiscono SOLO nella tabella manifesti_riservati, mai in manifesti.
+   *  I recapiti della famiglia sono stati tolti (minimizzazione, dicembre 2026): nessuna funzione li usava. */
   operatori: string[];
   scadenza_visibilita: string;
   citazione: string;
@@ -81,7 +80,7 @@ export const DATI_VUOTI: DatiEditor = {
   tipo_avviso: 'Annuncio', sede_nome: '', nome: '', cognome: '', nome_visualizzato: '',
   data_nascita: '', data_morte: '', data_nascita_testo: '', data_morte_testo: '', anni: '', titolo: '', seconda_riga: '', terza_riga: '',
   comune: '', localita: '', altri_comuni: [], rito: '',
-  email_famiglia: [], telefono_famiglia: [], operatori: [], scadenza_visibilita: '',
+  operatori: [], scadenza_visibilita: '',
   citazione: '', apertura: '', corpo_testo: '', firma_impresa: '',
   chiusura_feretro_ora: '', partenza_data: '', partenza_ora: '', partenza_luogo: '', partenza_maps_url: '',
   funerale_data: '', funerale_ora: '', funerale_luogo: '', funerale_indirizzo: '', funerale_maps_url: '',
@@ -259,8 +258,8 @@ export interface ArchivioMinimo {
 export const chiaveBozza = (agenziaId: string, manifestoId: string | null) =>
   `vicini:bozza-editor:${agenziaId}:${manifestoId ?? 'nuovo'}`;
 
-/** Campi che NON vanno mai nel browser: recapiti della famiglia e operatori. */
-const CAMPI_NON_LOCALI: (keyof DatiEditor)[] = ['email_famiglia', 'telefono_famiglia', 'operatori'];
+/** Campi che NON vanno mai nel browser: operatori. */
+const CAMPI_NON_LOCALI: (keyof DatiEditor)[] = ['operatori'];
 
 export function salvaBozzaLocale(arch: ArchivioMinimo, chiave: string, dati: DatiEditor, adesso: number = Date.now()): void {
   const copia: Partial<DatiEditor> = { ...dati };
@@ -313,7 +312,7 @@ export function bozzaDiversa(base: DatiEditor, bozza: Partial<DatiEditor>): bool
 const s = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function datiDaRiga(m: any, riservati?: { email_famiglia?: string[]; telefono_famiglia?: string[]; operatori?: string[] } | null): DatiEditor {
+export function datiDaRiga(m: any, riservati?: { operatori?: string[] } | null): DatiEditor {
   const d: DatiEditor = { ...DATI_VUOTI };
   for (const k of Object.keys(DATI_VUOTI) as (keyof DatiEditor)[]) {
     const v = m?.[k];
@@ -330,8 +329,6 @@ export function datiDaRiga(m: any, riservati?: { email_famiglia?: string[]; tele
   d.tipo_avviso = (TIPI_AVVISO as readonly string[]).includes(m?.tipo_avviso) ? m.tipo_avviso : 'Annuncio';
   // Manifesti vecchi: nome unico. Il nome visualizzato è quello di sempre, nome/cognome restano vuoti.
   if (!d.nome_visualizzato) d.nome_visualizzato = s(m?.nome_defunto);
-  d.email_famiglia = riservati?.email_famiglia ?? [];
-  d.telefono_famiglia = riservati?.telefono_famiglia ?? [];
   d.operatori = riservati?.operatori ?? [];
   return d;
 }
@@ -407,12 +404,10 @@ export function rigaDaDati(d: DatiEditor): Record<string, unknown> {
   };
 }
 
-/** Recapiti e operatori: vanno SOLO in manifesti_riservati. */
+/** Operatori assegnati: vanno SOLO in manifesti_riservati. */
 export function riservatiDaDati(d: DatiEditor) {
   const pulisci = (l: string[]) => [...new Set(l.map((x) => x.trim()).filter(Boolean))];
   return {
-    email_famiglia: pulisci(d.email_famiglia),
-    telefono_famiglia: pulisci(d.telefono_famiglia),
     operatori: pulisci(d.operatori),
   };
 }
@@ -430,8 +425,6 @@ export function erroriSalvataggio(d: DatiEditor): string[] {
   ] as const) {
     if (!linkMapsValido(d[campo])) e.push(`Link Maps non valido (${etichetta}): deve iniziare con https://.`);
   }
-  if (d.email_famiglia.some((x) => x.trim() && !emailValida(x))) e.push('Una email della famiglia non è valida.');
-  if (d.telefono_famiglia.some((x) => x.trim() && !telefonoValido(x))) e.push('Un telefono della famiglia non è valido.');
   if (d.mostra_epigrafe && !d.immagine_manifesto_url.trim()) e.push("Carica l'immagine dell'epigrafe prima di mostrarla.");
   return e;
 }

@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation } from "react-router-dom";
 import { PageMast } from "./lib";
-import { EMAIL_CONTATTO as EMAIL } from "./data";
+import { EMAIL_CONTATTO as EMAIL, TITOLARE } from "./data";
+import { identitaTitolare } from "./lib/titolare";
 import { Sezione } from "./Privacy";
 
 const Mail = () => (
@@ -28,7 +29,7 @@ export function Termini() {
         sub="Le regole per usare Vicini: cosa offriamo, chi è responsabile di cosa e come segnalare un problema."
       />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <p className="text-[12.5px] text-ink-faint">Ultimo aggiornamento: 6 dicembre 2026</p>
+        <p className="text-[12.5px] text-ink-faint">Ultimo aggiornamento: 10 dicembre 2026</p>
 
         <Sezione titolo="Cos’è Vicini">
           <p>
@@ -37,13 +38,18 @@ export function Termini() {
             Usando il sito accetti queste condizioni. Il trattamento dei dati personali è descritto nell’
             <a href="/privacy" className="font-semibold text-bronze-700 underline">informativa privacy</a>.
           </p>
+          <p data-testid="termini-gestore">
+            Vicini è gestito da <strong className="text-ink">{identitaTitolare(TITOLARE)}</strong>, come progetto pilota gratuito.
+            Contatti: <Mail />.
+          </p>
         </Sezione>
 
         <Sezione titolo="I manifesti">
           <p>
             I manifesti sono scritti e pubblicati dalle agenzie funebri, che ne sono responsabili. Vicini non verifica orari,
             luoghi e dati della cerimonia: in caso di dubbio fa fede l’agenzia indicata sul manifesto. Se trovi un errore o vuoi
-            chiedere la rimozione di un manifesto scrivi a <Mail /> o contatta l’agenzia.
+            chiedere la rimozione di un manifesto rivolgiti prima all’agenzia, che ne è responsabile. Se l’agenzia non risponde
+            puoi scrivere a <Mail />: dopo aver verificato che sei un familiare, sospendiamo il manifesto e avvisiamo l’agenzia.
           </p>
         </Sezione>
 
@@ -90,7 +96,9 @@ export function Termini() {
         <Sezione titolo="Account">
           <p>
             Le credenziali sono personali: non condividerle. Possiamo sospendere un account usato per inviare contenuti offensivi,
-            falsi o per aggirare i limiti del sito.
+            falsi o per aggirare i limiti del sito. Puoi cancellare il tuo account in qualsiasi momento con «Elimina il mio
+            account» nella tua area privata. Gli account privati non usati per 24 mesi vengono cancellati, dopo un avviso via
+            email 30 giorni prima.
           </p>
         </Sezione>
 
@@ -101,8 +109,10 @@ export function Termini() {
               <li>Ogni agenzia viene approvata da Vicini prima di poter pubblicare. Possiamo chiedere documenti che attestino l’attività.</li>
               <li>
                 L’agenzia pubblica solo manifesti di funerali che sta curando, con il consenso della famiglia, e garantisce che i
-                dati inseriti siano corretti. Per i dati che pubblica (manifesti, foto, informazioni della cerimonia) l’agenzia è
-                titolare autonoma del trattamento.
+                dati inseriti siano corretti. Per i dati che inserisce per le famiglie (manifesti, foto, informazioni della
+                cerimonia, cordogli da moderare, link per la famiglia) l’agenzia è titolare del trattamento e Vicini ne è
+                responsabile ai sensi dell’art. 28 GDPR, secondo l’
+                <a href="/dpa" className="font-semibold text-bronze-700 underline">accordo sul trattamento dei dati</a>.
               </li>
               <li>
                 L’agenzia corregge o ritira subito un manifesto quando la famiglia lo chiede o quando un dato cambia. Le anteprime

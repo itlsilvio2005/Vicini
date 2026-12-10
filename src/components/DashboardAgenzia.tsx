@@ -9,7 +9,6 @@ import { useAuth } from '../lib/auth';
 import { supabase, type Agenzia, type Manifesto } from '../lib/supabase';
 import { BachecaManifestiAgenzia, FormManifesto } from './BachecaManifestiAgenzia';
 import { ProfiloAgenzia } from './ProfiloAgenzia';
-import { ArchivioAgenzia } from './ArchivioAgenzia';
 import { ModerazionePensieri } from './ModerazionePensieri';
 import { COLONNE_AGENZIA_PROPRIA, emailValida, formattaTelefono, telefonoValido } from '../lib/profiloAgenzia';
 import { ShellGestionale, type GruppoMenu } from './gestionale/ShellGestionale';
@@ -337,13 +336,7 @@ function AreaAgenzia({
       case 'stanze':
         return <PaginaModulo chiave="stanze" moduli={moduli} />;
       case 'fiori':
-        return (
-          <PaginaModulo chiave="fiori" moduli={moduli}>
-            <div className="mt-8">
-              <ArchivioAgenzia agenziaId={agenzia.id} />
-            </div>
-          </PaginaModulo>
-        );
+        return <PaginaModulo chiave="fiori" moduli={moduli} />;
       case 'sedi':
         return <SediAgenzia agenzia={agenzia} puoModificare={ruoloAg !== 'agency_staff'} onNaviga={vai} />;
       case 'utenti':

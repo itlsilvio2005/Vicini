@@ -1564,6 +1564,14 @@ function CordoglioModal({
             </>
           )}
         </button>
+        <p className="text-[11.5px] leading-relaxed text-ink-faint" data-testid="pensiero-informativa">
+          Nome, legame e testo servono a pubblicare il pensiero dopo la verifica; il recapito lo vede solo l’agenzia. Leggi
+          l’{" "}
+          <Link to="/privacy#pensieri" target="_blank" rel="noopener" className="underline hover:text-ink">
+            informativa privacy
+          </Link>
+          .
+        </p>
       </form>
     </Modal>
   );

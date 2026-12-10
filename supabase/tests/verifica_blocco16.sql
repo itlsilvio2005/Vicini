@@ -59,10 +59,10 @@ begin
     (v_m2, v_oggi, 'link', 2), (v_m3, v_oggi, 'link', 100);
   insert into public.pensieri (manifesto_id, nome, testo, approvato) values
     (v_m1, 'Mario', 'Condoglianze sentite', true), (v_m1, 'Luisa', 'Un abbraccio', false), (v_m3, 'Estraneo', 'Altro manifesto', true);
-  insert into public.omaggi_virtuali (manifesto_id, tipo, nome, dispositivo) values
-    (v_m1::text, 'fiore', 'A', 'dispositivo-test-0000000001'),
-    (v_m2::text, 'rosa', 'B', 'dispositivo-test-0000000002'),
-    (v_m3::text, 'candela', 'C', 'dispositivo-test-0000000003');
+  insert into public.omaggi_virtuali (manifesto_id, tipo, dispositivo) values
+    (v_m1::text, 'fiore', 'dispositivo-test-0000000001'),
+    (v_m2::text, 'rosa', 'dispositivo-test-0000000002'),
+    (v_m3::text, 'candela', 'dispositivo-test-0000000003');
 
   -- ANONIMO: nessuna funzione eseguibile ---------------------------------------
   perform set_config('role', 'anon', true);

@@ -1,3 +1,4 @@
+import { MappaSuRichiesta } from "./components/MappaSuRichiesta";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -351,9 +352,13 @@ export function AgenziaPubblica() {
 
           {typeof a.lat === "number" && typeof a.lng === "number" && (
             <div className="space-y-2">
-              <Suspense fallback={<div className="h-[200px] animate-pulse rounded-lg bg-paper-deep" />}>
-                <MappaSede lat={a.lat} lng={a.lng} altezza={200} etichetta={`Posizione della sede di ${a.nome}`} />
-              </Suspense>
+              <MappaSuRichiesta altezza={200}>
+                {() => (
+                  <Suspense fallback={<div className="h-[200px] animate-pulse rounded-lg bg-paper-deep" />}>
+                    <MappaSede lat={a.lat!} lng={a.lng!} altezza={200} etichetta={`Posizione della sede di ${a.nome}`} />
+                  </Suspense>
+                )}
+              </MappaSuRichiesta>
               <a href={maps} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-bronze-700 hover:underline">
                 Indicazioni stradali <ExternalLink size={12} />
               </a>
@@ -377,9 +382,13 @@ export function AgenziaPubblica() {
                       )}
                       {typeof sd.lat === "number" && typeof sd.lng === "number" && (
                         <div className="mt-2">
-                          <Suspense fallback={<div className="h-[140px] animate-pulse rounded-lg bg-paper-deep" />}>
-                            <MappaSede lat={sd.lat} lng={sd.lng} altezza={140} etichetta={`Posizione della sede ${sd.nome}`} />
-                          </Suspense>
+                          <MappaSuRichiesta altezza={140}>
+                            {() => (
+                              <Suspense fallback={<div className="h-[140px] animate-pulse rounded-lg bg-paper-deep" />}>
+                                <MappaSede lat={sd.lat!} lng={sd.lng!} altezza={140} etichetta={`Posizione della sede ${sd.nome}`} />
+                              </Suspense>
+                            )}
+                          </MappaSuRichiesta>
                         </div>
                       )}
                       {m && (

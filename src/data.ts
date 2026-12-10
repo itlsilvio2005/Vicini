@@ -2,6 +2,7 @@
    VICINI — dati della piattaforma SPA (Provincia di Modena)
    ============================================================ */
 
+import { leggiTitolare, type Titolare } from "./lib/titolare";
 export type Comune = "Modena" | "Nonantola" | "Vignola" | "Carpi" | "Formigine" | "Sassuolo";
 export const COMUNI: Comune[] = ["Modena", "Nonantola", "Vignola", "Carpi", "Formigine", "Sassuolo"];
 
@@ -487,11 +488,11 @@ export const PAESI_RIMPATRIO = [
 export const REPERIBILITA: string = (import.meta.env.VITE_REPERIBILITA as string | undefined)?.trim() || "";
 
 /**
- * Email di contatto pubblica (footer, privacy, assistente, richieste di rettifica/rimozione).
- * Si imposta con VITE_CONTATTO_EMAIL su Vercel; il valore qui sotto è solo il ripiego attuale.
+ * Titolare / gestore di Vicini ed email di contatto pubblica (footer, privacy, termini, DPA, assistente).
+ * Fonte unica: src/lib/titolare.ts (variabili VITE_TITOLARE_* e VITE_CONTATTO_EMAIL su Vercel).
  */
-export const EMAIL_CONTATTO: string =
-  (import.meta.env.VITE_CONTATTO_EMAIL as string | undefined)?.trim() || "info.vicini059@gmail.com";
+export const TITOLARE: Titolare = leggiTitolare(import.meta.env as unknown as Record<string, string | undefined>);
+export const EMAIL_CONTATTO: string = TITOLARE.email;
 /**
  * Indirizzo pubblico del sito, usato per QR code e link di condivisione.
  * Di default è l'indirizzo da cui il sito viene aperto; VITE_PUBLIC_URL lo fissa se serve.
