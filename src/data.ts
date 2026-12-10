@@ -167,14 +167,16 @@ export const agenziaById = (id: string) => AGENZIE.find((a) => a.id === id) ?? A
 
 /* ---------------- LUOGHI DEL TERRITORIO ---------------- */
 
-export type CatLuogo = "chiese" | "sanitarie" | "ortodosso" | "musulmano";
+export type CatLuogo = "chiese" | "cimiteri" | "ospedali" | "funerarie" | "ortodosso" | "musulmano";
 
 export const CATEGORIE_LUOGHI: { id: CatLuogo | "tutte"; nome: string; breve: string }[] = [
   { id: "tutte", nome: "Tutti i luoghi", breve: "Tutti" },
-  { id: "chiese", nome: "Chiese Cattoliche di Modena", breve: "Chiese Cattoliche" },
-  { id: "sanitarie", nome: "Ospedali e Case Funerarie", breve: "Ospedali & Case Funerarie" },
-  { id: "ortodosso", nome: "Chiese ortodosse", breve: "Chiese ortodosse" },
-  { id: "musulmano", nome: "Luoghi di culto islamici", breve: "Culto islamico" },
+  { id: "chiese", nome: "Chiese cattoliche", breve: "Chiese" },
+  { id: "cimiteri", nome: "Cimiteri", breve: "Cimiteri" },
+  { id: "ospedali", nome: "Ospedali e camere ardenti", breve: "Ospedali" },
+  { id: "funerarie", nome: "Case funerarie", breve: "Case funerarie" },
+  { id: "ortodosso", nome: "Chiese ortodosse", breve: "Ortodossi" },
+  { id: "musulmano", nome: "Luoghi di culto islamici", breve: "Islamici" },
 ];
 
 export interface Luogo {
@@ -257,23 +259,31 @@ export const LUOGHI: Luogo[] = [
     descrizione: "Parrocchia storica dell'omonimo quartiere, a sud-ovest del centro lungo Via Giardini.",
     servizi: servChiesa, telefono: "", orari: "", x: 408, y: 212,
   },
+  /* ---- Cimiteri ---- */
+  {
+    id: "l-sancataldo", nome: "Cimitero di San Cataldo", categoria: "cimiteri",
+    indirizzo: "Strada Cimitero San Cataldo — Modena",
+    descrizione: "Il cimitero principale della città: la parte monumentale ottocentesca e il Cimitero Nuovo progettato da Aldo Rossi. Qui si trovano anche il reparto islamico e, accanto, il cimitero ebraico.",
+    servizi: ["Tumulazione e inumazione", "Reparto islamico", "Cimitero ebraico confinante"],
+    telefono: "", orari: "", x: 350, y: 180,
+  },
   /* ---- Ospedali e case funerarie ---- */
   {
-    id: "l-terracielo", nome: "Casa Funeraria Terracielo", categoria: "sanitarie",
+    id: "l-terracielo", nome: "Casa Funeraria Terracielo", categoria: "funerarie",
     indirizzo: "Via Emilia Est, 1320 — Fossalta, Modena",
     descrizione: "Casa funeraria di riferimento per la città: quattro sale del commiato personalizzabili, tanatocosmesi e area di raccoglimento riservata alle famiglie.",
     servizi: ["Sale del commiato", "Tanatocosmesi", "Sala rinfreschi per famiglie", "Parcheggio interno"],
     telefono: "", orari: "", x: 296, y: 262,
   },
   {
-    id: "l-policlinico", nome: "Ospedale Policlinico di Modena", categoria: "sanitarie",
+    id: "l-policlinico", nome: "Ospedale Policlinico di Modena", categoria: "ospedali",
     indirizzo: "Via del Pozzo, 71 — Modena",
     descrizione: "Presidio ospedaliero universitario. In caso di decesso, la salma è accolta nelle camere ardenti interne fino alla presa in carico dell'agenzia scelta.",
     servizi: ["Obitorio", "Medicina legale", "Assistenza spirituale multiconfessionale"],
     telefono: "", orari: "", x: 474, y: 206,
   },
   {
-    id: "l-baggiovara", nome: "Ospedale Civile di Baggiovara", categoria: "sanitarie",
+    id: "l-baggiovara", nome: "Ospedale Civile di Baggiovara", categoria: "ospedali",
     indirizzo: "Via Pietro Giardini, 1355 — Baggiovara, Modena",
     descrizione: "Ospedale Sant'Agostino–Estense: camere ardenti sobrie e raccolte per l'ultimo saluto prima della cerimonia, con accesso carro funebre dedicato.",
     servizi: ["Camere ardenti", "Veglia funebre", "Assistenza h24"],

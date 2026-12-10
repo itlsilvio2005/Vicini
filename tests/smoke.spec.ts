@@ -1804,6 +1804,51 @@ test('mappa: nessuna richiesta a OpenFreeMap prima del clic, poi la mappa si car
   expect(errori.filter((e) => !/fetch|network|Failed/i.test(e))).toEqual([]);
 });
 
+test('mappa: filtri, ricerca e link diretto funzionano anche a mappa chiusa', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const esterne: string[] = [];
+  page.on('request', (r) => { if (/openfreemap|openstreetmap/.test(r.url())) esterne.push(r.url()); });
+  await supabaseFinto(page);
+  await page.goto('/mappa');
+  const elenco = page.locator('#mappa-luoghi ~ div ul > li');
+  await expect(elenco).toHaveCount(19);
+  await page.getByRole('button', { name: /^Cimiteri/ }).click();
+  await expect(page).toHaveURL(/cat=cimiteri/);
+  await expect(elenco).toHaveCount(1);
+  await expect(elenco.first()).toContainText('Cimitero di San Cataldo');
+  await page.getByRole('button', { name: /^Tutti/ }).click();
+  await page.getByPlaceholder('Cerca per nome o via').fill('giardini');
+  await expect(elenco).toHaveCount(2);
+  await page.getByPlaceholder('Cerca per nome o via').fill('zzz');
+  await expect(page.getByText('Nessun luogo trovato')).toBeVisible();
+  // link condivisibile: con la mappa chiusa apre la scheda completa
+  await page.goto('/mappa?luogo=duomo');
+  await expect(page.getByRole('dialog')).toContainText('Duomo di Modena');
+  expect(esterne).toEqual([]);
+  expect(errori).toEqual([]);
+});
+
+test('mappa aperta: segnaposto con icona e scheda del luogo sulla mappa', async ({ page }) => {
+  await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.abort());
+  await supabaseFinto(page);
+  await page.goto('/mappa?cat=ospedali');
+  await page.getByRole('button', { name: 'Mostra la mappa (carica dati da OpenFreeMap)' }).click();
+  await expect(page.locator('.vicini-pin-wrap')).toHaveCount(2);
+  await expect(page.locator('.vicini-pin-wrap svg.vicini-goccia').first()).toBeVisible();
+  await page.locator('#mappa-luoghi ~ div ul > li').filter({ hasText: 'Policlinico' }).click();
+  const scheda = page.getByTestId('scheda-luogo');
+  await expect(scheda).toContainText('Ospedale Policlinico di Modena');
+  await expect(scheda.getByRole('link', { name: 'Indicazioni' })).toHaveAttribute('href', /destination=44\.63535,10\.94215/);
+  await expect(page).toHaveURL(/luogo=policlinico/);
+  await expect(page.locator('.vicini-pin-wrap.is-active')).toHaveCount(1);
+  await scheda.getByRole('button', { name: 'Dettagli' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Via del Pozzo, 71');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('scheda-luogo').getByRole('button', { name: 'Chiudi la scheda' }).click();
+  await expect(page.getByTestId('scheda-luogo')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/luogo=/);
+});
+
 test('footer e privacy: titolare senza P.IVA, niente reperibilità nella privacy', async ({ page }) => {
   await supabaseFinto(page);
   await page.goto('/privacy');

@@ -244,20 +244,28 @@ svg.lucide {
 
 /* ---- segnaposto MapLibre personalizzati ---- */
 .vicini-pin-wrap {
+  display: block;
+  padding: 0;
   background: transparent;
   border: none;
+  cursor: pointer;
+  /* area di tocco comoda anche se la goccia è 34×44 */
+  min-width: 34px;
+  min-height: 44px;
 }
-.vicini-pin {
+.vicini-goccia {
   display: block;
+  filter: drop-shadow(0 2px 3px rgba(11, 20, 36, 0.35));
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease;
+}
+.vicini-qui {
   width: 18px;
   height: 18px;
-  margin: 2px;
-  border-radius: 50%;
-  background: var(--pin, #c7a262);
-  border: 3px solid #0b1424;
-  box-shadow: 0 0 0 2px rgba(221, 195, 141, 0.35), 0 2px 10px rgba(0, 0, 0, 0.55);
-  transition: transform 0.18s ease;
-  cursor: pointer;
+  border-radius: 9999px;
+  background: #2f6fb0;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgba(47, 111, 176, 0.22), 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -290,11 +298,13 @@ a, button, [role="button"], summary { touch-action: manipulation; -webkit-tap-hi
 
 /* ---- Mappa dei luoghi: segnaposto attivo ed etichetta ---- */
 .vicini-pin-wrap:focus-visible { outline: none; }
-.vicini-pin-wrap:hover .vicini-pin,
-.vicini-pin-wrap:focus-visible .vicini-pin,
-.vicini-pin-wrap.is-active .vicini-pin {
-  transform: scale(1.35);
-  box-shadow: 0 0 0 4px rgba(221, 195, 141, 0.55), 0 2px 12px rgba(0, 0, 0, 0.6);
+.vicini-pin-wrap:hover .vicini-goccia,
+.vicini-pin-wrap.is-active .vicini-goccia {
+  transform: scale(1.22);
+}
+.vicini-pin-wrap:focus-visible .vicini-goccia {
+  transform: scale(1.22);
+  filter: drop-shadow(0 0 0 #0b1424) drop-shadow(0 0 3px #0b1424);
 }
 .vicini-etichetta .maplibregl-popup-content {
   padding: 5px 10px;
