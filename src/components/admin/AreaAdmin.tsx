@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Building2, ClipboardList, Gauge, Home, Inbox, Loader2, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Building2, ClipboardList, Gauge, Home, Inbox, Loader2, ShieldCheck, TrendingUp, UserPlus } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { ShellGestionale, type GruppoMenu } from '../gestionale/ShellGestionale';
 import type { RisultatoRicerca } from '../gestionale/RicercaRapida';
 import { AdminDashboard } from '../AdminDashboard';
 import { AgenzieAdmin, AuditAdmin, ModerazioneAdmin, PanoramicaAdmin, RichiesteAdmin } from './SezioniAdmin';
+import { AccreditamentiAdmin } from './AccreditamentiAdmin';
 
-export const SEZIONI_ADMIN = ['panoramica', 'andamento', 'agenzie', 'moderazione', 'richieste', 'audit'] as const;
+export const SEZIONI_ADMIN = ['panoramica', 'andamento', 'accreditamenti', 'agenzie', 'moderazione', 'richieste', 'audit'] as const;
 type SezioneAdmin = (typeof SEZIONI_ADMIN)[number];
 const valida = (s: string | undefined): SezioneAdmin =>
   (SEZIONI_ADMIN as readonly string[]).includes(s ?? '') ? (s as SezioneAdmin) : 'panoramica';
@@ -24,7 +25,7 @@ export function AreaAdmin() {
   const { sezione: param } = useParams();
   const sezione = valida(param);
   const [autorizzato, setAutorizzato] = useState<boolean | null>(null);
-  const [contatori, setContatori] = useState({ attesa: 0, richieste: 0 });
+  const [contatori, setContatori] = useState({ attesa: 0, richieste: 0, accreditamenti: 0 });
 
   useEffect(() => {
     if (caricamento || !utente) return;
@@ -38,10 +39,14 @@ export function AreaAdmin() {
   }, [utente, caricamento]);
 
   const aggiornaContatori = useCallback(async () => {
-    const { data } = await supabase.rpc('admin_panoramica');
+    const [{ data }, acc] = await Promise.all([supabase.rpc('admin_panoramica'), supabase.rpc('admin_accreditamenti_nuovi')]);
+    // Se lo SQL del blocco 20 non è ancora applicato la seconda chiamata fallisce: contatore a 0.
+    const accreditamenti = !acc.error && typeof acc.data === 'number' ? acc.data : 0;
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       const d = data as { agenzie_in_attesa?: number; richieste_aperte?: number };
-      setContatori({ attesa: Number(d.agenzie_in_attesa ?? 0), richieste: Number(d.richieste_aperte ?? 0) });
+      setContatori({ attesa: Number(d.agenzie_in_attesa ?? 0), richieste: Number(d.richieste_aperte ?? 0), accreditamenti });
+    } else {
+      setContatori((c) => ({ ...c, accreditamenti }));
     }
   }, []);
   useEffect(() => {
@@ -84,6 +89,7 @@ export function AreaAdmin() {
     {
       titolo: 'Gestione',
       voci: [
+        { id: 'accreditamenti', etichetta: 'Accreditamenti', icona: <UserPlus size={18} />, badge: contatori.accreditamenti },
         { id: 'agenzie', etichetta: 'Agenzie', icona: <Building2 size={18} />, badge: contatori.attesa },
         { id: 'moderazione', etichetta: 'Moderazione', icona: <ShieldCheck size={18} /> },
         { id: 'richieste', etichetta: 'Richieste e supporto', icona: <Inbox size={18} />, badge: contatori.richieste },
@@ -115,6 +121,9 @@ export function AreaAdmin() {
         titolo: 'Da gestire',
         vuoto: 'Niente in sospeso.',
         avvisi: [
+          ...(contatori.accreditamenti > 0
+            ? [{ id: 'accreditamenti', testo: contatori.accreditamenti === 1 ? '1 nuova richiesta di accreditamento' : `${contatori.accreditamenti} nuove richieste di accreditamento`, azione: () => vai('accreditamenti') }]
+            : []),
           ...(contatori.attesa > 0
             ? [{ id: 'attesa', testo: `${contatori.attesa} agenzie da approvare`, azione: () => vai('agenzie') }]
             : []),
@@ -131,6 +140,7 @@ export function AreaAdmin() {
     >
       {sezione === 'panoramica' && <PanoramicaAdmin onNaviga={vai} />}
       {sezione === 'andamento' && <AdminDashboard />}
+      {sezione === 'accreditamenti' && <AccreditamentiAdmin onNaviga={vai} onCambio={() => void aggiornaContatori()} />}
       {sezione === 'agenzie' && <AgenzieAdmin />}
       {sezione === 'moderazione' && <ModerazioneAdmin />}
       {sezione === 'richieste' && <RichiesteAdmin />}

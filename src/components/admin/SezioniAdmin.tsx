@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, Ban, Building2, Check, CircleCheck, Clock, ExternalLink, HeartHandshake, Loader2, RefreshCw, RotateCcw,
-  ScrollText, Search, ShieldAlert, Trash2, X, Inbox,
+  ScrollText, Search, ShieldAlert, Trash2, X, Inbox, UserPlus,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../lib';
@@ -60,11 +60,18 @@ export function PanoramicaAdmin({ onNaviga }: { onNaviga: (s: string) => void })
   const [dati, setDati] = useState<Panoramica | null>(null);
   const [errore, setErrore] = useState(false);
   const [errori, setErrori] = useState<{ id: number; creato_il: string; messaggio: string; pagina: string | null }[] | null>(null);
+  const [accreditamenti, setAccreditamenti] = useState<number | string | null>(null);
 
   const carica = useCallback(async () => {
     setDati(null);
     setErrore(false);
-    const [p, e] = await Promise.all([supabase.rpc('admin_panoramica'), supabase.rpc('admin_errori_client', { p_limite: 5 })]);
+    setAccreditamenti(null);
+    const [p, e, a] = await Promise.all([
+      supabase.rpc('admin_panoramica'),
+      supabase.rpc('admin_errori_client', { p_limite: 5 }),
+      supabase.rpc('admin_accreditamenti_nuovi'),
+    ]);
+    setAccreditamenti(a.error || typeof a.data !== 'number' ? '—' : a.data);
     if (p.error || !p.data || typeof p.data !== 'object' || Array.isArray(p.data)) setErrore(true);
     else setDati(p.data as Panoramica);
     setErrori(e.error || !Array.isArray(e.data) ? [] : e.data);
@@ -92,7 +99,10 @@ export function PanoramicaAdmin({ onNaviga }: { onNaviga: (s: string) => void })
         </p>
       )}
       <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.16em] text-ink-faint">Agenzie</h2>
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <button onClick={() => onNaviga('accreditamenti')} className="flex rounded-xl text-left transition hover:ring-2 hover:ring-bronze-500/40 [&>div]:flex-1" aria-label="Apri le richieste di accreditamento">
+          <Kpi testId="adm-accreditamenti" icona={<UserPlus size={15} />} titolo="Richieste di accreditamento" valore={accreditamenti} nota="Nuove, da contattare" />
+        </button>
         <Kpi testId="adm-attive" icona={<CircleCheck size={15} />} titolo="Attive" valore={v('agenzie_attive')} />
         <Kpi testId="adm-attesa" icona={<Clock size={15} />} titolo="In attesa" valore={v('agenzie_in_attesa')} nota="Da approvare" />
         <Kpi icona={<Ban size={15} />} titolo="Sospese" valore={v('agenzie_sospese')} />

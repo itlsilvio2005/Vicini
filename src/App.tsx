@@ -34,6 +34,7 @@ import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
 const AnteprimaManifesto = lazy(() => import("./AnteprimaManifesto").then((m) => ({ default: m.AnteprimaManifesto })));
 const Dpa = lazy(() => import("./Dpa").then((m) => ({ default: m.Dpa })));
+const Accreditamento = lazy(() => import("./Accreditamento").then((m) => ({ default: m.Accreditamento })));
 // Pagine del menu principale: piccole (2-12 KB compressi). Si scaricano in anticipo quando il browser
 // è libero (vedi precaricaPagineMenu), così il clic sul menu le trova già pronte.
 const caricaOggi = () => import("./Oggi");
@@ -213,6 +214,7 @@ function Shell() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/termini" element={<Termini />} />
         <Route path="/dpa" element={<Dpa />} />
+        <Route path="/accreditamento" element={<Accreditamento />} />
         <Route path="/cookie" element={<Navigate to="/privacy#cookie" replace />} />
         <Route path="/famiglia/:token" element={<Famiglia />} />
         <Route path="/admin" element={<AreaAdmin />} />
@@ -382,10 +384,10 @@ function Shell() {
               </a>
             </p>
             <button
-              onClick={() => navigate("/login?agenzia=1")}
+              onClick={() => navigate("/accreditamento")}
               className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-night-600 px-4 text-[12.5px] font-semibold text-bronze-300 transition hover:border-bronze-500 hover:text-bronze-200"
             >
-              Sei un&apos;impresa funebre? Scopri l&apos;area agenzie
+              Sei un&apos;impresa funebre? Richiedi l&apos;accreditamento
             </button>
           </div>
 

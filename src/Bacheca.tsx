@@ -381,7 +381,7 @@ function SezioneAgenzie() {
             all&apos;avviamento.
           </p>
           <Link
-            to="/login?agenzia=1"
+            to="/accreditamento"
             className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200 active:scale-[0.98]"
           >
             Richiedi l&apos;accreditamento dell&apos;agenzia <ArrowRight size={15} />

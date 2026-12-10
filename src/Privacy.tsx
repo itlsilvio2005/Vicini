@@ -113,6 +113,12 @@ export function Privacy() {
               nome e telefono (facoltativo) degli operatori, dati fiscali facoltativi (ragione sociale, partita IVA, codice
               fiscale, referenti), richieste di assistenza e registro delle azioni dell’amministrazione di Vicini.
             </li>
+            <li id="accreditamento">
+              <B>Richieste di accreditamento delle imprese funebri:</B> nome dell’impresa, nome della persona da contattare,
+              email e, se li indicate, telefono, comune della sede e messaggio. Servono solo per ricontattarvi sulla richiesta e
+              li vede solo l’amministrazione di Vicini, con una nota interna sullo stato del contatto. Contro gli invii
+              ripetuti usiamo per poche ore l’impronta cifrata dell’indirizzo IP, che non viene salvata con la richiesta.
+            </li>
             <li>
               <B>Manifesti (per conto delle agenzie):</B> nome, età, date, comune, foto, testo e rito della persona defunta,
               informazioni sulla cerimonia, operatori assegnati e ringraziamento della famiglia. Non chiediamo né conserviamo
@@ -128,6 +134,10 @@ export function Privacy() {
         <Sezione titolo="Perché li usiamo e su quale base" id="basi">
           <ul className="list-disc space-y-2 pl-5">
             <li>Account, pensieri, omaggi e area agenzia: per fornire il servizio che hai chiesto (art. 6.1.b GDPR).</li>
+            <li>
+              Richieste di accreditamento: per rispondere a una vostra richiesta prima di un eventuale accordo (misure
+              precontrattuali, art. 6.1.b GDPR).
+            </li>
             <li>
               Volontà e Nucleo: il tuo <B>consenso esplicito</B> (art. 9.2.a GDPR), che dai quando le salvi e ritiri
               cancellandole o eliminando l’account.
@@ -204,6 +214,10 @@ export function Privacy() {
               emetterà fatture, i soli dati fiscali saranno conservati per i 10 anni previsti dalla legge.
             </li>
             <li><B>Richieste di assistenza e registro delle azioni dell’amministrazione:</B> 24 mesi.</li>
+            <li>
+              <B>Richieste di accreditamento:</B> 24 mesi dall’invio, poi cancellate in automatico, o prima se ce lo
+              chiedete.
+            </li>
             <li>I fornitori tecnici possono tenere per un periodo limitato registri di sicurezza, come l’indirizzo IP.</li>
           </ul>
         </Sezione>
@@ -248,7 +262,8 @@ export function Privacy() {
               verificato la tua identità e il legame con la persona, sospendiamo il manifesto e informiamo l’agenzia.
             </li>
             <li>
-              <B>Agenzie:</B> per chiudere l’account e cancellare i dati scrivete a <Email />.
+              <B>Agenzie:</B> per chiudere l’account e cancellare i dati, anche di una richiesta di accreditamento, scrivete a{" "}
+              <Email />.
             </li>
           </ul>
           <p>
