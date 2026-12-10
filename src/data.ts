@@ -351,7 +351,8 @@ export interface Manifesto {
   funerale: { giorno: string; ora: string; luogo: string; indirizzo: string; dettagli: string };
   /** Data della cerimonia (AAAA-MM-GG) dal database; assente nei manifesti di esempio e in quelli vecchi. */
   funeraleData?: string;
-  commiato: { tipo: "Tumulazione" | "Cremazione" | "Inumazione"; luogo: string; cimitero: string };
+  /** tipo vuoto = non indicato dall'agenzia: il sito non mostra la tappa e non inventa nulla. */
+  commiato: { tipo: "Tumulazione" | "Cremazione" | "Inumazione" | ""; luogo: string; cimitero: string };
   agenzia: string;
   /** Dati dell'agenzia letti dal database (assenti nei manifesti di esempio). */
   agenziaInfo?: { nome: string; indirizzo: string; telefono: string; email: string; logo?: string | null };

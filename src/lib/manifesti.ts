@@ -89,7 +89,8 @@ export function daRiga(m: any): Manifesto {
       dettagli: m.funerale_dettagli || '',
     },
     commiato: {
-      tipo: m.commiato_tipo || 'Cremazione',
+      // Mai un tipo inventato: senza indicazione dell'agenzia la tappa non si mostra.
+      tipo: ['Tumulazione', 'Cremazione', 'Inumazione'].includes(m.commiato_tipo) ? m.commiato_tipo : '',
       luogo: m.commiato_luogo || '',
       cimitero: m.commiato_cimitero || '',
     },

@@ -1977,3 +1977,30 @@ test('/admin accreditamenti: contatore, elenco, contatti, stato, nota ed elimina
   await expect(page.getByTestId('richiesta-accreditamento')).toHaveCount(2);
   expect(errori).toEqual([]);
 });
+
+// Valutazione 2026-12-10: la pagina mostra solo le tappe che l'agenzia ha scritto.
+test('manifesto senza camera ardente né sepoltura: nessuna tappa vuota, nessuna «Cremazione» inventata', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const SENZA = {
+    ...MANIFESTO, camera_ardente_luogo: null, camera_ardente_indirizzo: null, camera_ardente_orari: null,
+    commiato_tipo: null, commiato_luogo: null, commiato_cimitero: null,
+  };
+  await supabaseFinto(page, [SENZA]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByRole('heading', { name: /Persona di Prova/ })).toBeVisible();
+  await expect(page.getByText('Funerale / Cerimonia')).toBeVisible();
+  await expect(page.getByText(/Cremazione/i)).toHaveCount(0);
+  await expect(page.getByText(/Camera ardente/i)).toHaveCount(0);
+  await page.goto('/bacheca');
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  await expect(page.getByText(/Camera ardente/i)).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('manifesto con tumulazione: tappa con tipo e cimitero', async ({ page }) => {
+  await supabaseFinto(page, [{ ...MANIFESTO, commiato_tipo: 'Tumulazione', commiato_cimitero: 'Cimitero di Prova' }]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByText('Tumulazione', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cimitero di Prova')).toBeVisible();
+  await expect(page.getByText(/Cremazione/i)).toHaveCount(0);
+});

@@ -42,6 +42,7 @@ import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
+import { haCameraArdente, haCommiato } from "./lib/tappeManifesto";
 import { hrefTelefono } from "./lib/profiloAgenzia";
 import { cerimoniaSvolta } from "./lib/dataFunerale";
 import { nomeServizioDiretta } from "./lib/funerali";
@@ -768,14 +769,22 @@ function ManifestoCard({
                 <span className="text-ink-soft">— {m.funerale.luogo}</span>
               </span>
             </p>
+            {haCameraArdente(m) && (
             <p className="flex items-start gap-2.5 text-[12.5px] leading-snug text-ink-soft">
               <Clock size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
               <span>
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-faint">Camera ardente</span>
                 <br />
-                {m.cameraArdente.luogo} · <strong className="font-semibold text-ink-soft">{m.cameraArdente.orari}</strong>
+                {m.cameraArdente.luogo || m.cameraArdente.indirizzo}
+                {m.cameraArdente.orari && (
+                  <>
+                    {(m.cameraArdente.luogo || m.cameraArdente.indirizzo) && " · "}
+                    <strong className="font-semibold text-ink-soft">{m.cameraArdente.orari}</strong>
+                  </>
+                )}
               </span>
             </p>
+            )}
           </div>
 
           {!m.cordogliNascosti && pensieriM.length > 0 && (
@@ -1133,7 +1142,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                 maps: m.partenza.maps,
                 cerca: [m.partenza.luogo, m.comune],
               },
-              {
+              haCameraArdente(m) && {
                 icon: <Clock size={18} />,
                 label: "Camera Ardente",
                 rows: [m.cameraArdente.luogo, m.cameraArdente.indirizzo],
@@ -1160,9 +1169,9 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                 maps: m.mapsFunerale,
                 cerca: [m.funerale.luogo, m.funerale.indirizzo, m.funerale.indirizzo ? undefined : m.comune],
               },
-              {
+              haCommiato(m) && {
                 icon: <IconaLapide size={18} />,
-                label: m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo,
+                label: m.commiato.tipo === "Cremazione" ? "Cinerario / Cremazione" : m.commiato.tipo || "Sepoltura",
                 rows: [
                   [m.sepoltura?.data ? dataInLettere(m.sepoltura.data) : "", m.sepoltura?.ora ? `ore ${m.sepoltura.ora}` : ""].filter(Boolean).join(" · "),
                   m.commiato.luogo,
