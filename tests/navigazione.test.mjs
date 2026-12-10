@@ -9,7 +9,7 @@ test('/mappa non importa MapLibre direttamente: arriva solo con la mappa aperta'
   const luoghi = leggi('src/Luoghi.tsx');
   assert.doesNotMatch(luoghi, /from ["']maplibre-gl["']/);
   assert.doesNotMatch(luoghi, /maplibre-gl\.css/);
-  assert.match(luoghi, /lazy\(\(\) => import\(["']\.\/components\/MappaLuoghi["']\)\)/);
+  assert.match(luoghi, /lazyPagina\(\(\) => import\(["']\.\/components\/MappaLuoghi["']\)/);
 });
 
 test('il cambio pagina non usa transizioni e ha un caricamento visibile dentro <main>', () => {

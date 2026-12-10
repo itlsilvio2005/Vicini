@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { lazyPagina } from "./lib/lazyPagina";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
@@ -59,7 +60,7 @@ import { inBacheca, oggiRoma } from "./lib/dataFunerale";
 
 // Gruppo Pensieri: caricato solo se il flag è attivo (spento per il pilota).
 const GruppoChatPensieri = GRUPPO_PENSIERI_ABILITATO
-  ? lazy(() => import("./components/GruppoChatPensieri").then((m) => ({ default: m.GruppoChatPensieri })))
+  ? lazyPagina(() => import("./components/GruppoChatPensieri"), (m) => m.GruppoChatPensieri)
   : null;
 
 const MESSAGGIO_PENSIERO_INVIATO =

@@ -2004,3 +2004,34 @@ test('manifesto con tumulazione: tappa con tipo e cimitero', async ({ page }) =>
   await expect(page.getByText('Cimitero di Prova')).toBeVisible();
   await expect(page.getByText(/Cremazione/i)).toHaveCount(0);
 });
+
+test('bacheca: errore passeggero della sessione (PGRST303) riprovato, niente bacheca in errore', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  let chiamate = 0;
+  await page.route('https://test.supabase.co/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/rest/v1/manifesti')) {
+      chiamate++;
+      if (chiamate === 1) {
+        return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST303', message: 'JWT issued at future' }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([MANIFESTO]) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  await page.goto('/bacheca');
+  await expect(page.getByText('1 manifesto in pubblicazione')).toBeVisible({ timeout: 8000 });
+  expect(chiamate).toBe(2);
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: intestazione dei dati aziendali leggibile (nome non ridotto a «A…»)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await apriAreaAgenzia(page);
+  await page.goto('/dashboard-agenzia/dati-aziendali');
+  const banner = page.getByTestId('banner-azienda');
+  await expect(banner).toBeVisible();
+  const titolo = banner.getByRole('heading', { level: 2 });
+  const larghezza = await titolo.evaluate((el) => el.getBoundingClientRect().width);
+  expect(larghezza).toBeGreaterThan(150);
+});
