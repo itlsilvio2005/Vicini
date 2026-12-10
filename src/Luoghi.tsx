@@ -218,7 +218,7 @@ export function Luoghi() {
                     {CAT_STYLES[c].label}
                   </span>
                 ))}
-                <span className="text-ink-faint">· Tocca un segnaposto per la scheda.</span>
+                <span className="text-ink-faint">Tocca un segnaposto per la scheda.</span>
               </div>
             )}
           </div>

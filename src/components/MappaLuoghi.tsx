@@ -66,6 +66,11 @@ export default function MappaVettoriale({
       className: "vicini-etichetta",
     });
 
+    // Sotto lo zoom 13 i segnaposto si rimpiccioliscono: in centro le chiese sono a poche centinaia di metri.
+    const aggiornaScala = () => boxRef.current?.classList.toggle("vicini-zoom-basso", map.getZoom() < 13);
+    map.on("zoom", aggiornaScala);
+    aggiornaScala();
+
     mapRef.current = map;
     onPronta();
     return () => {
@@ -121,6 +126,9 @@ export default function MappaVettoriale({
 
       // anchor "bottom": la punta della goccia coincide con la coordinata, a ogni livello di zoom.
       const mk = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      // I punti più a sud stanno davanti: le gocce si coprono come su una mappa vera.
+      el.dataset.z = String(Math.round((45 - pos.lat) * 10000));
+      mk.getElement().style.zIndex = el.dataset.z;
       markersRef.current.set(l.id, { mk, el });
     });
 
@@ -153,7 +161,7 @@ export default function MappaVettoriale({
     markersRef.current.forEach(({ el, mk }, id) => {
       const on = id === attivo;
       el.classList.toggle("is-active", on);
-      mk.getElement().style.zIndex = on ? "5" : "";
+      mk.getElement().style.zIndex = on ? "100000" : el.dataset.z ?? "";
     });
     // L'etichetta serve solo al passaggio del mouse: il luogo scelto ha già la sua scheda.
     mostraEtichetta(evidenziato ? luoghi.find((l) => l.id === evidenziato) ?? null : null);
