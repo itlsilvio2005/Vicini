@@ -1,5 +1,6 @@
 import { MappaSuRichiesta } from "./components/MappaSuRichiesta";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazyPagina } from "./lib/lazyPagina";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
@@ -23,7 +24,7 @@ interface SedePubblica {
   lng: number | null;
 }
 
-const MappaSede = lazy(() => import("./components/MappaSede"));
+const MappaSede = lazyPagina(() => import("./components/MappaSede"), (m) => m.default);
 
 /** Solo le colonne pubbliche (le stesse concesse ad anon dal database). */
 interface SchedaAgenzia {

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import { lazyPagina } from "./lib/lazyPagina";
 import {
   BrowserRouter,
   MemoryRouter,
@@ -32,20 +33,21 @@ import { Bacheca, ManifestoDettaglio } from "./Bacheca";
 import { Privacy } from "./Privacy";
 import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
-const AnteprimaManifesto = lazy(() => import("./AnteprimaManifesto").then((m) => ({ default: m.AnteprimaManifesto })));
-const Dpa = lazy(() => import("./Dpa").then((m) => ({ default: m.Dpa })));
-const Accreditamento = lazy(() => import("./Accreditamento").then((m) => ({ default: m.Accreditamento })));
+import { NonTrovata } from "./NonTrovata";
+const AnteprimaManifesto = lazyPagina(() => import("./AnteprimaManifesto"), (m) => m.AnteprimaManifesto);
+const Dpa = lazyPagina(() => import("./Dpa"), (m) => m.Dpa);
+const Accreditamento = lazyPagina(() => import("./Accreditamento"), (m) => m.Accreditamento);
 // Pagine del menu principale: piccole (2-12 KB compressi). Si scaricano in anticipo quando il browser
 // è libero (vedi precaricaPagineMenu), così il clic sul menu le trova già pronte.
 const caricaOggi = () => import("./Oggi");
 const caricaImprese = () => import("./Imprese");
 const caricaLuoghi = () => import("./Luoghi");
 const caricaB2C = () => import("./B2C");
-const Oggi = lazy(() => caricaOggi().then((m) => ({ default: m.Oggi })));
-const Imprese = lazy(() => caricaImprese().then((m) => ({ default: m.Imprese })));
-const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
-const Luoghi = lazy(() => caricaLuoghi().then((m) => ({ default: m.Luoghi })));
-const B2C = lazy(() => caricaB2C().then((m) => ({ default: m.B2C })));
+const Oggi = lazyPagina(() => caricaOggi(), (m) => m.Oggi);
+const Imprese = lazyPagina(() => caricaImprese(), (m) => m.Imprese);
+const AgenziaPubblica = lazyPagina(() => import("./AgenziaPubblica"), (m) => m.AgenziaPubblica);
+const Luoghi = lazyPagina(() => caricaLuoghi(), (m) => m.Luoghi);
+const B2C = lazyPagina(() => caricaB2C(), (m) => m.B2C);
 
 function precaricaPagineMenu() {
   const avvia = () => {
@@ -60,11 +62,11 @@ function precaricaPagineMenu() {
   if ("requestIdleCallback" in window) window.requestIdleCallback(avvia, { timeout: 4000 });
   else setTimeout(avvia, 2500);
 }
-const LoginUnificato = lazy(() => import("./components/LoginUnificato").then((m) => ({ default: m.LoginUnificato })));
-const DashboardAgenzia = lazy(() => import("./components/DashboardAgenzia").then((m) => ({ default: m.DashboardAgenzia })));
-const AreaAdmin = lazy(() => import("./components/admin/AreaAdmin").then((m) => ({ default: m.AreaAdmin })));
-const AssistenteVicini = lazy(() => import("./components/AssistenteVicini").then((m) => ({ default: m.AssistenteVicini })));
-const PannelloNotifiche = lazy(() => import("./components/NotificheNucleo").then((m) => ({ default: m.PannelloNotifiche })));
+const LoginUnificato = lazyPagina(() => import("./components/LoginUnificato"), (m) => m.LoginUnificato);
+const DashboardAgenzia = lazyPagina(() => import("./components/DashboardAgenzia"), (m) => m.DashboardAgenzia);
+const AreaAdmin = lazyPagina(() => import("./components/admin/AreaAdmin"), (m) => m.AreaAdmin);
+const AssistenteVicini = lazyPagina(() => import("./components/AssistenteVicini"), (m) => m.AssistenteVicini);
+const PannelloNotifiche = lazyPagina(() => import("./components/NotificheNucleo"), (m) => m.PannelloNotifiche);
 
 const NAV = [
   { to: "/bacheca", label: "Bacheca Necrologi", short: "Necrologi", icon: <ScrollText size={16} /> },
@@ -219,7 +221,7 @@ function Shell() {
         <Route path="/famiglia/:token" element={<Famiglia />} />
         <Route path="/admin" element={<AreaAdmin />} />
         <Route path="/admin/:sezione" element={<AreaAdmin />} />
-        <Route path="*" element={<Navigate to="/bacheca" replace />} />
+        <Route path="*" element={<NonTrovata />} />
       </Routes>
   );
 

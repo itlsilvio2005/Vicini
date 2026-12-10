@@ -1,5 +1,6 @@
 import { MappaSuRichiesta } from '../MappaSuRichiesta';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazyPagina } from "../../lib/lazyPagina";
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Building2, Loader2, MapPin, Navigation, Pencil, Phone, Plus, Trash2, Mail } from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
 import { useToast } from '../../lib';
@@ -7,7 +8,7 @@ import { coordinateInItalia, urlApriMaps } from '../../lib/profiloAgenzia';
 import { emailOk } from '../../lib/datiFiscali';
 import { TitoloPagina } from '../gestionale/ui';
 
-const MappaSede = lazy(() => import('../MappaSede'));
+const MappaSede = lazyPagina(() => import('../MappaSede'), (m) => m.default);
 
 export interface Sede {
   id: string;

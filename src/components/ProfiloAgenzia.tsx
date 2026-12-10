@@ -1,6 +1,7 @@
 import { MappaSuRichiesta } from './MappaSuRichiesta';
+import { lazyPagina } from "../lib/lazyPagina";
 import { createPortal } from 'react-dom';
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, BadgeCheck, Building2, CheckCircle, ExternalLink, FileText, Globe, ImagePlus, KeyRound, Loader2, Lock,
   LogOut, Mail, MapPin, Navigation, Phone, Save, ShieldCheck, Trash2, Undo2,
@@ -22,7 +23,7 @@ import {
   type DatiProfilo, type ErroriProfilo,
 } from '../lib/profiloAgenzia';
 
-const MappaSede = lazy(() => import('./MappaSede'));
+const MappaSede = lazyPagina(() => import('./MappaSede'), (m) => m.default);
 
 interface Props {
   agenzia: Agenzia;
@@ -226,7 +227,7 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
         <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-white">
           {immagini.logo_url ? <img src={immagini.logo_url} alt="Logo dell'impresa" className="h-full w-full object-contain p-1" /> : <Building2 className="h-7 w-7 text-gray-300" aria-hidden="true" />}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[11rem] flex-1">
           <h2 className="truncate font-display text-2xl font-semibold text-ink">{nomeBanner || 'Impresa'}</h2>
           <p className="text-[13px] text-ink-soft">
             {sedeLegale || 'Sede non indicata'}

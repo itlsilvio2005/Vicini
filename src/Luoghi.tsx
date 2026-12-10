@@ -1,6 +1,7 @@
 import { MappaSuRichiesta } from "./components/MappaSuRichiesta";
+import { lazyPagina } from "./lib/lazyPagina";
 import { mappaConsentita } from "./lib/consensoMappa";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MapPin, Phone, Clock3, ExternalLink, Navigation, Search, X, LocateFixed, Link2, Check } from "lucide-react";
 import { CATEGORIE_LUOGHI, LUOGHI, type CatLuogo, type Luogo } from "./data";
@@ -11,7 +12,7 @@ import { distanzaM, filtraLuoghi, formattaDistanza, idBreve, luogoDaParametro, o
 import { Badge, Modal, ModalHeader, PageMast, Reveal } from "./lib";
 
 // MapLibre (circa 300 KB compressi) si scarica solo quando la mappa viene davvero aperta.
-const MappaVettoriale = lazy(() => import("./components/MappaLuoghi"));
+const MappaVettoriale = lazyPagina(() => import("./components/MappaLuoghi"), (m) => m.default);
 
 const CATEGORIE_VALIDE = new Set(CATEGORIE_LUOGHI.map((c) => c.id));
 

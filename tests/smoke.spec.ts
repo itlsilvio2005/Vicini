@@ -1977,3 +1977,75 @@ test('/admin accreditamenti: contatore, elenco, contatti, stato, nota ed elimina
   await expect(page.getByTestId('richiesta-accreditamento')).toHaveCount(2);
   expect(errori).toEqual([]);
 });
+
+// Valutazione 2026-12-10: la pagina mostra solo le tappe che l'agenzia ha scritto.
+test('manifesto senza camera ardente né sepoltura: nessuna tappa vuota, nessuna «Cremazione» inventata', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const SENZA = {
+    ...MANIFESTO, camera_ardente_luogo: null, camera_ardente_indirizzo: null, camera_ardente_orari: null,
+    commiato_tipo: null, commiato_luogo: null, commiato_cimitero: null,
+  };
+  await supabaseFinto(page, [SENZA]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByRole('heading', { name: /Persona di Prova/ })).toBeVisible();
+  await expect(page.getByText('Funerale / Cerimonia')).toBeVisible();
+  await expect(page.getByText(/Cremazione/i)).toHaveCount(0);
+  await expect(page.getByText(/Camera ardente/i)).toHaveCount(0);
+  await page.goto('/bacheca');
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  await expect(page.getByText(/Camera ardente/i)).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('manifesto con tumulazione: tappa con tipo e cimitero', async ({ page }) => {
+  await supabaseFinto(page, [{ ...MANIFESTO, commiato_tipo: 'Tumulazione', commiato_cimitero: 'Cimitero di Prova' }]);
+  await page.goto(`/manifesto/${ID}`);
+  await expect(page.getByText('Tumulazione', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cimitero di Prova')).toBeVisible();
+  await expect(page.getByText(/Cremazione/i)).toHaveCount(0);
+});
+
+test('bacheca: errore passeggero della sessione (PGRST303) riprovato, niente bacheca in errore', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  let chiamate = 0;
+  await page.route('https://test.supabase.co/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/rest/v1/manifesti')) {
+      chiamate++;
+      if (chiamate === 1) {
+        return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST303', message: 'JWT issued at future' }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([MANIFESTO]) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  await page.goto('/bacheca');
+  await expect(page.getByText('1 manifesto in pubblicazione')).toBeVisible({ timeout: 8000 });
+  expect(chiamate).toBe(2);
+  expect(errori).toEqual([]);
+});
+
+test('telefono 375px: intestazione dei dati aziendali leggibile (nome non ridotto a «A…»)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await apriAreaAgenzia(page);
+  await page.goto('/dashboard-agenzia/dati-aziendali');
+  const banner = page.getByTestId('banner-azienda');
+  await expect(banner).toBeVisible();
+  const titolo = banner.getByRole('heading', { level: 2 });
+  const larghezza = await titolo.evaluate((el) => el.getBoundingClientRect().width);
+  expect(larghezza).toBeGreaterThan(150);
+});
+
+test('indirizzo inesistente: pagina «non trovata» con ricerca, non indicizzabile, niente rinvio muto', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/manifesti/persona-di-prova');
+  await expect(page).toHaveURL(/\/manifesti\/persona-di-prova$/);
+  await expect(page.getByTestId('pagina-non-trovata')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await page.getByLabel('Cerca per nome o cognome').fill('Prova');
+  await page.getByRole('button', { name: 'Cerca' }).click();
+  await expect(page).toHaveURL(/\/bacheca\?q=Prova$/);
+  await expect(page.getByText('Persona di Prova').first()).toBeVisible();
+  expect(errori).toEqual([]);
+});

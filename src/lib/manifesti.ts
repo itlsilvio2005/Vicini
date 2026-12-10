@@ -89,7 +89,8 @@ export function daRiga(m: any): Manifesto {
       dettagli: m.funerale_dettagli || '',
     },
     commiato: {
-      tipo: m.commiato_tipo || 'Cremazione',
+      // Mai un tipo inventato: senza indicazione dell'agenzia la tappa non si mostra.
+      tipo: ['Tumulazione', 'Cremazione', 'Inumazione'].includes(m.commiato_tipo) ? m.commiato_tipo : '',
       luogo: m.commiato_luogo || '',
       cimitero: m.commiato_cimitero || '',
     },
@@ -137,12 +138,14 @@ export async function ricaricaManifesti(): Promise<void> {
     imposta({ manifesti: [], stato: 'errore' });
     return;
   }
-  const { data, error } = await supabase
-    .from('manifesti')
-    // Colonne esplicite: da anonimi il database concede solo queste (migrazione 20261206100100).
-    .select(`${COLONNE_PUBBLICHE}, agenzie!inner(id, nome, indirizzo, telefono, email)`)
-    .eq('pubblicato', true)
-    .order('pubblicato_il', { ascending: false });
+  const { data, error } = await conRiprova(() =>
+    supabase
+      .from('manifesti')
+      // Colonne esplicite: da anonimi il database concede solo queste (migrazione 20261206100100).
+      .select(`${COLONNE_PUBBLICHE}, agenzie!inner(id, nome, indirizzo, telefono, email)`)
+      .eq('pubblicato', true)
+      .order('pubblicato_il', { ascending: false }),
+  );
 
   if (error || !Array.isArray(data)) {
     console.error('Errore caricamento manifesti:', error);
@@ -152,6 +155,19 @@ export async function ricaricaManifesti(): Promise<void> {
     return;
   }
   imposta({ manifesti: data.map(daRiga), stato: 'ok' });
+}
+
+/**
+ * Errori passeggeri della sessione (es. «JWT issued at future», PGRST303, registrato il 10/12 su /bacheca:
+ * orologio del server di accesso qualche secondo avanti rispetto al database). Si riprova una volta
+ * dopo 1,5 secondi invece di mostrare la bacheca in errore.
+ */
+export const CODICI_JWT_PASSEGGERI = ['PGRST301', 'PGRST303'];
+async function conRiprova<T extends { error: { code?: string } | null }>(fai: () => PromiseLike<T>, attesaMs = 1500): Promise<T> {
+  const primo = await fai();
+  if (!primo.error || !CODICI_JWT_PASSEGGERI.includes(primo.error.code ?? '')) return primo;
+  await new Promise((r) => setTimeout(r, attesaMs));
+  return fai();
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -164,11 +180,13 @@ export const eUuid = (s: string | undefined | null): s is string => !!s && UUID.
  */
 export async function caricaManifesto(id: string): Promise<Manifesto | null | 'errore'> {
   if (!isSupabaseConfigured() || !eUuid(id)) return null;
-  const { data, error } = await supabase
-    .from('manifesti')
-    .select(`${COLONNE_PUBBLICHE}, archiviato_il, agenzie!inner(id, nome, indirizzo, telefono, email, logo_url)`)
-    .eq('id', id)
-    .maybeSingle();
+  const { data, error } = await conRiprova(() =>
+    supabase
+      .from('manifesti')
+      .select(`${COLONNE_PUBBLICHE}, archiviato_il, agenzie!inner(id, nome, indirizzo, telefono, email, logo_url)`)
+      .eq('id', id)
+      .maybeSingle(),
+  );
   if (error) {
     segnalaErrore('manifesto', error.message, error.code);
     return 'errore';
