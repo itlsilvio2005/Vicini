@@ -137,7 +137,7 @@ test('Nucleo senza accesso: niente codice finto, niente recapito, avviso onesto'
   expect(errori).toEqual([]);
 });
 
-for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/dpa', '/mappa', '/imprese', '/oggi']) {
+for (const percorso of ['/bacheca', '/volonta-nucleo', '/privacy', '/termini', '/dpa', '/mappa', '/imprese', '/oggi', '/accreditamento']) {
   test(`la pagina ${percorso} si apre`, async ({ page }) => {
     const errori = raccogliErrori(page);
     // Le immagini locali mancanti non danno 404: il fallback SPA (vite preview e Vercel)
@@ -1882,4 +1882,98 @@ test('volontà e nucleo: niente nome o email richiesti, nessun dato salvato solo
   await page.waitForLoadState('networkidle');
   await expect(page.getByLabel(/Il tuo nome|Email/i)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('vicini_nucleo_v2'))).toBeNull();
+});
+
+// ---------------------------------------------------------------------------
+// Blocco 20: richieste di accreditamento senza account + sezione admin
+// ---------------------------------------------------------------------------
+test('home: «Richiedi l’accreditamento» apre il modulo, che invia i contatti senza creare account', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const chiamate: { fn: string; corpo: any }[] = [];
+  await supabaseFinto(page);
+  await page.route('https://test.supabase.co/rest/v1/rpc/invia_richiesta_accreditamento', (route) => {
+    chiamate.push({ fn: 'invia', corpo: JSON.parse(route.request().postData() || '{}') });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: 'true' });
+  });
+  let signup = false;
+  await page.route('https://test.supabase.co/auth/v1/signup*', (route) => {
+    signup = true;
+    return route.fulfill({ status: 400, body: '{}' });
+  });
+  await page.goto('/bacheca');
+  await page.getByRole('link', { name: /Richiedi l.accreditamento dell.agenzia/ }).click();
+  await expect(page).toHaveURL(/\/accreditamento$/);
+
+  // Campi obbligatori e informativa
+  await page.getByRole('button', { name: 'Invia la richiesta' }).click();
+  await expect(page.getByText('Indica il nome dell’impresa.')).toBeVisible();
+  await expect(page.getByText('Conferma di aver letto l’informativa privacy.')).toBeVisible();
+  expect(chiamate).toHaveLength(0);
+
+  await page.getByLabel(/Nome dell’impresa/).fill('Onoranze di Prova');
+  await page.getByLabel(/Persona da contattare/).fill('Persona di Prova');
+  await page.getByLabel(/^Email/).fill('prova@example.invalid');
+  await page.getByLabel(/^Telefono/).fill('059 123456');
+  await page.getByLabel(/Comune della sede/).fill('Modena');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Invia la richiesta' }).click();
+  await expect(page.getByTestId('accreditamento-inviato')).toContainText('prova@example.invalid');
+  expect(chiamate[0].corpo).toEqual({
+    p_nome_agenzia: 'Onoranze di Prova', p_referente: 'Persona di Prova', p_email: 'prova@example.invalid',
+    p_telefono: '059 123456', p_comune: 'Modena', p_messaggio: null, p_informativa: true, p_trappola: null,
+  });
+  expect(signup).toBe(false);
+  expect(errori).toEqual([]);
+});
+
+test('/admin accreditamenti: contatore, elenco, contatti, stato, nota ed eliminazione', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const chiamate: { fn: string; corpo: any }[] = [];
+  await accediComeAgenzia(page);
+  await supabaseCompleto(page, { profilo: { ...PROFILO_AG, ruolo: 'admin' } });
+  const json = (route: any, d: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+  const RICHIESTE = [
+    { id: 1, creata_il: '2026-12-10T09:00:00Z', nome_agenzia: 'Onoranze Nuove', referente: 'Persona Uno', email: 'uno@example.invalid', telefono: '059 111111', comune: 'Carpi', messaggio: 'Richiamare al mattino', stato: 'nuova', nota_interna: null, aggiornata_il: '2026-12-10T09:00:00Z', account_stato: null },
+    { id: 2, creata_il: '2026-12-09T09:00:00Z', nome_agenzia: 'Onoranze Registrate', referente: 'Persona Due', email: 'due@example.invalid', telefono: null, comune: null, messaggio: null, stato: 'contattata', nota_interna: 'Chiamata fatta', aggiornata_il: '2026-12-09T10:00:00Z', account_stato: 'in_attesa' },
+    { id: 3, creata_il: '2026-12-01T09:00:00Z', nome_agenzia: 'Onoranze Attive', referente: 'Persona Tre', email: 'tre@example.invalid', telefono: null, comune: null, messaggio: null, stato: 'attivata', nota_interna: null, aggiornata_il: '2026-12-02T09:00:00Z', account_stato: 'attiva' },
+  ];
+  await page.route('https://test.supabase.co/rest/v1/rpc/**', (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    chiamate.push({ fn, corpo: JSON.parse(route.request().postData() || '{}') });
+    if (fn === 'sono_super_admin') return json(route, true);
+    if (fn === 'admin_accreditamenti_nuovi') return json(route, 1);
+    if (fn === 'admin_richieste_accreditamento') return json(route, RICHIESTE);
+    if (fn === 'admin_aggiorna_accreditamento' || fn === 'admin_elimina_accreditamento') return json(route, true);
+    if (fn === 'admin_panoramica') return json(route, { agenzie_attive: 1, agenzie_in_attesa: 1, richieste_aperte: 0 });
+    return json(route, []);
+  });
+
+  await page.goto('/admin');
+  await expect(page.getByTestId('adm-accreditamenti')).toContainText('1');
+  await page.getByRole('button', { name: 'Apri le richieste di accreditamento' }).click();
+  await expect(page).toHaveURL(/\/admin\/accreditamenti$/);
+  await expect(page.getByRole('heading', { name: 'Richieste di accreditamento' })).toBeVisible();
+
+  // «Da gestire» = nuove + contattate
+  await expect(page.getByTestId('richiesta-accreditamento')).toHaveCount(2);
+  const prima = page.getByTestId('richiesta-accreditamento').first();
+  await expect(prima.getByTestId('accreditamento-email')).toHaveAttribute('href', /^mailto:uno@example\.invalid\?subject=/);
+  await expect(prima.getByTestId('accreditamento-telefono')).toHaveAttribute('href', 'tel:059111111');
+  await expect(prima.getByTestId('account-stato')).toContainText('Nessun account');
+  await expect(page.getByTestId('richiesta-accreditamento').nth(1).getByTestId('account-stato')).toContainText('in attesa');
+
+  await prima.getByRole('button', { name: 'Contattata' }).click();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'admin_aggiorna_accreditamento')?.corpo).toEqual({ p_id: 1, p_stato: 'contattata', p_nota: null });
+
+  await prima.getByRole('textbox').fill('Richiamo lunedì');
+  await prima.getByRole('button', { name: 'Salva nota' }).click();
+  await expect.poll(() => chiamate.filter((c) => c.fn === 'admin_aggiorna_accreditamento').at(-1)?.corpo).toEqual({ p_id: 1, p_stato: null, p_nota: 'Richiamo lunedì' });
+
+  await page.getByRole('tab', { name: /Tutte/ }).click();
+  await expect(page.getByTestId('richiesta-accreditamento')).toHaveCount(3);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Elimina la richiesta di Onoranze Attive' }).click();
+  await expect.poll(() => chiamate.find((c) => c.fn === 'admin_elimina_accreditamento')?.corpo).toEqual({ p_id: 3 });
+  await expect(page.getByTestId('richiesta-accreditamento')).toHaveCount(2);
+  expect(errori).toEqual([]);
 });

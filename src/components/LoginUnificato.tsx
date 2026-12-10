@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { useState } from 'react';
 import { useAuth } from '../lib/auth';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { User, Building2, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { LOGO_SCURO, ViciniLogoPeople } from './icone';
 import { validaEmail, validaFormRegistrazione, validaFormLogin } from '../lib/validazione';
@@ -9,11 +9,13 @@ import { validaEmail, validaFormRegistrazione, validaFormLogin } from '../lib/va
 type TipoUtente = 'privato' | 'agenzia';
 
 export function LoginUnificato() {
-  // /login?agenzia=1 (link "Richiedi l'accreditamento" della home): apre direttamente la richiesta agenzia.
+  // /login?agenzia=1[&email=...]: link che Vicini manda all'impresa dopo averla sentita
+  // (sezione admin «Accreditamenti»): apre la registrazione agenzia con l'email già scritta.
+  // Dalla home il pulsante «Richiedi l'accreditamento» porta invece al modulo /accreditamento.
   const [params] = useSearchParams();
   const richiestaAgenzia = params.get('agenzia') === '1';
   const [tipoUtente, setTipoUtente] = useState<TipoUtente>(richiestaAgenzia ? 'agenzia' : 'privato');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => (params.get('email') ?? '').slice(0, 254));
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [isRegistrazione, setIsRegistrazione] = useState(richiestaAgenzia);
@@ -260,6 +262,9 @@ export function LoginUnificato() {
               ) : (
                 <>
                   <strong className="text-ink">Agenzia Funebre:</strong> Accedi per gestire i manifesti e la moderazione dei pensieri.
+                  <Link to="/accreditamento" className="mt-2 block font-semibold text-bronze-700 link-rule">
+                    Non siete ancora accreditati? Richiedi l&apos;accreditamento
+                  </Link>
                 </>
               )}
             </p>
