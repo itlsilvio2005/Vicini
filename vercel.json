@@ -23,7 +23,7 @@
       "destination": "/api/sitemap?tipo=robots"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ],

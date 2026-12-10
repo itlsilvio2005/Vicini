@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { segnalaErrore } from "./lib/errori";
+import { eErroreCaricamentoModulo, ricaricaPerVersioneNuova } from "./lib/versioneNuova";
 
 /* ================= Reveal on scroll ================= */
 
@@ -386,6 +387,8 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // Codice di una versione precedente non più disponibile: si ricarica una volta invece di mostrare l'errore.
+    if (eErroreCaricamentoModulo(error) && ricaricaPerVersioneNuova()) return;
     segnalaErrore('react', error, info.componentStack ?? undefined);
   }
 
