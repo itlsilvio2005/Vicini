@@ -14,11 +14,17 @@ export function LoginUnificato() {
   // Dalla home il pulsante «Richiedi l'accreditamento» porta invece al modulo /accreditamento.
   const [params] = useSearchParams();
   const richiestaAgenzia = params.get('agenzia') === '1';
+  // Le agenzie non si iscrivono da sole: prima lasciano i contatti in /accreditamento.
+  // La registrazione agenzia si apre solo dal link che Vicini manda dopo il contatto
+  // (/login?agenzia=1&email=..., sezione admin «Accreditamenti»).
+  const invitoAgenzia = richiestaAgenzia && (params.get('email') ?? '').trim() !== '';
   const [tipoUtente, setTipoUtente] = useState<TipoUtente>(richiestaAgenzia ? 'agenzia' : 'privato');
   const [email, setEmail] = useState(() => (params.get('email') ?? '').slice(0, 254));
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
-  const [isRegistrazione, setIsRegistrazione] = useState(richiestaAgenzia);
+  const [registrazioneScelta, setIsRegistrazione] = useState(invitoAgenzia);
+  const registrazioneAmmessa = tipoUtente === 'privato' || invitoAgenzia;
+  const isRegistrazione = registrazioneScelta && registrazioneAmmessa;
   const [errore, setErrore] = useState('');
   const [infoRichiestaAgenzia, setInfoRichiestaAgenzia] = useState(false);
   const [caricamento, setCaricamento] = useState(false);
@@ -230,8 +236,17 @@ export function LoginUnificato() {
             )}
           </form>
 
-          {/* Toggle Login/Registrazione */}
+          {/* Toggle Login/Registrazione. Per le agenzie senza invito: rimando all'accreditamento. */}
           <div className="mt-6 text-center">
+            {!registrazioneAmmessa ? (
+              <Link
+                to="/accreditamento"
+                className="inline-flex min-h-[44px] items-center font-semibold text-bronze-600 hover:text-bronze-700 link-rule"
+                data-testid="login-vai-accreditamento"
+              >
+                Non siete ancora accreditati? Richiedi l&apos;accreditamento
+              </Link>
+            ) : (
             <button
               onClick={() => {
                 setIsRegistrazione(!isRegistrazione);
@@ -243,6 +258,7 @@ export function LoginUnificato() {
                 ? 'Hai già un account? Accedi'
                 : 'Non hai un account? Registrati'}
             </button>
+            )}
           </div>
 
           {/* Info Tipo Utente */}
@@ -261,10 +277,10 @@ export function LoginUnificato() {
                 </>
               ) : (
                 <>
-                  <strong className="text-ink">Agenzia Funebre:</strong> Accedi per gestire i manifesti e la moderazione dei pensieri.
-                  <Link to="/accreditamento" className="mt-2 block font-semibold text-bronze-700 link-rule">
-                    Non siete ancora accreditati? Richiedi l&apos;accreditamento
-                  </Link>
+                  <strong className="text-ink">Agenzia Funebre:</strong>{' '}
+                  {invitoAgenzia
+                    ? 'Crea l’accesso con il link che ti abbiamo mandato. Lo attiviamo appena ti registri.'
+                    : 'Accedi per gestire i manifesti e la moderazione dei pensieri. L’accesso si crea solo dopo l’accreditamento.'}
                 </>
               )}
             </p>

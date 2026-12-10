@@ -2049,3 +2049,28 @@ test('indirizzo inesistente: pagina «non trovata» con ricerca, non indicizzabi
   await expect(page.getByText('Persona di Prova').first()).toBeVisible();
   expect(errori).toEqual([]);
 });
+
+test('login agenzia: niente «Registrati», rimando all’accreditamento; il link di invito apre la registrazione', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Non hai un account? Registrati' })).toBeVisible();
+  await page.getByRole('button', { name: 'Agenzia', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Registrati/ })).toHaveCount(0);
+  await expect(page.getByLabel(/Nome Completo/)).toHaveCount(0);
+  await page.getByTestId('login-vai-accreditamento').click();
+  await expect(page).toHaveURL(/\/accreditamento$/);
+
+  // Vecchio link senza email: solo accesso
+  await page.goto('/login?agenzia=1');
+  await expect(page.locator('form button[type="submit"]')).toHaveText('Accedi');
+  await expect(page.getByLabel(/Nome Completo/)).toHaveCount(0);
+  await expect(page.getByTestId('login-vai-accreditamento')).toBeVisible();
+
+  // Link mandato dalla sezione Accreditamenti: registrazione agenzia con email già scritta
+  await page.goto('/login?agenzia=1&email=prova%40example.invalid');
+  await expect(page.getByLabel(/Nome Completo/)).toBeVisible();
+  await expect(page.getByLabel(/^Email/)).toHaveValue('prova@example.invalid');
+  await expect(page.locator('form button[type="submit"]')).toHaveText('Registrati');
+  expect(errori).toEqual([]);
+});
