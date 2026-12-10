@@ -34,11 +34,31 @@ import { Termini } from "./Termini";
 import { Famiglia } from "./Famiglia";
 const AnteprimaManifesto = lazy(() => import("./AnteprimaManifesto").then((m) => ({ default: m.AnteprimaManifesto })));
 const Dpa = lazy(() => import("./Dpa").then((m) => ({ default: m.Dpa })));
-const Oggi = lazy(() => import("./Oggi").then((m) => ({ default: m.Oggi })));
-const Imprese = lazy(() => import("./Imprese").then((m) => ({ default: m.Imprese })));
+// Pagine del menu principale: piccole (2-12 KB compressi). Si scaricano in anticipo quando il browser
+// è libero (vedi precaricaPagineMenu), così il clic sul menu le trova già pronte.
+const caricaOggi = () => import("./Oggi");
+const caricaImprese = () => import("./Imprese");
+const caricaLuoghi = () => import("./Luoghi");
+const caricaB2C = () => import("./B2C");
+const Oggi = lazy(() => caricaOggi().then((m) => ({ default: m.Oggi })));
+const Imprese = lazy(() => caricaImprese().then((m) => ({ default: m.Imprese })));
 const AgenziaPubblica = lazy(() => import("./AgenziaPubblica").then((m) => ({ default: m.AgenziaPubblica })));
-const Luoghi = lazy(() => import("./Luoghi").then((m) => ({ default: m.Luoghi })));
-const B2C = lazy(() => import("./B2C").then((m) => ({ default: m.B2C })));
+const Luoghi = lazy(() => caricaLuoghi().then((m) => ({ default: m.Luoghi })));
+const B2C = lazy(() => caricaB2C().then((m) => ({ default: m.B2C })));
+
+function precaricaPagineMenu() {
+  const avvia = () => {
+    for (const carica of [caricaOggi, caricaImprese, caricaLuoghi, caricaB2C]) carica().catch(() => {});
+  };
+  try {
+    // Risparmio dati attivo sul telefono: niente download anticipati.
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  } catch {
+    /* ignora */
+  }
+  if ("requestIdleCallback" in window) window.requestIdleCallback(avvia, { timeout: 4000 });
+  else setTimeout(avvia, 2500);
+}
 const LoginUnificato = lazy(() => import("./components/LoginUnificato").then((m) => ({ default: m.LoginUnificato })));
 const DashboardAgenzia = lazy(() => import("./components/DashboardAgenzia").then((m) => ({ default: m.DashboardAgenzia })));
 const AreaAdmin = lazy(() => import("./components/admin/AreaAdmin").then((m) => ({ default: m.AreaAdmin })));
@@ -83,6 +103,10 @@ function Shell() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    precaricaPagineMenu();
+  }, []);
 
   /* Ogni rotta aggiorna titolo, posizione di scroll e registra la visita anonima */
   useEffect(() => {
@@ -323,7 +347,17 @@ function Shell() {
 
       {/* ---------- Vista attiva ---------- */}
       <main className="flex-1">
-        {rotte}
+        {/* Confine di caricamento DENTRO <main>: mentre arriva il codice di una pagina restano visibili
+            intestazione e piè di pagina e compare subito "Caricamento…", invece del vecchio schermo fermo. */}
+        <Suspense
+          fallback={
+            <div data-testid="caricamento-pagina" className="py-24 text-center text-sm text-ink-faint" role="status">
+              Caricamento…
+            </div>
+          }
+        >
+          {rotte}
+        </Suspense>
       </main>
 
       <Suspense fallback={null}>
@@ -456,7 +490,10 @@ export default function App() {
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-stone-500 text-sm">Caricamento...</div>}>
           <AuthProvider>
             <ToastProvider>
-              <Router>
+              {/* useTransitions={false}: il cambio pagina è immediato. Con le transizioni (predefinite in
+                  React Router 7) il browser restava sulla pagina vecchia, senza alcun segnale, finché il
+                  codice della nuova pagina non era scaricato: su rete lenta sembrava bloccato. */}
+              <Router useTransitions={false}>
                 <Shell />
               </Router>
             </ToastProvider>

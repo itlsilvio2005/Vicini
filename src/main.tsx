@@ -13,8 +13,10 @@ import { LucideProvider } from "lucide-react";
 import "./index.css";
 import App from "./App.tsx";
 import { avviaRegistroErrori } from "./lib/errori";
+import { avviaRecuperoVersioneNuova } from "./lib/versioneNuova";
 
 avviaRegistroErrori();
+avviaRecuperoVersioneNuova();
 
 // Tutte le icone lucide con la classe "lucide" e la stessa linea (1,75) delle icone dei mockup.
 ReactDOM.createRoot(document.getElementById("root")!).render(
