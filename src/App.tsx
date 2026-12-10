@@ -205,6 +205,10 @@ function Shell() {
                 <Navigate to="/dashboard-agenzia" replace />
               ) : utente.ruolo === "admin" ? (
                 <Navigate to="/admin" replace />
+              ) : location.search.includes("agenzia=1") ? (
+                // Accesso dalla scheda Agenzia: l'area agenzia accetta gli inviti dei collaboratori
+                // e manda chi non è accreditato su /accreditamento.
+                <Navigate to="/dashboard-agenzia" replace />
               ) : (
                 <Navigate to="/area-privata" replace />
               )
