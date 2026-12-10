@@ -1847,6 +1847,10 @@ test('mappa aperta: segnaposto con icona e scheda del luogo sulla mappa', async 
   await page.getByTestId('scheda-luogo').getByRole('button', { name: 'Chiudi la scheda' }).click();
   await expect(page.getByTestId('scheda-luogo')).toHaveCount(0);
   await expect(page).not.toHaveURL(/luogo=/);
+  // mappa già consentita in questa scheda: il link mostra la scheda breve, non la finestra
+  await page.goto('/mappa?luogo=duomo');
+  await expect(page.getByTestId('scheda-luogo')).toContainText('Duomo di Modena');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('footer e privacy: titolare senza P.IVA, niente reperibilità nella privacy', async ({ page }) => {

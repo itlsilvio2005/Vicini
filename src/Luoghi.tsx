@@ -1,4 +1,5 @@
 import { MappaSuRichiesta } from "./components/MappaSuRichiesta";
+import { mappaConsentita } from "./lib/consensoMappa";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MapPin, Phone, Clock3, ExternalLink, Navigation, Search, X, LocateFixed, Link2, Check } from "lucide-react";
@@ -38,13 +39,20 @@ export function Luoghi() {
     return posizione ? ordinaPerDistanza(f, GEO, posizione) : f;
   }, [cat, testo, posizione]);
 
-  // Link diretto (?luogo=duomo) con la mappa ancora chiusa: si apre la scheda completa.
+  // Link diretto (?luogo=duomo) con la mappa non ancora consentita: si apre la scheda completa.
+  // Se in questa scheda la mappa è già stata aperta, basta la scheda breve sulla mappa.
   const primoLink = useRef(true);
   useEffect(() => {
     if (!primoLink.current) return;
     primoLink.current = false;
-    if (scelto && !mappaAttiva) setDettagli(scelto);
-  }, [scelto, mappaAttiva]);
+    let consentita = false;
+    try {
+      consentita = mappaConsentita(window.sessionStorage);
+    } catch {
+      /* sessionStorage non disponibile */
+    }
+    if (scelto && !consentita) setDettagli(scelto);
+  }, [scelto]);
 
   // Il luogo scelto resta nell'indirizzo, così il link si può condividere.
   const aggiornaParametri = useCallback(
