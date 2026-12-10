@@ -856,7 +856,7 @@ test('editor: 6 schede, nome e età automatici, scorciatoie di data, pubblicazio
   expect(errori).toEqual([]);
 });
 
-test('editor: salva bozza, recapiti famiglia solo nella tabella riservata, mai in manifesti né nel browser', async ({ page }) => {
+test('editor: salva bozza senza recapiti della famiglia (minimizzazione), niente nel browser dopo il salvataggio', async ({ page }) => {
   const errori = raccogliErrori(page);
   await apriEditorNuovo(page);
   const corpi: { url: string; metodo: string; corpo: any }[] = [];
@@ -869,35 +869,25 @@ test('editor: salva bozza, recapiti famiglia solo nella tabella riservata, mai i
     return route.fallback();
   });
 
+  // I campi dei recapiti della famiglia non esistono più
+  await expect(page.getByText('Recapiti della famiglia')).toHaveCount(0);
+  await expect(page.getByLabel('Email famiglia')).toHaveCount(0);
+  await expect(page.getByLabel(/Telefono \/ WhatsApp famiglia/)).toHaveCount(0);
+
   await page.getByLabel('Nome', { exact: true }).fill('Anna');
   await page.getByLabel('Cognome', { exact: true }).fill('Bianchi');
-  await page.getByLabel('Email famiglia').fill('famiglia@example.invalid');
-  await page.getByLabel('Email famiglia').press('Enter');
-  await page.getByLabel(/Telefono \/ WhatsApp famiglia/).fill('+39 333 1234567');
-  await page.getByLabel(/Telefono \/ WhatsApp famiglia/).press('Enter');
-  await expect(page.getByText('famiglia@example.invalid')).toBeVisible();
-
-  // la copia nel browser non contiene i recapiti
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vicini:bozza-editor:')).length)).toBe(1);
-  const locale = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('vicini:bozza-editor:')).map(([, v]) => v).join('|'));
-  expect(locale).toContain('Anna');
-  expect(locale).not.toContain('famiglia@example.invalid');
-  expect(locale).not.toContain('1234567');
 
   await page.getByRole('button', { name: 'Salva bozza' }).click();
-  await expect.poll(() => corpi.some((c) => c.url.startsWith('/rest/v1/manifesti_riservati'))).toBe(true);
+  await expect.poll(() => corpi.some((c) => c.url === '/rest/v1/manifesti')).toBe(true);
   const manif = corpi.find((c) => c.url === '/rest/v1/manifesti');
-  const riserv = corpi.find((c) => c.url.startsWith('/rest/v1/manifesti_riservati'));
-  expect(manif).toBeTruthy();
   // il manifesto nuovo è sempre una bozza e non contiene recapiti né operatori
   const riga = Array.isArray(manif!.corpo) ? manif!.corpo[0] : manif!.corpo;
   expect(riga.pubblicato).toBe(false);
   expect(riga.nome_defunto).toBe('Anna Bianchi');
-  expect(JSON.stringify(riga)).not.toContain('famiglia@example.invalid');
   for (const k of ['email_famiglia', 'telefono_famiglia', 'operatori']) expect(riga).not.toHaveProperty(k);
-  const r = Array.isArray(riserv!.corpo) ? riserv!.corpo[0] : riserv!.corpo;
-  expect(r.email_famiglia).toEqual(['famiglia@example.invalid']);
-  expect(r.telefono_famiglia).toEqual(['+39 333 1234567']);
+  // senza operatori assegnati la tabella riservata non viene toccata
+  expect(corpi.some((c) => c.url.startsWith('/rest/v1/manifesti_riservati'))).toBe(false);
   // salvato nel database: la copia locale sparisce
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vicini:bozza-editor:')).length)).toBe(0);
   expect(errori).toEqual([]);
@@ -1368,11 +1358,14 @@ test('dati aziendali: dati fiscali riservati validati e salvati a parte, piano e
 
   await page.getByLabel('Partita IVA').fill('12345678903');
   await page.getByLabel('Ragione sociale').fill('Onoranze Prova S.r.l.');
-  await page.getByLabel('PEC').fill('prova@pec.example');
+  await page.getByLabel('Codice fiscale').fill('12345678903');
+  // Pilota gratuito: niente campi di fatturazione (minimizzazione)
+  await expect(page.getByLabel('Codice SDI')).toHaveCount(0);
+  await expect(page.getByLabel('PEC')).toHaveCount(0);
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(page.getByText(/Dati aziendali salvati alle/)).toBeVisible();
   expect(upsert).toHaveLength(1);
-  expect(upsert[0]).toMatchObject({ agenzia_id: AG_ID, partita_iva: '12345678903', pec: 'prova@pec.example' });
+  expect(upsert[0]).toMatchObject({ agenzia_id: AG_ID, partita_iva: '12345678903', codice_fiscale: '12345678903' });
   // I dati fiscali non finiscono mai nell'update pubblico della tabella agenzie
   for (const c of patch) for (const k of ['partita_iva', 'pec', 'codice_sdi', 'ragione_sociale']) expect(c).not.toHaveProperty(k);
 
@@ -1787,4 +1780,57 @@ test('bacheca: la card non ha più il menu dei dettagli e un clic apre il manife
   await page.getByText('Sala del commiato di prova').first().click();
   await expect(page).toHaveURL(new RegExp(`/manifesto/${ID}$`));
   expect(errori).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// Blocco 19: privacy, minimizzazione, mappe su richiesta
+// ---------------------------------------------------------------------------
+test('mappa: nessuna richiesta a OpenFreeMap prima del clic, poi la mappa si carica', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  const esterne: string[] = [];
+  page.on('request', (r) => { if (/openfreemap|openstreetmap/.test(r.url())) esterne.push(r.url()); });
+  await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.abort());
+  await supabaseFinto(page);
+  await page.goto('/mappa');
+  const bottone = page.getByRole('button', { name: 'Mostra la mappa (carica dati da OpenFreeMap)' });
+  await expect(bottone).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(esterne, 'richieste esterne prima del consenso').toEqual([]);
+  await bottone.click();
+  await expect(page.getByTestId('mappa-segnaposto')).toHaveCount(0);
+  await expect.poll(() => esterne.length).toBeGreaterThan(0);
+  // la scelta vale per la sessione
+  expect(await page.evaluate(() => sessionStorage.getItem('vicini_mappa_ok'))).toBe('1');
+  expect(errori.filter((e) => !/fetch|network|Failed/i.test(e))).toEqual([]);
+});
+
+test('footer e privacy: titolare senza P.IVA, niente reperibilità nella privacy', async ({ page }) => {
+  await supabaseFinto(page);
+  await page.goto('/privacy');
+  await expect(page.locator('footer').getByText(/Vicini è gestito da Silvio Boahene, Modena \(MO\) · ©/)).toBeVisible();
+  await expect(page.locator('footer').getByText(/P\.\s?IVA/)).toHaveCount(0);
+  await expect(page.getByTestId('privacy-titolare')).toContainText('Silvio Boahene');
+  await expect(page.locator('main').getByText(/Reperibilit/)).toHaveCount(0);
+  await expect(page.locator('main').getByText(/2-terdecies/).first()).toBeVisible();
+});
+
+test('omaggi senza nome, pensieri con link all\'informativa', async ({ page }) => {
+  const errori = raccogliErrori(page);
+  await supabaseFinto(page);
+  await page.goto(`/manifesto/${ID}`);
+  await page.getByRole('button', { name: /Deponi un fiore/ }).first().click();
+  await expect(page.getByRole('dialog', { name: /Deponi un omaggio/ })).toBeVisible();
+  await expect(page.getByLabel(/nome/i)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Lascia tu il primo pensiero' }).click();
+  await expect(page.getByTestId('pensiero-informativa').getByRole('link', { name: 'informativa privacy' })).toHaveAttribute('href', '/privacy#pensieri');
+  expect(errori).toEqual([]);
+});
+
+test('volontà e nucleo: niente nome o email richiesti, nessun dato salvato solo aprendo la pagina', async ({ page }) => {
+  await supabaseFinto(page);
+  await page.goto('/volonta-nucleo');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByLabel(/Il tuo nome|Email/i)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('vicini_nucleo_v2'))).toBeNull();
 });

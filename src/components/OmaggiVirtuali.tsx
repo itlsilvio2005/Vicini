@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Flower, Flower2, Loader2 } from 'lucide-react';
 import { IconaCandela, IconaFiore } from './icone';
-import { Field, inputCls, Modal, ModalHeader, useToast } from '../lib';
+import { Modal, ModalHeader, useToast } from '../lib';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { CampoTrappola, bersaglioBot } from './CampoTrappola';
 
@@ -65,7 +65,6 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
   const totale = useConteggio(id);
   const [aperto, setAperto] = useState(false);
   const [scelta, setScelta] = useState<TipoOmaggio>('fiore');
-  const [firma, setFirma] = useState('');
   const [invio, setInvio] = useState(false);
 
   const deponi = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -76,7 +75,6 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
       const { error } = await supabase.rpc('deponi_omaggio', {
         p_manifesto: id,
         p_tipo: scelta,
-        p_nome: firma.trim() || null,
         p_trappola: trappola,
       });
       if (error) {
@@ -91,7 +89,6 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
     }
     setInvio(false);
     setAperto(false);
-    setFirma('');
     toast(`Il tuo omaggio è stato deposto per ${nome}.`);
   };
 
@@ -137,15 +134,6 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
               </button>
             ))}
           </div>
-          <Field label="Il tuo nome" hint="facoltativo, non viene mostrato">
-            <input
-              value={firma}
-              onChange={(e) => setFirma(e.target.value)}
-              maxLength={60}
-              className={inputCls()}
-              placeholder="Puoi lasciarlo vuoto"
-            />
-          </Field>
           <p className="text-[12px] leading-relaxed text-ink-soft">
             È un omaggio simbolico e gratuito: non viene consegnato nessun fiore vero. La famiglia vede quante persone
             hanno partecipato. Per fiori veri rivolgiti all’agenzia che cura il funerale.

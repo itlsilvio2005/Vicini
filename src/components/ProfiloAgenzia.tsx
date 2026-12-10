@@ -1,3 +1,4 @@
+import { MappaSuRichiesta } from './MappaSuRichiesta';
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -332,8 +333,8 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
                   <div className="grid gap-4 sm:grid-cols-2">
                     {campo('partita_iva', 'Partita IVA', { segnaposto: '12345678903' })}
                     {campo('codice_fiscale', 'Codice fiscale')}
-                    {campo('codice_sdi', 'Codice SDI', { aiuto: '7 caratteri per la fatturazione elettronica.' })}
-                    {campo('pec', 'PEC', { tipo: 'email' })}
+                    {/* Codice SDI e PEC servono solo per la fatturazione: il servizio è gratuito durante il pilota,
+                        quindi non si chiedono (minimizzazione). I valori già salvati restano intatti. */}
                   </div>
                 </>
               ) : (
@@ -835,6 +836,8 @@ function SedeConMappa({
       {erroreDi('lat') && <p className="text-sm text-red-700">{erroreDi('lat')}</p>}
 
       {haCoordinate && (
+        <MappaSuRichiesta altezza={220}>
+        {() => (
         <Suspense fallback={<div className="h-[220px] animate-pulse rounded-lg bg-gray-100" />}>
           <MappaSede
             lat={dati.lat!}
@@ -847,6 +850,8 @@ function SedeConMappa({
             }}
           />
         </Suspense>
+        )}
+        </MappaSuRichiesta>
       )}
     </div>
   );

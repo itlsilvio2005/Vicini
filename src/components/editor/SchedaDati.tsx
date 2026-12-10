@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { COMUNI, RITI } from '../../data';
-import { TIPI_AVVISO, chipDecesso, emailValida, telefonoValido, type TipoAvviso } from '../../lib/editorManifesto';
+import { TIPI_AVVISO, chipDecesso, type TipoAvviso } from '../../lib/editorManifesto';
 import { Chip, Etichetta, ListaMulti, TitoloSezione, inputBase, type PropsScheda } from './campi';
 
 export interface Sede {
@@ -199,23 +199,6 @@ export function SchedaDati({
           <div>
             <Etichetta id="ed-altri" aiuto="(facoltativo)">Altri comuni collegati</Etichetta>
             <ListaMulti id="ed-altri" valori={d.altri_comuni} onCambia={(v) => set('altri_comuni', v)} segnaposto="Es. Carpi" max={10} />
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-night-700/20 bg-stone-50 p-4">
-        <TitoloSezione>Recapiti della famiglia — riservati</TitoloSezione>
-        <p className="mb-3 text-xs leading-snug text-gray-600">
-          Servono solo a voi (per future comunicazioni). <strong>Non compaiono mai sul sito</strong> e non vengono salvati nel browser.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Etichetta id="ed-email">Email famiglia</Etichetta>
-            <ListaMulti id="ed-email" tipo="email" valori={d.email_famiglia} onCambia={(v) => set('email_famiglia', v)} segnaposto="nome@esempio.it" max={5} valida={emailValida} />
-          </div>
-          <div>
-            <Etichetta id="ed-tel">Telefono / WhatsApp famiglia</Etichetta>
-            <ListaMulti id="ed-tel" tipo="tel" valori={d.telefono_famiglia} onCambia={(v) => set('telefono_famiglia', v)} segnaposto="+39 333 1234567" max={5} valida={telefonoValido} />
           </div>
         </div>
       </section>

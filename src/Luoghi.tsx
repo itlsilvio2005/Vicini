@@ -1,3 +1,4 @@
+import { MappaSuRichiesta } from "./components/MappaSuRichiesta";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -309,7 +310,9 @@ export function Luoghi() {
 
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <Reveal className="lg:sticky lg:top-24 lg:self-start">
-            <MappaVettoriale luoghi={visibili} onSeleziona={seleziona} focus={focus} evidenziato={hoverId} />
+            <MappaSuRichiesta altezza={420}>
+              {() => <MappaVettoriale luoghi={visibili} onSeleziona={seleziona} focus={focus} evidenziato={hoverId} />}
+            </MappaSuRichiesta>
           </Reveal>
 
           <Reveal delay={120}>

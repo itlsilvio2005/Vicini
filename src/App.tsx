@@ -21,7 +21,8 @@ import {
   X,
   MessageCircle,
 } from "lucide-react";
-import { EMAIL_CONTATTO, REPERIBILITA } from "./data";
+import { EMAIL_CONTATTO, REPERIBILITA, TITOLARE } from "./data";
+import { rigaFooter } from "./lib/titolare";
 import { LOGO_SCURO, ViciniLogoPeople } from "./components/icone";
 import { ErrorBoundary, ToastProvider, useToast } from "./lib";
 import { AuthProvider, useAuth } from "./lib/auth";
@@ -439,7 +440,7 @@ function Shell() {
         </div>
         <div className="border-t border-night-800">
           <p className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-mist/70 sm:px-6">
-            Vicini — progetto per la provincia di Modena · © 2026
+            {rigaFooter(TITOLARE, new Date().getFullYear())}
           </p>
         </div>
       </footer>

@@ -42,8 +42,9 @@ begin
   update public.profilo_utenti set ruolo = 'agenzia' where id = v_ag_user;
   insert into public.agenzie (id, user_id, nome, indirizzo, telefono, email)
     values (v_ag, v_ag_user, 'Agenzia Test B6', 'Via Prova 1', '059 000000', 'test-agenzia-b6@example.invalid');
-  insert into public.nucleo (user_id, nome, relazione, comune, contatto)
-    values (v_priv, 'Zeffirino Testbloccosei', 'zio', 'Modena', 'x');
+  -- (blocco 19: la colonna nucleo.contatto non esiste più)
+  insert into public.nucleo (user_id, nome, relazione, comune)
+    values (v_priv, 'Zeffirino Testbloccosei', 'zio', 'Modena');
 
   -- Lettura della data dai testi vecchi
   if riservato.data_da_testo('Giovedì 12 febbraio 2026') <> date '2026-02-12' then raise exception 'FALLITO: data_da_testo lettere'; end if;
@@ -103,8 +104,7 @@ begin
   if not v_ok then raise exception 'FALLITO: pubblicato un manifesto senza data della cerimonia'; end if;
 
   perform * from public.agenzia_pensieri();
-  select count(*) into v_n from public.pratiche;
-  select count(*) into v_n from public.ordini_fiori;
+  -- (blocco 19: tabelle pratiche e ordini_fiori eliminate)
 
   -- PRIVATO ------------------------------------------------------------------
   perform set_config('role', 'postgres', true);
@@ -126,7 +126,7 @@ begin
   v_ok := false; begin update public.profilo_utenti set nome_completo = 'x' where id = v_priv; exception when insufficient_privilege then v_ok := true; end;
   if not v_ok then raise exception 'FALLITO: il privato aggiorna profilo_utenti (non serve al sito)'; end if;
 
-  insert into public.nucleo (user_id, nome, relazione, comune, contatto) values (v_priv, 'Altra Persona', 'zia', 'Modena', 'y');
+  insert into public.nucleo (user_id, nome, relazione, comune) values (v_priv, 'Altra Persona', 'zia', 'Modena');
   delete from public.nucleo where user_id = v_priv and nome = 'Altra Persona';
   insert into public.volonta (user_id, rito) values (v_priv, 'Civile')
     on conflict (user_id) do update set rito = excluded.rito;

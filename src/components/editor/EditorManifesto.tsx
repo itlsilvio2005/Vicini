@@ -126,19 +126,19 @@ export function FormManifesto({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agenziaCorrente]);
 
-  // Recapiti della famiglia e operatori: tabella riservata, letta solo dall'agenzia proprietaria.
+  // Operatori assegnati: tabella riservata, letta solo dall'agenzia proprietaria.
   useEffect(() => {
     if (!manifesto?.id || !isSupabaseConfigured()) return;
     let annullato = false;
     void supabase
       .from('manifesti_riservati')
-      .select('email_famiglia, telefono_famiglia, operatori')
+      .select('operatori')
       .eq('manifesto_id', manifesto.id)
       .maybeSingle()
       .then(({ data }) => {
         if (annullato || !data) return;
         haRecapiti.current = true;
-        const r = { email_famiglia: data.email_famiglia ?? [], telefono_famiglia: data.telefono_famiglia ?? [], operatori: data.operatori ?? [] };
+        const r = { operatori: data.operatori ?? [] };
         base.current = { ...base.current, ...r };
         setD((p) => ({ ...p, ...r }));
       });
@@ -390,13 +390,13 @@ export function FormManifesto({
       setIdSalvato(salvata.id);
     }
 
-    // Recapiti della famiglia e operatori: tabella riservata, mai nella riga pubblica.
+    // Operatori assegnati: tabella riservata, mai nella riga pubblica.
     const riservati = riservatiDaDati(d);
-    const haDati = riservati.email_famiglia.length + riservati.telefono_famiglia.length + riservati.operatori.length > 0;
+    const haDati = riservati.operatori.length > 0;
     if (haDati || haRecapiti.current) {
       const r = await supabase.from('manifesti_riservati').upsert({ manifesto_id: salvata.id, ...riservati }, { onConflict: 'manifesto_id' });
       if (r.error) {
-        setErrore(`Il manifesto è salvato, ma i recapiti della famiglia e gli operatori no: ${r.error.message}`);
+        setErrore(`Il manifesto è salvato, ma gli operatori assegnati no: ${r.error.message}`);
         return null;
       }
       haRecapiti.current = true;

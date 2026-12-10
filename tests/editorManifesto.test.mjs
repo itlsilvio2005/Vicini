@@ -78,13 +78,15 @@ test('pubblicazione: campi obbligatori', () => {
 });
 
 test('riga per il database: niente recapiti, bozza, epigrafe solo con immagine', () => {
-  const d = { ...DATI_VUOTI, nome: 'Mario', cognome: 'Rossi', nome_visualizzato: '', email_famiglia: ['a@b.it'], telefono_famiglia: ['333 1234567'], operatori: ['x'], mostra_epigrafe: true };
+  const d = { ...DATI_VUOTI, nome: 'Mario', cognome: 'Rossi', nome_visualizzato: '', operatori: ['x'], mostra_epigrafe: true };
   const r = rigaDaDati(d);
   assert.equal(r.nome_defunto, 'Mario Rossi');
   for (const k of ['email_famiglia', 'telefono_famiglia', 'operatori', 'pubblicato']) assert.ok(!(k in r), `${k} non deve stare in manifesti`);
   assert.equal(r.mostra_epigrafe, false);
   assert.equal(rigaDaDati({ ...d, immagine_manifesto_url: 'https://x/y.jpg' }).mostra_epigrafe, true);
-  assert.deepEqual(riservatiDaDati({ ...d, email_famiglia: [' a@b.it', 'a@b.it', ''] }).email_famiglia, ['a@b.it']);
+  // riservati: solo gli operatori, ripuliti e senza doppioni; i recapiti della famiglia non esistono più
+  assert.deepEqual(riservatiDaDati({ ...d, operatori: [' x', 'x', ''] }), { operatori: ['x'] });
+  assert.ok(!('email_famiglia' in DATI_VUOTI) && !('telefono_famiglia' in DATI_VUOTI));
   // senza data del funerale il vecchio testo del giorno si azzera
   assert.equal(rigaDaDati(d).funerale_giorno, null);
   assert.ok(!('funerale_giorno' in rigaDaDati({ ...d, funerale_data: '2026-12-03' })));
@@ -100,20 +102,21 @@ test('da riga del database al modulo: manifesti vecchi restano validi', () => {
   assert.equal(d.anni, '87');
   assert.equal(d.tipo_avviso, 'Annuncio');
   assert.equal(rigaDaDati(d).data_morte, '9 febbraio');
-  assert.deepEqual(d.email_famiglia, []);
+  assert.deepEqual(d.operatori, []);
+  assert.ok(!('email_famiglia' in datiDaRiga(null, { email_famiglia: ['a@b.it'] })));
 });
 
-test('bozza locale: salvata, riletta, scartata; recapiti mai nel browser', () => {
+test('bozza locale: salvata, riletta, scartata; operatori mai nel browser', () => {
   const a = archivio();
   const k = chiaveBozza('ag1', null);
-  const d = { ...DATI_VUOTI, nome: 'Mario', email_famiglia: ['segreta@famiglia.it'], telefono_famiglia: ['333 1234567'], operatori: ['op1'] };
+  const d = { ...DATI_VUOTI, nome: 'Mario', operatori: ['op1'] };
   salvaBozzaLocale(a, k, d, 1000);
   const grezzo = a.getItem(k);
-  assert.ok(!grezzo.includes('segreta@famiglia.it') && !grezzo.includes('333 1234567') && !grezzo.includes('op1'));
+  assert.ok(!grezzo.includes('op1'));
   const r = leggiBozzaLocale(a, k);
   assert.equal(r.salvata, 1000);
   assert.equal(r.dati.nome, 'Mario');
-  assert.ok(!('email_famiglia' in r.dati));
+  assert.ok(!('operatori' in r.dati));
   assert.ok(bozzaDiversa(DATI_VUOTI, r.dati));
   assert.ok(!bozzaDiversa({ ...DATI_VUOTI, nome: 'Mario' }, r.dati));
   scartaBozzaLocale(a, k);
@@ -129,7 +132,5 @@ test('errori di salvataggio', () => {
   assert.deepEqual(erroriSalvataggio({ ...DATI_VUOTI, nome: 'Mario' }), []);
   assert.equal(erroriSalvataggio(DATI_VUOTI).length, 1);
   assert.equal(erroriSalvataggio({ ...DATI_VUOTI, nome: 'M', funerale_maps_url: 'http://x.it' }).length, 1);
-  assert.equal(erroriSalvataggio({ ...DATI_VUOTI, nome: 'M', email_famiglia: ['no'] }).length, 1);
-  assert.equal(erroriSalvataggio({ ...DATI_VUOTI, nome: 'M', telefono_famiglia: ['abc'] }).length, 1);
   assert.equal(erroriSalvataggio({ ...DATI_VUOTI, nome: 'M', mostra_epigrafe: true }).length, 1);
 });

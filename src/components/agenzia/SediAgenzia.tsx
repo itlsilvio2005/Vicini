@@ -1,3 +1,4 @@
+import { MappaSuRichiesta } from '../MappaSuRichiesta';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Building2, Loader2, MapPin, Navigation, Pencil, Phone, Plus, Trash2, Mail } from 'lucide-react';
 import { supabase, type Agenzia } from '../../lib/supabase';
@@ -167,9 +168,13 @@ export function SediAgenzia({ agenzia, puoModificare, onNaviga }: { agenzia: Age
         </dl>
         {agenzia.lat != null && agenzia.lng != null && (
           <div className="mt-4">
-            <Suspense fallback={<div className="h-[220px] animate-pulse rounded-lg bg-gray-100" />}>
-              <MappaSede lat={agenzia.lat} lng={agenzia.lng} etichetta="Posizione della sede principale sulla mappa" />
-            </Suspense>
+            <MappaSuRichiesta altezza={220}>
+              {() => (
+                <Suspense fallback={<div className="h-[220px] animate-pulse rounded-lg bg-gray-100" />}>
+                  <MappaSede lat={agenzia.lat!} lng={agenzia.lng!} etichetta="Posizione della sede principale sulla mappa" />
+                </Suspense>
+              )}
+            </MappaSuRichiesta>
           </div>
         )}
         {principaleMaps && (
@@ -287,9 +292,13 @@ export function SediAgenzia({ agenzia, puoModificare, onNaviga }: { agenzia: Age
                   </div>
                   {s.lat != null && s.lng != null && (
                     <div className="mt-3">
-                      <Suspense fallback={<div className="h-[160px] animate-pulse rounded-lg bg-gray-100" />}>
-                        <MappaSede lat={s.lat} lng={s.lng} altezza={160} etichetta={`Posizione di ${s.nome}`} />
-                      </Suspense>
+                      <MappaSuRichiesta altezza={160}>
+                        {() => (
+                          <Suspense fallback={<div className="h-[160px] animate-pulse rounded-lg bg-gray-100" />}>
+                            <MappaSede lat={s.lat!} lng={s.lng!} altezza={160} etichetta={`Posizione di ${s.nome}`} />
+                          </Suspense>
+                        )}
+                      </MappaSuRichiesta>
                     </div>
                   )}
                 </li>
