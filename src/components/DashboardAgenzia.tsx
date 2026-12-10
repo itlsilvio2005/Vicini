@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarHeart, ExternalLink, FilePlus2, FileText, Flower2, HeartHandshake, Home, Images,
   LayoutDashboard, LifeBuoy, Loader2, MapPin, MessageCircle, Newspaper, QrCode, ScrollText, Sparkles, DoorOpen, Users,
@@ -121,20 +121,9 @@ export function DashboardAgenzia() {
     );
   }
 
-  if (estraneo && !agenzia) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
-          <h1 className="font-display text-2xl font-semibold text-ink">Nessuna impresa collegata</h1>
-          <p className="mt-2 text-[14px] text-ink-soft">
-            Questo account non è collegato a un’impresa. Se ti hanno invitato, accedi con l’email che hanno usato per l’invito.
-          </p>
-          <button onClick={() => void handleLogout()} className="mt-6 rounded-md border border-line px-5 py-2.5 text-[13px] font-semibold text-ink">
-            Esci
-          </button>
-        </div>
-      </div>
-    );
+  // Account non accreditato (né agenzia approvata né collaboratore): va alla richiesta di accreditamento.
+  if ((estraneo || stato === 'rifiutata') && !agenzia) {
+    return <Navigate to="/accreditamento?da=area-agenzia" replace />;
   }
 
   // Primo accesso dopo l'approvazione: profilo dell'agenzia da compilare con dati veri.

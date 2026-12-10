@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "./lib/auth";
 import { CheckCircle2, Loader2, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { Field, PageMast, inputCls } from "./lib";
 import { COMUNI, EMAIL_CONTATTO } from "./data";
@@ -19,9 +20,16 @@ const MESSAGGI_SERVER = /Indica|valido|troppo lung|troppi link|informativa|Hai g
  * Le richieste finiscono in /admin/accreditamenti.
  */
 export function Accreditamento() {
+  const [params] = useSearchParams();
+  const { utente } = useAuth();
+  // Arrivo dall'area agenzia con un account non ancora accreditato (o in attesa di approvazione).
+  const daAreaAgenzia = params.get("da") === "area-agenzia";
   const [nomeAgenzia, setNomeAgenzia] = useState("");
   const [referente, setReferente] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => (daAreaAgenzia ? utente?.email ?? "" : ""));
+  useEffect(() => {
+    if (daAreaAgenzia && utente?.email) setEmail((e) => e || utente.email);
+  }, [daAreaAgenzia, utente?.email]);
   const [telefono, setTelefono] = useState("");
   const [comune, setComune] = useState("");
   const [messaggio, setMessaggio] = useState("");
@@ -86,6 +94,14 @@ export function Accreditamento() {
         sub="Lascia i tuoi contatti: ti richiamiamo noi per conoscerci, verificare l’impresa e attivare l’area agenzia. Non serve creare un account adesso."
       />
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_300px]">
+        {daAreaAgenzia && !inviata && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[13.5px] leading-relaxed text-amber-900 lg:col-span-2" role="status" data-testid="avviso-non-accreditato">
+            <strong>Il tuo account non è ancora abilitato come agenzia.</strong> Se non ci hai ancora contattato, lascia qui i
+            tuoi dati e ti richiamiamo. Se ti sei registrato con il link che ti abbiamo mandato, l’account è in attesa della
+            nostra verifica: non serve rifare la richiesta. Se un’impresa ti ha invitato come collaboratore, accedi con l’email
+            usata per l’invito.
+          </div>
+        )}
         {inviata ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8" role="status" data-testid="accreditamento-inviato">
             <CheckCircle2 className="h-8 w-8 text-emerald-700" aria-hidden="true" />

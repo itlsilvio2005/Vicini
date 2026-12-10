@@ -80,7 +80,7 @@ export function LoginUnificato() {
         if (result.error) {
           setErrore(result.error);
         } else {
-          navigate(tipoUtente === 'agenzia' ? '/area-riservata' : '/area-privata');
+          navigate(tipoUtente === 'agenzia' ? '/area-riservata?agenzia=1' : '/area-privata');
         }
       }
     } catch (err) {
