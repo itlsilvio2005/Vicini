@@ -71,6 +71,11 @@ export default function MappaVettoriale({
     map.on("zoom", aggiornaScala);
     aggiornaScala();
 
+    // L'attribuzione parte chiusa (resta il tasto «i»): aperta finirebbe sotto la scheda del luogo.
+    map.once("load", () =>
+      boxRef.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show")
+    );
+
     mapRef.current = map;
     onPronta();
     return () => {
