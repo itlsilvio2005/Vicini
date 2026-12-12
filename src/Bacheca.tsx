@@ -248,7 +248,7 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
             <span className="sm:hidden">Provincia di Modena</span>
             <span className="hidden sm:inline">Bacheca digitale dei necrologi · Provincia di Modena</span>
           </p>
-          <h1 className="mt-3 font-display text-[31px] font-semibold leading-[1.08] sm:mt-4 sm:text-5xl lg:text-[54px]">
+          <h1 className="mt-3 font-display text-[clamp(1.95rem,1.15rem+3.3vw,3.6rem)] font-semibold leading-[1.06] sm:mt-4">
             I necrologi del territorio,
             <em className="italic text-bronze-300"> sempre aggiornati.</em>
           </h1>

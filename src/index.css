@@ -34,8 +34,39 @@
   --color-warmnote: #8a6a35;
 }
 
+/* ---- Movimento: un solo sistema per tutto il sito ----
+   Curve e durate uniche (prima ogni animazione aveva la sua). Per un sito di necrologi il
+   movimento è lento e senza rimbalzi: accompagna lo sguardo, non attira l'attenzione. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-micro: 150ms;
+  --dur-small: 250ms;
+  --dur-medium: 400ms;
+  --dur-large: 700ms;
+}
+
+/* ---- Tipografia ----
+   In @layer base: le classi Tailwind sulle singole pagine restano più forti. */
+@layer base {
+  /* I titoli vanno a capo in righe di lunghezza simile, senza una parola sola in fondo. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  /* Nei paragrafi niente parola orfana sull'ultima riga. */
+  p, li, blockquote {
+    text-wrap: pretty;
+  }
+  /* Il Playfair grande respira meglio con lettere appena più strette. */
+  h1.font-display, h2.font-display {
+    letter-spacing: -0.012em;
+  }
+}
+
 html {
   scroll-behavior: smooth;
+  /* I link interni (#sezione) non finiscono sotto l'intestazione fissa. */
+  scroll-padding-top: 88px;
 }
 
 body {
@@ -98,8 +129,8 @@ svg.lucide {
 /* ---- reveal on scroll ---- */
 .reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.75s ease, transform 0.75s ease;
+  transform: translateY(14px);
+  transition: opacity var(--dur-large) var(--ease-out), transform var(--dur-large) var(--ease-out);
   transition-delay: var(--rv-delay, 0ms);
 }
 .reveal.is-in {
@@ -145,7 +176,8 @@ svg.lucide {
 .ticker-track {
   animation: tickerX 42s linear infinite;
 }
-.ticker-track:hover {
+.ticker-track:hover,
+.ticker-mask:focus-within .ticker-track {
   animation-play-state: paused;
 }
 /* dissolvenza ai bordi: il testo non viene mai tagliato a metà */
@@ -159,7 +191,7 @@ svg.lucide {
   to { opacity: 1; transform: none; }
 }
 .anim-rise {
-  animation: riseIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: riseIn var(--dur-medium) var(--ease-out) both;
 }
 
 @keyframes fadeIn {
@@ -167,7 +199,7 @@ svg.lucide {
   to { opacity: 1; }
 }
 .anim-fade {
-  animation: fadeIn 0.28s ease both;
+  animation: fadeIn var(--dur-small) ease both;
 }
 
 @keyframes pinPulse {
@@ -180,12 +212,14 @@ svg.lucide {
   transform-box: fill-box;
 }
 
+/* Il puntino accanto a «manifesti in pubblicazione»: un respiro lento, non il lampeggio
+   da «diretta» dei siti di notizie. */
 @keyframes softBlink {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  50% { opacity: 0.45; }
 }
 .blink-dot {
-  animation: softBlink 1.8s ease-in-out infinite;
+  animation: softBlink 3.2s ease-in-out infinite;
 }
 
 /* ---- SPA tab transition ---- */
@@ -194,26 +228,24 @@ svg.lucide {
   to { opacity: 1; transform: none; }
 }
 .tab-enter {
-  animation: tabIn 0.5s cubic-bezier(0.22, 0.8, 0.36, 1) both;
-}
-
-/* ---- numeric odometer-like pulse for KPI ---- */
-@keyframes kpiIn {
-  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
-  60% { transform: translateY(-2px) scale(1.03); }
-  100% { opacity: 1; transform: none; }
-}
-.kpi-in {
-  animation: kpiIn 0.6s cubic-bezier(0.22, 0.8, 0.36, 1) both;
+  animation: tabIn var(--dur-large) var(--ease-out) both;
 }
 
 /* ---- micro-interactions ---- */
+/* Card: ombra a due strati, morbida. Il sollevamento al passaggio del mouse vale solo
+   con un mouse vero: sul telefono un :hover resta "attaccato" dopo il tocco. */
 .card-lift {
-  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, 0.04), 0 4px 16px rgba(11, 20, 36, 0.04);
+  transition:
+    transform var(--dur-medium) var(--ease-out),
+    box-shadow var(--dur-medium) var(--ease-out),
+    border-color var(--dur-medium) var(--ease-out);
 }
-.card-lift:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 40px -18px rgba(11, 20, 36, 0.35);
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(11, 20, 36, 0.05), 0 14px 36px -12px rgba(11, 20, 36, 0.22);
+  }
 }
 
 .link-rule {
@@ -221,10 +253,15 @@ svg.lucide {
   background-size: 0% 1px;
   background-repeat: no-repeat;
   background-position: 0 100%;
-  transition: background-size 0.3s ease;
+  transition: background-size var(--dur-medium) var(--ease-out);
 }
-.link-rule:hover {
+.link-rule:focus-visible {
   background-size: 100% 1px;
+}
+@media (hover: hover) {
+  .link-rule:hover {
+    background-size: 100% 1px;
+  }
 }
 
 /* thin scrollbars for internal scroll areas */
