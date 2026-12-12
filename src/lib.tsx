@@ -279,7 +279,7 @@ export function Field({
     <label className="block">
       <span className="mb-1.5 flex items-baseline justify-between text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
         <span>
-          {label} {required && <span className="text-bronze-600">*</span>}
+          {label} {required && <><span className="text-bronze-600" aria-hidden="true">*</span><span className="sr-only"> (obbligatorio)</span></>}
         </span>
         {hint && <span className="normal-case tracking-normal text-[11px] font-normal text-ink-faint">{hint}</span>}
       </span>

@@ -384,9 +384,10 @@ function SezioneAgenzie() {
           </p>
           <Link
             to="/accreditamento"
-            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200 active:scale-[0.98]"
+            aria-label="Richiedi l'accreditamento dell'agenzia"
+            className="mt-5 inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md border border-bronze-500 px-5 py-2.5 text-[13.5px] font-semibold text-bronze-300 transition hover:border-bronze-400 hover:bg-bronze-500/10 hover:text-bronze-200 active:scale-[0.98]"
           >
-            Richiedi l&apos;accreditamento dell&apos;agenzia <ArrowRight size={15} />
+            Richiedi l&apos;accreditamento <ArrowRight size={15} />
           </Link>
         </div>
       </div>
@@ -790,7 +791,7 @@ function ManifestoCard({
 
           {!m.cordogliNascosti && pensieriM.length > 0 && (
             <blockquote className="mt-4 border-l-2 border-bronze-500 bg-paper px-3.5 py-2.5 text-[12.5px] italic leading-relaxed text-ink-soft">
-              «{pensieriM[0].testo}»
+              <span className="virgoletta-aperta">«</span>{pensieriM[0].testo}»
               <footer className="mt-1 text-[11px] not-italic text-ink-faint">
                 — {pensieriM[0].nome}, {pensieriM[0].quando} · {pensieriM.length}{" "}
                 {pensieriM.length === 1 ? "pensiero" : "pensieri"}
@@ -1248,7 +1249,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                 )}
                 {pensieriM.map((p, i) => (
                   <li key={i} className="rounded-lg border border-line-soft bg-white px-5 py-4 text-[13.5px] italic leading-relaxed text-ink-soft">
-                    «{p.testo}»
+                    <span className="virgoletta-aperta">«</span>{p.testo}»
                     <span className="mt-1.5 block text-[11.5px] not-italic text-ink-faint">
                       — {p.nome}
                       {p.relazione ? `, ${p.relazione}` : ""} · {p.quando}
@@ -1548,7 +1549,7 @@ function CordoglioModal({
             <ul className="nice-scroll max-h-44 space-y-2 overflow-y-auto pr-1">
               {pensieriM.map((p, i) => (
                 <li key={i} className="rounded-md border border-line-soft bg-paper px-3.5 py-2.5 text-[12.5px] italic leading-relaxed text-ink-soft">
-                  «{p.testo}»
+                  <span className="virgoletta-aperta">«</span>{p.testo}»
                   <span className="mt-1 block text-[11px] not-italic text-ink-faint">
                     — {p.nome}
                     {p.relazione ? `, ${p.relazione}` : ""} · {p.quando}

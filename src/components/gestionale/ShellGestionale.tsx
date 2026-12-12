@@ -207,7 +207,7 @@ export function ShellGestionale({
         <button
           onClick={() => vai(v.id)}
           aria-current={sel ? 'page' : undefined}
-          title={stretta ? v.etichetta : undefined}
+          title={stretta ? ((v.badge ?? 0) > 0 ? `${v.etichetta}: ${v.badge} da gestire` : v.etichetta) : undefined}
           className={`relative flex min-h-[40px] w-full items-center gap-3 rounded-md px-3 text-[13.5px] font-medium transition-colors ${
             stretta ? 'justify-center' : ''
           } ${sel ? 'bg-night-700 text-paper' : 'text-mist hover:bg-night-800 hover:text-paper'}`}
@@ -215,12 +215,16 @@ export function ShellGestionale({
           {sel && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-bronze-400" aria-hidden="true" />}
           <span className={`shrink-0 ${sel ? 'text-bronze-300' : ''}`}>{v.icona}</span>
           {!stretta && <span className="truncate">{v.etichetta}</span>}
+          {stretta && <span className="sr-only">{v.etichetta}</span>}
           {!stretta && v.nota && !v.badge && (
             <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
           )}
           {!stretta && <Badge n={v.badge ?? 0} />}
           {stretta && (v.badge ?? 0) > 0 && (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" aria-label={`${v.badge} da gestire`} />
+            <span className="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
+              {(v.badge ?? 0) > 9 ? '9+' : v.badge}
+              <span className="sr-only"> da gestire</span>
+            </span>
           )}
         </button>
       </li>

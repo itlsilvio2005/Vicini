@@ -59,7 +59,7 @@ export function ListaModerazione({
             <span>per {p.nome_defunto}</span>
             <span>· {dataBreve(p.creato_il)}</span>
           </div>
-          <p className="mt-2 text-[14px] italic leading-relaxed text-ink-soft">«{p.testo}»</p>
+          <p className="mt-2 text-[14px] italic leading-relaxed text-ink-soft"><span className="virgoletta-aperta">«</span>{p.testo}»</p>
           <p className="mt-1 text-[12.5px] text-ink-faint">
             — {p.nome}
             {p.relazione ? `, ${p.relazione}` : ''}
@@ -179,7 +179,7 @@ function SchedaCordoglio({
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-[14px] italic leading-relaxed text-ink-soft">«{c.testo}»</p>
+        <p className="mt-3 text-[14px] italic leading-relaxed text-ink-soft"><span className="virgoletta-aperta">«</span>{c.testo}»</p>
       )}
 
       <p className="mt-2 text-[11.5px] text-ink-faint">

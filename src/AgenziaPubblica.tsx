@@ -179,7 +179,7 @@ export function AgenziaPubblica() {
         ) : (
           <div
             className="pointer-events-none absolute inset-0"
-            style={{ background: "radial-gradient(800px 400px at 85% -10%, rgba(176,138,69,0.16), transparent 60%)" }}
+            style={{ background: "radial-gradient(800px 400px at 85% -10%, rgba(176,138,69,0.16) 0%, rgba(176,138,69,0.152) 9.3%, rgba(176,138,69,0.132) 17.4%, rgba(176,138,69,0.104) 24.7%, rgba(176,138,69,0.072) 31.7%, rgba(176,138,69,0.041) 38.8%, rgba(176,138,69,0.017) 46.5%, rgba(176,138,69,0.002) 55.1%, rgba(176,138,69,0) 60%)" }}
             aria-hidden="true"
           />
         )}

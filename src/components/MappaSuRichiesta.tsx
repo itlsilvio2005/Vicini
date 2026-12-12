@@ -57,12 +57,12 @@ export function MappaSuRichiesta({
           setOk(true);
           window.dispatchEvent(new Event(EVENTO_MAPPA));
         }}
-        className="min-h-[44px] rounded-md border border-bronze-500 bg-card px-4 text-[13.5px] font-semibold text-ink transition hover:bg-bronze-500/10"
+        className="min-h-[44px] whitespace-nowrap rounded-md border border-bronze-500 bg-card px-4 text-[13.5px] font-semibold text-ink transition hover:bg-bronze-500/10"
       >
-        Mostra la mappa (carica dati da OpenFreeMap)
+        Mostra la mappa
       </button>
       <p className="max-w-sm text-[11.5px] leading-relaxed text-ink-faint">
-        La mappa è fornita da un servizio esterno che riceve il tuo indirizzo IP. Finché non la apri non viene caricato
+        La mappa è fornita da un servizio esterno (OpenFreeMap) che riceve il tuo indirizzo IP. Finché non la apri non viene caricato
         nulla.{' '}
         <a href="/privacy#cookie" className="underline">
           Dettagli

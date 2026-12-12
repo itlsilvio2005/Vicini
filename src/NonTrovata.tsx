@@ -29,9 +29,9 @@ export function NonTrovata() {
             name="q"
             type="search"
             placeholder="Cerca per nome o cognome…"
-            className="min-h-[44px] flex-1 rounded-md border border-line bg-white px-3 text-[15px] text-ink focus:border-bronze-500 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-line bg-white px-3 text-[15px] text-ink focus:border-bronze-500 focus:outline-none"
           />
-          <button type="submit" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-night-800 px-4 text-[14px] font-semibold text-paper">
+          <button type="submit" className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap gap-2 rounded-md bg-night-800 px-4 text-[14px] font-semibold text-paper">
             <Search size={16} aria-hidden /> Cerca
           </button>
         </form>
