@@ -345,7 +345,8 @@ export function HomeAgenzia({
       </section>
 
       {/* Su telefono gli altri comandi rapidi, sotto l'agenda */}
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:hidden">
+      {/* Una colonna sotto i 480px: in mezza larghezza «Generatore QR code» andava a capo. */}
+      <div className="mb-8 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:hidden">
         {azioni.filter((a) => a.id === 'modera' || a.id === 'qr').map((a) => (
           <button
             key={a.id}
@@ -353,7 +354,10 @@ export function HomeAgenzia({
             className="relative flex min-h-[60px] items-center gap-3 rounded-xl border border-line-soft bg-white px-3 py-2.5 text-left hover:border-bronze-500"
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper-deep text-bronze-700 [&>svg]:h-5 [&>svg]:w-5">{a.icona}</span>
-            <span className="text-[14px] font-medium text-ink">{a.testo}</span>
+            <span className="min-w-0">
+              <span className="block whitespace-nowrap text-[14px] font-medium text-ink">{a.testo}</span>
+              <span className="block truncate text-[12px] text-ink-faint">{a.nota}</span>
+            </span>
             {!!a.badge && a.badge > 0 && (
               <span className="absolute right-2 top-2 min-w-[22px] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold text-white" aria-label={`${a.badge} cordogli in attesa`}>
                 {a.badge > 99 ? '99+' : a.badge}
@@ -393,17 +397,19 @@ export function HomeAgenzia({
                       {m.nome_defunto.charAt(0)}
                     </span>
                   )}
-                  <div className="min-w-0 flex-1">
+                  {/* Su telefono nome e data prendono tutta la riga; stato e pulsanti vanno sotto,
+                      allineati al testo (prima il nome si riduceva a «Per…»). */}
+                  <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto">
                     <p className="truncate text-[14.5px] font-semibold text-ink">{m.nome_defunto}</p>
                     <p className="text-[12px] text-ink-faint">
                       {m.comune} · inserito {dataOra(m.created_at)}
                     </p>
                   </div>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${stato.classe}`}>{stato.testo}</span>
+                  <span className={`ml-14 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold sm:ml-0 ${stato.classe}`}>{stato.testo}</span>
                   <span className="flex items-center gap-1 text-[12px] text-ink-soft" title="Cordogli">
                     <Heart size={14} /> {cordogliPerManifesto[m.id] ?? 0}
                   </span>
-                  <div className="flex gap-1">
+                  <div className="ml-auto flex gap-1 sm:ml-0">
                     <button
                       onClick={() => onModifica(m.id)}
                       aria-label={`Modifica ${m.nome_defunto}`}

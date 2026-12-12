@@ -1792,7 +1792,7 @@ test('mappa: nessuna richiesta a OpenFreeMap prima del clic, poi la mappa si car
   await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.abort());
   await supabaseFinto(page);
   await page.goto('/mappa');
-  const bottone = page.getByRole('button', { name: 'Mostra la mappa (carica dati da OpenFreeMap)' });
+  const bottone = page.getByRole('button', { name: 'Mostra la mappa' });
   await expect(bottone).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(esterne, 'richieste esterne prima del consenso').toEqual([]);
@@ -1832,7 +1832,7 @@ test('mappa aperta: segnaposto con icona e scheda del luogo sulla mappa', async 
   await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.abort());
   await supabaseFinto(page);
   await page.goto('/mappa?cat=ospedali');
-  await page.getByRole('button', { name: 'Mostra la mappa (carica dati da OpenFreeMap)' }).click();
+  await page.getByRole('button', { name: 'Mostra la mappa' }).click();
   await expect(page.locator('.vicini-pin-wrap')).toHaveCount(2);
   await expect(page.locator('.vicini-pin-wrap svg.vicini-goccia').first()).toBeVisible();
   await page.locator('#mappa-luoghi ~ div ul > li').filter({ hasText: 'Policlinico' }).click();

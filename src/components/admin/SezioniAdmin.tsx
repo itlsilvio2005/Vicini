@@ -505,7 +505,7 @@ export function ModerazioneAdmin() {
                   </span>
                   per {c.nome_defunto} · {c.nome_agenzia} · {dataOra(c.creato_il)}
                 </div>
-                <p className="mt-2 text-[14px] italic text-ink-soft">«{c.testo}»</p>
+                <p className="mt-2 text-[14px] italic text-ink-soft"><span className="virgoletta-aperta">«</span>{c.testo}»</p>
                 <p className="text-[12.5px] text-ink-faint">— {c.nome}{c.relazione ? `, ${c.relazione}` : ''}</p>
                 <div className="mt-2 flex gap-2">
                   {!c.approvato && (

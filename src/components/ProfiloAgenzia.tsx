@@ -703,7 +703,7 @@ function Campo({
     <div>
       <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-800">
         {etichetta}
-        {obbligatorio && <span className="text-red-700"> *</span>}
+        {obbligatorio && <><span className="text-red-700" aria-hidden="true"> *</span><span className="sr-only"> (obbligatorio)</span></>}
       </label>
       {multilinea ? (
         <textarea {...comuni} rows={4} onChange={(e) => onCambia(k, e.target.value)} />

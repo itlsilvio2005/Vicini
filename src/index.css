@@ -32,6 +32,40 @@
   --color-bronze-700: #795a24;
 
   --color-warmnote: #8a6a35;
+
+  /* Grigi di Tailwind riportati sulla palette Vicini: prima il gestionale usava grigi freddi
+     (gray/stone/zinc) accanto alla carta calda e all'inchiostro blu notte. Ora i toni chiari
+     sono quelli della carta e i toni scuri quelli dell'inchiostro, in tutte le pagine. */
+  --color-gray-50: #fbf8f0;
+  --color-gray-100: #f5f1e7;
+  --color-gray-200: #e8e2d1;
+  --color-gray-300: #d9d0ba;
+  --color-gray-400: #8b97ab;
+  --color-gray-500: #5b667c;
+  --color-gray-600: #4a5871;
+  --color-gray-700: #34425c;
+  --color-gray-800: #26344f;
+  --color-gray-900: #1c2b45;
+  --color-gray-950: #0b1424;
+  --color-stone-50: #fbf8f0;
+  --color-stone-100: #f5f1e7;
+  --color-stone-200: #e8e2d1;
+  --color-stone-300: #d9d0ba;
+  --color-stone-500: #5b667c;
+  --color-stone-700: #34425c;
+  --color-stone-900: #1c2b45;
+  --color-zinc-200: #e8e2d1;
+  --color-zinc-700: #34425c;
+
+  /* Ombre tinte di blu notte invece che di nero puro: sulla carta calda il nero diventa
+     grigio sporco, il blu notte resta nella palette. */
+  --shadow-2xs: 0 1px rgb(11 20 36 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(11 20 36 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(11 20 36 / 0.1), 0 1px 2px -1px rgb(11 20 36 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(11 20 36 / 0.1), 0 2px 4px -2px rgb(11 20 36 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(11 20 36 / 0.1), 0 4px 6px -4px rgb(11 20 36 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(11 20 36 / 0.12), 0 8px 10px -6px rgb(11 20 36 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(11 20 36 / 0.3);
 }
 
 /* ---- Movimento: un solo sistema per tutto il sito ----
@@ -61,6 +95,16 @@
   h1.font-display, h2.font-display {
     letter-spacing: -0.012em;
   }
+  /* Codici (codice Nucleo, link, errori): zero barrato, così non si confonde con la O. */
+  code, kbd, samp, .font-mono {
+    font-variant-numeric: lining-nums slashed-zero;
+  }
+}
+
+/* Virgolette «appese»: la « d'apertura sta fuori dal margine, così il testo del pensiero
+   resta allineato al bordo e non rientra di un carattere. */
+.virgoletta-aperta {
+  margin-left: -0.5em;
 }
 
 html {
@@ -115,8 +159,10 @@ svg.lucide {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgba(176, 138, 69, 0.07), transparent 60%),
-    radial-gradient(900px 700px at -10% 30%, rgba(23, 42, 74, 0.06), transparent 55%);
+    /* Sfumature «morbide»: più tappe che seguono una curva, non due punti in linea retta,
+       così il bordo del bagliore non si vede. */
+    radial-gradient(1200px 600px at 85% -10%, rgba(176, 138, 69, 0.07) 0%, rgba(176, 138, 69, 0.0666) 9.3%, rgba(176, 138, 69, 0.0578) 17.4%, rgba(176, 138, 69, 0.0454) 24.7%, rgba(176, 138, 69, 0.0315) 31.7%, rgba(176, 138, 69, 0.0181) 38.8%, rgba(176, 138, 69, 0.0073) 46.5%, rgba(176, 138, 69, 0.0009) 55.1%, rgba(176, 138, 69, 0) 60%),
+    radial-gradient(900px 700px at -10% 30%, rgba(23, 42, 74, 0.06) 0%, rgba(23, 42, 74, 0.0571) 8.5%, rgba(23, 42, 74, 0.0495) 15.9%, rgba(23, 42, 74, 0.0389) 22.7%, rgba(23, 42, 74, 0.027) 29.1%, rgba(23, 42, 74, 0.0155) 35.6%, rgba(23, 42, 74, 0.0062) 42.6%, rgba(23, 42, 74, 0.0008) 50.5%, rgba(23, 42, 74, 0) 55%);
 }
 /* L'header resta fuori: deve tenere sticky + z-50 di Tailwind, altrimenti questa regola
    (fuori dai layer, quindi più forte delle classi) lo rende "relative z-1" e il contenuto
@@ -175,6 +221,8 @@ svg.lucide {
 }
 .ticker-track {
   animation: tickerX 42s linear infinite;
+  /* Livello proprio sulla GPU: lo scorrimento resta fluido anche sui telefoni lenti. */
+  will-change: transform;
 }
 .ticker-track:hover,
 .ticker-mask:focus-within .ticker-track {
@@ -358,7 +406,7 @@ a, button, [role="button"], summary { touch-action: manipulation; -webkit-tap-hi
   color: #f4efe6;
   font-size: 12px;
   font-weight: 700;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(11, 20, 36, 0.35);
 }
 .vicini-etichetta.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #0b1424; }
 .vicini-etichetta.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #0b1424; }
