@@ -315,8 +315,8 @@ export function Switch({
       }`}
     >
       <span
-        className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-card shadow transition-all duration-300 ${
-          on ? "left-[22px]" : "left-[3px]"
+        className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-card shadow transition-transform duration-300 left-[3px] ${
+          on ? "translate-x-[19px]" : "translate-x-0"
         }`}
       />
     </button>
@@ -355,7 +355,7 @@ export function PageMast({
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
       
       <div className="relative mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
           {kicker}
         </p>
         <h1 className="mt-3 font-display text-[32px] font-semibold leading-[1.05] sm:mt-4 sm:text-5xl lg:text-[54px]">

@@ -96,7 +96,7 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
     <>
       <button
         onClick={() => setAperto(true)}
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-bronze-500 px-2 text-[14px] font-medium text-white transition hover:bg-bronze-600 active:scale-[0.98] lg:min-h-[40px]"
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-bronze-600 px-2 text-[14px] font-medium text-white transition hover:bg-bronze-700 active:scale-[0.98] lg:min-h-[40px]"
       >
         <IconaFiore size={16} /> Deponi un fiore
       </button>

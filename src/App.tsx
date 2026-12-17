@@ -379,7 +379,7 @@ function Shell() {
             <div className="flex items-center gap-2.5">
               <ViciniLogoPeople className="h-7 w-7" {...LOGO_SCURO} />
               <span className="font-display text-xl font-bold text-white">Vicini</span>
-              <span className="text-[10px] uppercase tracking-[0.22em] text-mist">Provincia di Modena</span>
+              <span className="text-[11px] uppercase tracking-[0.22em] text-mist">Provincia di Modena</span>
             </div>
             <p className="mt-3 text-[12.5px] leading-relaxed text-mist/90">
               Vicini è una bacheca digitale indipendente dedicata alla consultazione dei necrologi locali. Gli avvisi sono
@@ -391,7 +391,7 @@ function Shell() {
             </p>
             <button
               onClick={() => navigate("/accreditamento")}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-night-600 px-4 text-[12.5px] font-semibold text-bronze-300 transition hover:border-bronze-500 hover:text-bronze-200"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md py-2 text-left leading-snug border border-night-600 px-4 text-[12.5px] font-semibold text-bronze-300 transition hover:border-bronze-500 hover:text-bronze-200"
             >
               Sei un&apos;impresa funebre? Richiedi l&apos;accreditamento
             </button>
@@ -399,7 +399,7 @@ function Shell() {
 
           <div className="grid grid-cols-2 gap-8 text-[12.5px] sm:grid-cols-3">
             <div>
-              <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Sezioni</p>
+              <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-400">Sezioni</p>
               <ul className="space-y-1.5">
                 {NAV.map((t) => (
                   <li key={t.to}>
@@ -416,7 +416,7 @@ function Shell() {
               </ul>
             </div>
             <div>
-              <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Comuni</p>
+              <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-400">Comuni</p>
               <ul className="space-y-1.5">
                 {["Modena", "Nonantola", "Vignola", "Carpi", "Formigine", "Sassuolo"].map((c) => (
                   <li key={c}>
@@ -431,7 +431,7 @@ function Shell() {
               </ul>
             </div>
             <div>
-              <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">Contatti</p>
+              <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-400">Contatti</p>
               <ul className="space-y-1.5">
                 {REPERIBILITA && (
                   <li>

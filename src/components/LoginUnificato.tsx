@@ -113,7 +113,7 @@ export function LoginUnificato() {
             <button
               type="button"
               onClick={() => setTipoUtente('privato')}
-              className={`flex-1 py-3 px-4 rounded-md font-semibold transition-all ${
+              className={`flex-1 py-3 px-4 rounded-md font-semibold transition-colors ${
                 tipoUtente === 'privato'
                   ? 'bg-night-800 text-bronze-300 border-2 border-bronze-500 shadow-md'
                   : 'bg-paper border border-line text-ink-soft hover:border-bronze-500 hover:text-bronze-600'
@@ -125,7 +125,7 @@ export function LoginUnificato() {
             <button
               type="button"
               onClick={() => setTipoUtente('agenzia')}
-              className={`flex-1 py-3 px-4 rounded-md font-semibold transition-all ${
+              className={`flex-1 py-3 px-4 rounded-md font-semibold transition-colors ${
                 tipoUtente === 'agenzia'
                   ? 'bg-night-800 text-bronze-300 border-2 border-bronze-500 shadow-md'
                   : 'bg-paper border border-line text-ink-soft hover:border-bronze-500 hover:text-bronze-600'

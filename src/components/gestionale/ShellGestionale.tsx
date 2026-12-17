@@ -217,7 +217,7 @@ export function ShellGestionale({
           {!stretta && <span className="truncate">{v.etichetta}</span>}
           {stretta && <span className="sr-only">{v.etichetta}</span>}
           {!stretta && v.nota && !v.badge && (
-            <span className="ml-auto rounded border border-night-600 px-1 text-[9.5px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
+            <span className="ml-auto rounded border border-night-600 px-1 text-[11px] uppercase tracking-wider text-mist-dark">{v.nota}</span>
           )}
           {!stretta && <Badge n={v.badge ?? 0} />}
           {stretta && (v.badge ?? 0) > 0 && (
@@ -240,7 +240,7 @@ export function ShellGestionale({
           {!stretta && (
             <span className="min-w-0 leading-none">
               <span className="block font-display text-[22px] font-bold text-white">Vicini</span>
-              <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.24em] text-mist">{etichettaArea}</span>
+              <span className="mt-1 block text-[11px] font-semibold uppercase tracking-[0.24em] text-mist">{etichettaArea}</span>
             </span>
           )}
           {inCassetto && (
@@ -272,7 +272,7 @@ export function ShellGestionale({
               {stretta ? (
                 <div className="mx-3 mb-2 border-t border-night-800" aria-hidden="true" />
               ) : (
-                <p className="px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-mist-dark">{g.titolo}</p>
+                <p className="px-3 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-mist-dark">{g.titolo}</p>
               )}
               <ul className="space-y-0.5">{g.voci.map((v) => voce(v, stretta))}</ul>
             </div>
@@ -283,7 +283,7 @@ export function ShellGestionale({
                 <button
                   onClick={cambiaServizi}
                   aria-expanded={serviziVisibili}
-                  className="flex min-h-[36px] w-full items-center justify-between rounded-md px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-mist-dark hover:text-paper"
+                  className="flex min-h-[36px] w-full items-center justify-between rounded-md px-3 text-[11px] font-bold uppercase tracking-[0.2em] text-mist-dark hover:text-paper"
                 >
                   Servizi aggiuntivi
                   <ChevronDown size={14} className={`transition-transform ${serviziVisibili ? 'rotate-180' : ''}`} aria-hidden />

@@ -252,13 +252,13 @@ export function HomeAgenzia({
       <div className="order-1 mb-5 grid grid-cols-2 gap-3 lg:hidden">
         <button
           onClick={() => onNuovoManifesto(false)}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-night-800 px-2 text-[15px] font-medium text-white hover:bg-night-700"
+          className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-night-800 px-2 text-[14px] min-[360px]:text-[15px] font-medium text-white hover:bg-night-700"
         >
           <Plus size={18} aria-hidden /> Nuovo manifesto
         </button>
         <button
           onClick={() => onNuovoManifesto(true)}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-bronze-500 bg-white px-2 text-[15px] font-medium text-ink hover:bg-bronze-200/30"
+          className="flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-bronze-500 bg-white px-2 text-[14px] min-[360px]:text-[15px] font-medium text-ink hover:bg-bronze-200/30"
         >
           <IconaScansione size={18} className="text-bronze-600" aria-hidden /> Da epigrafe
         </button>

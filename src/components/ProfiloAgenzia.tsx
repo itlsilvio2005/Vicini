@@ -657,7 +657,7 @@ function Completezza({ percentuale, frase }: { percentuale: number; frase: strin
         aria-label="Scheda completata"
       >
         <div
-          className={`h-full rounded-full transition-all ${completa ? 'bg-green-600' : 'bg-bronze-500'}`}
+          className={`h-full rounded-full transition-colors ${completa ? 'bg-green-600' : 'bg-bronze-500'}`}
           style={{ width: `${percentuale}%` }}
         />
       </div>
