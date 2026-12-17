@@ -18,7 +18,6 @@ import {
   Phone,
   Mail,
   BellRing,
-  Flame,
   ArrowLeft,
   ArrowRight,
   CalendarClock,
@@ -38,7 +37,7 @@ import {
   type Manifesto,
 } from "./data";
 import { origineDaUrl, registraVisita } from "./lib/visite";
-import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, SFONDO_MAST, useToast } from "./lib";
+import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal, SectionHeading, useToast } from "./lib";
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -230,16 +229,14 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
   });
 
   return (
-    <div className="relative overflow-hidden bg-night-900 text-paper">
-      <div className="absolute inset-0" style={{ background: SFONDO_MAST }} aria-hidden="true" />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(97deg, #0b1424 0%, rgba(11,20,36,0.9) 45%, rgba(11,20,36,0.55) 72%, rgba(16,29,51,0.75) 100%), linear-gradient(to top, #0b1424 6%, transparent 50%)",
-        }}
-        aria-hidden="true"
-      />
+    <div
+      className="relative overflow-hidden text-paper"
+      style={{
+        // Solo un bagliore caldo in alto a destra, che sfuma prima di titolo e ricerca.
+        background:
+          "radial-gradient(ellipse 60% 55% at 100% 0%, rgba(201,163,90,0.30) 0%, rgba(201,163,90,0.11) 45%, transparent 75%), #0F1E36",
+      }}
+    >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
 
       <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-7 pt-7 sm:px-6 sm:pb-10 sm:pt-10 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
