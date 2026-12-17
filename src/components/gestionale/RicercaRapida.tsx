@@ -124,7 +124,7 @@ export function RicercaRapida({
             return (
               <li key={`${r.gruppo}-${r.id}`} role="option" aria-selected={i === indice}>
                 {intestazione && (
-                  <p className="px-4 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-faint">{intestazione}</p>
+                  <p className="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">{intestazione}</p>
                 )}
                 <button
                   data-indice={i}

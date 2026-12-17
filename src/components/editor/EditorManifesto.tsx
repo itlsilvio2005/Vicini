@@ -481,7 +481,7 @@ export function FormManifesto({
               {idSalvato ? 'Modifica manifesto' : 'Nuovo manifesto'}
             </h3>
             <p className="text-xs text-gray-500">
-              <span className={`mr-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase ${pubblicato ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
+              <span className={`mr-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${pubblicato ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
                 {pubblicato ? 'Pubblicato' : 'Bozza'}
               </span>
               {modificato ? 'Modifiche non salvate' : 'Tutto salvato'}
@@ -518,10 +518,11 @@ export function FormManifesto({
             type="button"
             onClick={() => inputOcr.current?.click()}
             disabled={ocrInCorso}
+            aria-label={ocrInCorso ? undefined : "Importa da epigrafe (AI OCR)"}
             className="flex min-h-[40px] min-w-0 items-center gap-2 whitespace-nowrap rounded-lg bg-night-900 px-3 text-[12.5px] font-bold text-bronze-300 hover:bg-night-800 disabled:opacity-60"
           >
             {ocrInCorso ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileScan className="h-4 w-4 shrink-0" />}
-            {ocrInCorso ? `Lettura in corso… ${progressoOcr}%` : 'Importa da epigrafe (AI OCR)'}
+            {ocrInCorso ? `Lettura in corso… ${progressoOcr}%` : (<><span className="sm:hidden">Da epigrafe (OCR)</span><span className="hidden sm:inline">Importa da epigrafe (AI OCR)</span></>)}
           </button>
           <input
             ref={inputOcr}

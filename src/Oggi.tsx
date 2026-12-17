@@ -41,7 +41,7 @@ export function Oggi() {
   };
 
   const chip = (attivo: boolean) =>
-    `rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
+    `rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors duration-200 ${
       attivo
         ? "border-night-800 bg-night-800 text-paper shadow-md"
         : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
@@ -144,7 +144,7 @@ function RigaFunerale({ m }: { m: Manifesto }) {
     <li className="flex gap-4 rounded-xl border border-line bg-card p-4 sm:p-5">
       <div className="w-16 shrink-0 text-center">
         <p className="font-display text-2xl font-semibold leading-none text-ink">{m.funerale.ora || "—"}</p>
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-bronze-700">ore</p>
+        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-bronze-700">ore</p>
       </div>
       <div className="min-w-0 flex-1 border-l border-line-soft pl-4">
         <Link to={`/manifesto/${m.id}`} className="link-rule font-display text-[20px] font-semibold leading-tight text-ink hover:text-bronze-700">

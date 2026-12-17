@@ -287,7 +287,7 @@ function BachecaBand({ manifesti, q, onQ }: { manifesti: Manifesto[]; q: string;
       {manifesti.length > 0 && schermoLargo && (
       <div className="relative border-t border-night-700 bg-night-950/85">
         <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6">
-          <p className="flex shrink-0 items-center gap-2 border-r border-night-700 py-2.5 pr-4 text-[10px] font-bold uppercase tracking-[0.2em] text-bronze-400">
+          <p className="flex shrink-0 items-center gap-2 border-r border-night-700 py-2.5 pr-4 text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-400">
             <BellRing size={13} /> Ultime pubblicazioni
           </p>
           <div className="ticker-mask relative flex-1 overflow-hidden" aria-hidden="true">
@@ -364,14 +364,14 @@ function SezioneAgenzie() {
       <div className="pointer-events-none h-px bg-gradient-to-r from-transparent via-bronze-500/70 to-transparent" />
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
         <div>
-          <p className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.26em] text-bronze-300">
             <Building2 size={13} className="text-bronze-400" />
             Per le imprese di onoranze funebri
           </p>
           <h2 id="titolo-area-agenzie" className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
             Gestisci i manifesti online in pochi minuti, mantenendo il pieno controllo.
           </h2>
-          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-mist">
+          <p className="mt-4 max-w-[65ch] text-[14px] leading-relaxed text-mist">
             Vicini nasce per affiancare le imprese del territorio nella pubblicazione digitale dei necrologi. Carichi il
             manifesto cartaceo o il PDF, verifichi i dati estratti in bozza e pubblichi un avviso ordinato, pronto da
             condividere con i familiari e dotato di moderazione integrata per i pensieri di cordoglio.
@@ -464,7 +464,7 @@ function CampoRicercaNome({ valore, onCambia }: { valore: string; onCambia: (v: 
             value={valore}
             onChange={(e) => onCambia(e.target.value)}
             placeholder="Cerca per nome o cognome…"
-            className="h-11 w-full rounded-md bg-transparent pl-3 pr-10 text-[16px] text-ink outline-none placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-bronze-300/60 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-md bg-transparent pl-3 pr-10 text-[16px] text-ink outline-none placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-bronze-600 [&::-webkit-search-cancel-button]:hidden"
           />
           {valore && (
             <button
@@ -591,7 +591,7 @@ export function Bacheca() {
             <Link
               to={`/bacheca${q ? `?q=${encodeURIComponent(q)}` : ""}`}
               aria-current={!comuneAttivo ? "page" : undefined}
-              className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
+              className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors duration-200 ${
                 !comuneAttivo
                   ? "border-night-800 bg-night-800 text-paper shadow-md"
                   : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
@@ -607,7 +607,7 @@ export function Bacheca() {
                   key={c}
                   to={`/bacheca/${slug(c)}${q ? `?q=${encodeURIComponent(q)}` : ""}`}
                   aria-current={attivo ? "page" : undefined}
-                  className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
+                  className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors duration-200 ${
                     attivo
                       ? "border-night-800 bg-night-800 text-paper shadow-md"
                       : "border-line bg-card text-ink-soft hover:border-bronze-500 hover:text-bronze-600"
@@ -623,7 +623,7 @@ export function Bacheca() {
                 <select
                   value=""
                   onChange={(e) => e.target.value && navigate(`/bacheca/${e.target.value}${q ? `?q=${encodeURIComponent(q)}` : ""}`)}
-                  className="h-[38px] cursor-pointer rounded-full border border-line-soft bg-transparent pl-4 pr-8 text-[13px] font-medium text-ink-soft transition hover:border-bronze-500"
+                  className="h-[38px] cursor-pointer rounded-full border border-line bg-card pl-4 pr-8 text-[13px] font-medium text-ink-soft transition hover:border-bronze-500"
                 >
                   <option value="">Altri comuni</option>
                   {COMUNI.filter((c) => (counts.get(c) ?? 0) === 0 && comuneAttivo !== c).map((c) => (
@@ -763,7 +763,7 @@ function ManifestoCard({
             <p className="flex items-start gap-2.5 text-[13px] leading-snug">
               <CalendarClock size={14} className="mt-0.5 shrink-0 text-bronze-600" />
               <span>
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-bronze-700">
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-bronze-700">
                   {svolta ? "Cerimonia (già svolta)" : "Cerimonia"}
                 </span>
                 <br />
@@ -775,7 +775,7 @@ function ManifestoCard({
             <p className="flex items-start gap-2.5 text-[12.5px] leading-snug text-ink-soft">
               <Clock size={14} className="mt-0.5 shrink-0 text-bronze-600/80" />
               <span>
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-faint">Camera ardente</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">Camera ardente</span>
                 <br />
                 {m.cameraArdente.luogo || m.cameraArdente.indirizzo}
                 {m.cameraArdente.orari && (
@@ -807,7 +807,7 @@ function ManifestoCard({
             {!m.cordogliNascosti ? (
             <button
               onClick={() => setCordoglioOpen(true)}
-              className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-night-700 bg-night-800 px-3 text-[12px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300 active:scale-[0.98]"
+              className="flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-center leading-tight border border-night-700 bg-night-800 px-3 text-[12px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300 active:scale-[0.98]"
             >
               <Heart size={13} /> Lascia un Pensiero
             </button>
@@ -844,7 +844,7 @@ function ManifestoCard({
           </div>
 
           <div
-            className={`grid transition-all duration-500 ease-out ${
+            className={`grid transition-[grid-template-rows,opacity,margin-top] duration-500 ease-out ${
               qrOpen ? "mt-3.5 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
             }`}
           >
@@ -872,7 +872,7 @@ function ManifestoCard({
             {agenzia.telefono && (
               <>
                 {" · "}
-                <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="text-bronze-600 hover:underline">
+                <a href={`tel:${agenzia.telefono.replace(/\s/g, "")}`} className="text-bronze-700 hover:underline">
                   {agenzia.telefono}
                 </a>
               </>
@@ -1297,7 +1297,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
               )}
             </ul>
             {eUuid(m.agenzia) && (
-              <Link to={`/agenzia/${m.agenzia}`} className="mt-3 inline-flex items-center gap-1 text-[14px] text-bronze-600 hover:underline">
+              <Link to={`/agenzia/${m.agenzia}`} className="mt-3 inline-flex items-center gap-1 text-[14px] text-bronze-700 hover:underline">
                 Scheda impresa <ArrowRight size={14} />
               </Link>
             )}
@@ -1401,7 +1401,7 @@ function InfoBlock({
               target="_blank"
               rel="noopener noreferrer nofollow"
               aria-label={`Indicazioni per ${label}. ${linkDiretto ? "Apri su Google Maps" : "Cerca su Google Maps"}`}
-              className="-my-2 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-[14px] text-bronze-600 hover:underline"
+              className="-my-2 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-[14px] text-bronze-700 hover:underline"
             >
               Indicazioni <ArrowRight size={13} aria-hidden />
             </a>

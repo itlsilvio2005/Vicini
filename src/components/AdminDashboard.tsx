@@ -203,7 +203,7 @@ export function AdminDashboard() {
       <section className="mb-8 rounded-xl border border-night-700 bg-night-900 p-5 text-paper shadow-md">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-bronze-300">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-bronze-300">
               Statistiche portale GDPR-safe
             </p>
             <h2 className="font-display text-2xl font-semibold text-paper">

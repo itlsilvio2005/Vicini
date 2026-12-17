@@ -471,7 +471,7 @@ function PrimoProfiloAgenzia({
           <button
             type="submit"
             disabled={salvataggio}
-            className="flex-1 rounded-lg bg-bronze-500 px-4 py-3 font-medium text-white hover:bg-bronze-600 disabled:opacity-60"
+            className="flex-1 rounded-lg bg-bronze-600 px-4 py-3 font-medium text-white hover:bg-bronze-700 disabled:opacity-60"
           >
             {salvataggio ? 'Salvataggio…' : 'Salva e continua'}
           </button>

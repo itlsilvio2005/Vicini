@@ -933,7 +933,7 @@ function Nucleo() {
                 <KeyRound size={18} />
               </span>
               <div>
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-bronze-300">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-bronze-300">
                   Il tuo Codice ID Personale
                 </p>
                 <h4 className="font-display text-xl font-semibold text-paper">Fatti aggiungere al Nucleo</h4>

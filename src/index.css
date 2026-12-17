@@ -28,7 +28,7 @@
   --color-bronze-300: #ddc38d;
   --color-bronze-400: #c7a262;
   --color-bronze-500: #b08a45;
-  --color-bronze-600: #94702f;
+  --color-bronze-600: #8a682a; /* era #94702f: 4,0:1 sulla carta, ora 4,55:1 */
   --color-bronze-700: #795a24;
 
   --color-warmnote: #8a6a35;
@@ -135,8 +135,17 @@ svg.lucide {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-bronze-500);
+  /* bronze-700 sulla carta: 5,6:1 (il bronze-500 di prima era 2,8:1, sotto il minimo 3:1). */
+  outline: 2px solid var(--color-bronze-700);
   outline-offset: 2px;
+}
+/* Sulle fasce scure (testata, hero, piè di pagina, barra laterale) l'anello resta chiaro: 10,8:1. */
+:where(.bg-night-950, .bg-night-900, .bg-night-800) :focus-visible {
+  outline-color: var(--color-bronze-300);
+}
+/* …ma un campo chiaro dentro una fascia scura (la ricerca nell'hero) torna all'anello scuro. */
+:where(.bg-night-950, .bg-night-900, .bg-night-800) :where(.bg-card, .bg-white, .bg-paper) :focus-visible {
+  outline-color: var(--color-bronze-700);
 }
 
 /* ---- layered paper texture over the whole site ---- */

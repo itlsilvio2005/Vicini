@@ -171,7 +171,7 @@ export function GruppoChatPensieri({ manifestoId, manifestoNome }: Props) {
           pensieri.map((pensiero) => (
             <div key={pensiero.id} className="bg-gray-50 rounded-lg p-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-bronze-500 rounded-full flex items-center justify-center text-white font-bold" aria-hidden="true">
+                <div className="w-10 h-10 bg-bronze-600 rounded-full flex items-center justify-center text-white font-bold" aria-hidden="true">
                   {pensiero.nome.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1">
@@ -239,7 +239,7 @@ export function GruppoChatPensieri({ manifestoId, manifestoNome }: Props) {
             <button
               type="submit"
               disabled={invio || !nuovoTesto.trim()}
-              className="px-6 py-3 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600 disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-3 bg-bronze-600 text-white rounded-lg font-medium hover:bg-bronze-700 disabled:opacity-50 flex items-center gap-2"
             >
               {invio ? <Loader2 className="animate-spin w-5 h-5" /> : (<><Send className="w-5 h-5" />Invia</>)}
             </button>
@@ -251,7 +251,7 @@ export function GruppoChatPensieri({ manifestoId, manifestoNome }: Props) {
       ) : (
         <div className="border-t border-gray-200 p-6 text-center">
           <p className="text-gray-600 mb-2">Accedi per lasciare un pensiero</p>
-          <a href="/login" className="inline-block px-6 py-2 bg-bronze-500 text-white rounded-lg font-medium hover:bg-bronze-600">
+          <a href="/login" className="inline-block px-6 py-2 bg-bronze-600 text-white rounded-lg font-medium hover:bg-bronze-700">
             Accedi
           </a>
         </div>
