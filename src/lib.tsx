@@ -377,13 +377,21 @@ export function PageMast({
 /* ================= Error boundary (l'anteprima non resta mai bianca) ================= */
 
 export class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
+  {
+    children: React.ReactNode;
+    /** Percorso della pagina racchiusa: l'errore occupa solo lo spazio della pagina e sparisce cambiando percorso. */
+    pagina?: string;
+  },
   { error: Error | null }
 > {
   state = { error: null as Error | null };
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  componentDidUpdate(prima: { pagina?: string }) {
+    if (this.state.error && prima.pagina !== this.props.pagina) this.setState({ error: null });
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
@@ -393,6 +401,27 @@ export class ErrorBoundary extends React.Component<
   }
 
   render() {
+    if (this.state.error && this.props.pagina !== undefined) {
+      return (
+        <div role="alert" className="mx-auto max-w-xl px-4 py-24 text-center">
+          <h1 className="font-display text-3xl font-semibold text-ink">Questa pagina non si è aperta</h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-ink-soft">
+            Si è verificato un errore imprevisto. Puoi ricaricare la pagina o continuare con il resto del sito.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => window.location.reload()}
+              className="min-h-[44px] rounded-md bg-night-800 px-5 text-sm font-bold text-paper transition hover:bg-night-700"
+            >
+              Ricarica la pagina
+            </button>
+            <a href="/bacheca" className="link-rule inline-flex min-h-[44px] items-center text-sm font-semibold text-bronze-700">
+              Vai ai necrologi
+            </a>
+          </div>
+        </div>
+      );
+    }
     if (this.state.error) {
       return (
         <div className="grid min-h-screen place-items-center bg-night-950 p-6 text-paper">
