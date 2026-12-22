@@ -53,7 +53,7 @@ import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { AvvisoTestuale, EpigrafeOriginale } from "./components/TestoManifesto";
 import { dataInLettere } from "./lib/dataFunerale";
 import { AvvisiComune } from "./components/AvvisiComune";
-import { usePensieriDi } from "./lib/pensieri";
+import { usePensieriDi, useUltimoPensiero } from "./lib/pensieri";
 import { filtroDatabase, nomeCorrisponde, paroleRicerca } from "./lib/ricercaNome";
 import { archiviatoLeggibile } from "./lib/profiloAgenzia";
 import { inBacheca, oggiRoma } from "./lib/dataFunerale";
@@ -753,7 +753,7 @@ const ManifestoCard = memo(function ManifestoCard({
   // QR e modulo del cordoglio si creano alla prima apertura e poi restano (il testo scritto non si perde).
   const [qrCreato, setQrCreato] = useState(false);
   const [cordoglioCreato, setCordoglioCreato] = useState(false);
-  const pensieriM = usePensieriDi(m);
+  const { ultimo, totale } = useUltimoPensiero(m);
   const agenzia = infoAgenzia(m);
   const svolta = cerimoniaSvolta(m.funeraleData);
   // Un clic sulla card (fuori da pulsanti e link) apre la pagina completa del manifesto.
@@ -819,12 +819,12 @@ const ManifestoCard = memo(function ManifestoCard({
             )}
           </div>
 
-          {!m.cordogliNascosti && pensieriM.length > 0 && (
+          {!m.cordogliNascosti && ultimo && (
             <blockquote className="mt-4 border-l-2 border-bronze-500 bg-paper px-3.5 py-2.5 text-[12.5px] italic leading-relaxed text-ink-soft">
-              <span className="virgoletta-aperta">«</span>{pensieriM[0].testo}»
+              <span className="virgoletta-aperta">«</span>{ultimo.testo}»
               <footer className="mt-1 text-[11px] not-italic text-ink-faint">
-                — {pensieriM[0].nome}, {pensieriM[0].quando} · {pensieriM.length}{" "}
-                {pensieriM.length === 1 ? "pensiero" : "pensieri"}
+                — {ultimo.nome}, {ultimo.quando} · {totale}{" "}
+                {totale === 1 ? "pensiero" : "pensieri"}
               </footer>
             </blockquote>
           )}

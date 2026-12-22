@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { AGENZIA, idManifesto, manifestiFinti, supabaseRegolabile, tornaSullaScheda } from './aiuti';
+import { AGENZIA, idManifesto, manifestiFinti, supabaseRegolabile, tornaSullaScheda, UTENTE } from './aiuti';
 
 // Fase 2, gruppo 2: caricamento e aggiornamento. Un test per ogni problema riprodotto nell'audit.
 
@@ -105,20 +105,64 @@ test('M4: cambiando periodo in fretta restano i numeri del periodo scelto', asyn
   await expect(page.getByTestId('kpi-visite').getByText(/^30$/)).toHaveCount(0);
 });
 
-test('M6: la campanella si aggiorna tornando sulla scheda e non apre connessioni in tempo reale', async ({ page }) => {
-  await page.clock.install();
+// Canale in tempo reale finto: accetta l'iscrizione e permette al test di mandare un avviso.
+async function tempoRealeFinto(page: Page) {
+  const stato = { iscrizioni: [] as any[], avvisa: () => {} };
+  await page.routeWebSocket(/test\.supabase\.co\/realtime/, (ws) => {
+    ws.onMessage((testo) => {
+      // Protocollo Phoenix: [join_ref, ref, topic, evento, dati]
+      const [join, ref, topic, evento, dati] = JSON.parse(String(testo));
+      const invia = (ev: string, payload: unknown, r: string | null = null) => ws.send(JSON.stringify([join, r, topic, ev, payload]));
+      if (evento !== 'phx_join') return invia('phx_reply', { status: 'ok', response: {} }, ref);
+      const cambi = (dati.config.postgres_changes as any[]).map((c, i) => ({ ...c, id: i + 1 }));
+      stato.iscrizioni.push(...cambi);
+      stato.avvisa = () =>
+        invia('postgres_changes', {
+          ids: [1],
+          data: { type: 'INSERT', schema: 'public', table: 'notifiche_nucleo', commit_timestamp: '2026-12-22T10:00:00Z', columns: [], record: {}, errors: null },
+        });
+      invia('phx_reply', { status: 'ok', response: { postgres_changes: cambi } }, ref);
+    });
+  });
+  return stato;
+}
+const AVVISO = { id: 'n1', titolo: 'Avviso', messaggio: 'Prova', manifesto_id: idManifesto(0), defunto_nome: 'Persona', comune: 'Modena', data_pubblicazione: '2026-12-22', letta: false, data_creazione: '2026-12-22T10:00:00Z' };
+
+test('campanella: un avviso nuovo compare subito, senza cambiare scheda né ricaricare', async ({ page }) => {
+  const canale = await tempoRealeFinto(page);
+  const finto = await supabaseRegolabile(page, { accesso: true });
+  await page.goto('/bacheca');
+  await expect.poll(() => canale.iscrizioni.length).toBe(1);
+  expect(canale.iscrizioni[0]).toMatchObject({ event: 'INSERT', table: 'notifiche_nucleo', filter: `user_id=eq.${UTENTE}` });
+  await expect.poll(() => finto.quante('notifiche_nucleo')).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  finto.risposte.notifiche_nucleo = [AVVISO];
+  canale.avvisa();
+  await expect(page.getByRole('banner').getByText('1', { exact: true })).toBeVisible();
+});
+
+test('campanella: chi non ha fatto l\'accesso non apre connessioni in tempo reale', async ({ page }) => {
   const prese: string[] = [];
   page.on('websocket', (w) => prese.push(w.url()));
+  await supabaseRegolabile(page);
+  await page.goto('/bacheca');
+  await expect(page.locator('article')).toHaveCount(3);
+  await page.waitForTimeout(500);
+  expect(prese).toEqual([]);
+});
+
+test('M6: la campanella si aggiorna tornando sulla scheda anche se il tempo reale non funziona', async ({ page }) => {
+  await page.clock.install();
+  await page.routeWebSocket(/test\.supabase\.co\/realtime/, (ws) => ws.close());
   const finto = await supabaseRegolabile(page, { accesso: true });
   await page.goto('/bacheca');
   await expect.poll(() => finto.quante('notifiche_nucleo')).toBeGreaterThan(0);
   const prima = finto.quante('notifiche_nucleo');
-  finto.risposte.notifiche_nucleo = [{ id: 'n1', titolo: 'Avviso', messaggio: 'Prova', manifesto_id: idManifesto(0), defunto_nome: 'Persona', comune: 'Modena', data_pubblicazione: '2026-12-22', letta: false, data_creazione: '2026-12-22T10:00:00Z' }];
+  finto.risposte.notifiche_nucleo = [AVVISO];
   await page.clock.fastForward('02:00');
   await tornaSullaScheda(page);
   await expect.poll(() => finto.quante('notifiche_nucleo')).toBeGreaterThan(prima);
   await expect(page.getByRole('banner').getByText('1', { exact: true })).toBeVisible();
-  expect(prese).toEqual([]);
 });
 
 test('B5: «Pubblica» e poi chiudi: l\'elenco mostra la bozza aggiornata', async ({ page }) => {
