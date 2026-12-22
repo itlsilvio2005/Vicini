@@ -49,3 +49,7 @@ create or replace function storage.protect_delete() returns trigger language plp
   end if; return null; end $$;
 drop trigger if exists protect_objects_delete on storage.objects;
 create trigger protect_objects_delete before delete on storage.objects for each statement execute function storage.protect_delete();
+-- Su Supabase la pubblicazione del tempo reale esiste già, vuota.
+do $$ begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if;
+end $$;

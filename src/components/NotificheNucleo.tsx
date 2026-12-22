@@ -48,14 +48,33 @@ export function useNotificheNucleo() {
 
     caricaNotifiche();
 
-    // Si ricontrolla tornando sulla scheda, al massimo una volta al minuto. Il canale in tempo reale è stato
-    // tolto: nel database le notifiche non vengono trasmesse, quindi teneva aperta una connessione per niente.
+    // In tempo reale: a ogni avviso nuovo si rilegge l'elenco. Si rilegge anche quando il canale si ricollega,
+    // perché gli avvisi arrivati mentre era caduto non vengono ritrasmessi.
+    let collegato = false;
+    const canale = supabase
+      .channel(`notifiche-nucleo-${utente.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifiche_nucleo', filter: `user_id=eq.${utente.id}` },
+        () => void caricaNotifiche(),
+      )
+      .subscribe((stato) => {
+        if (stato !== 'SUBSCRIBED') return;
+        if (collegato) void caricaNotifiche();
+        collegato = true;
+      });
+
+    // Di riserva, se il canale non funziona: tornando sulla scheda, al massimo una volta al minuto.
     let ultimo = Date.now();
-    return alRitorno(() => {
+    const smetti = alRitorno(() => {
       if (Date.now() - ultimo < 60_000) return;
       ultimo = Date.now();
       void caricaNotifiche();
     });
+    return () => {
+      smetti();
+      void supabase.removeChannel(canale);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [utente?.id]);
 

@@ -1,6 +1,6 @@
 import { MappaSuRichiesta } from './MappaSuRichiesta';
 import { lazyPagina } from "../lib/lazyPagina";
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, BadgeCheck, Building2, CheckCircle, ExternalLink, FileText, Globe, ImagePlus, KeyRound, Loader2, Lock,
@@ -162,11 +162,15 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
     const chiavi = Object.keys(errAgenzia) as (keyof ErroriProfilo)[];
     const chiaviFis = Object.keys(erroriFiscali) as (keyof DatiFiscali)[];
     if (chiavi.length > 0 || (puoVedereFiscali && chiaviFis.length > 0)) {
-      setEsito({ tipo: 'errore', testo: 'Correggi i campi evidenziati prima di salvare.' });
       const primo = chiavi[0] ?? chiaviFis[0];
       const schedaErrore: Scheda = chiavi[0] ? (CAMPI_SCHEDA[chiavi[0]] ?? 'contatti') : 'generale';
-      setScheda(schedaErrore);
-      setTimeout(() => document.getElementById(chiavi[0] ? `campo-${primo}` : `fiscale-${primo}`)?.focus(), 50);
+      // Il campo da correggere può stare in un'altra scheda: si mostra subito e ci si va subito.
+      // Con un'attesa il cursore si spostava mentre si stava già scrivendo in un altro campo.
+      flushSync(() => {
+        setEsito({ tipo: 'errore', testo: 'Correggi i campi evidenziati prima di salvare.' });
+        setScheda(schedaErrore);
+      });
+      document.getElementById(chiavi[0] ? `campo-${primo}` : `fiscale-${primo}`)?.focus();
       return;
     }
     setSalvataggio(true);

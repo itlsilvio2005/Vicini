@@ -1325,6 +1325,24 @@ test('gestione cordogli: KPI come filtri, ricerca, badge, azioni e stampa raccol
   expect(errori).toEqual([]);
 });
 
+test('dati aziendali: dopo un salvataggio rifiutato il cursore va subito sul campo da correggere e non salta mentre si scrive', async ({ page }) => {
+  await apriAreaAgenzia(page);
+  await page.goto('/dashboard-agenzia/dati-aziendali');
+  await page.getByLabel('Partita IVA').fill('12345678901');
+  const ragione = page.getByLabel('Ragione sociale');
+  const idRagione = await ragione.getAttribute('id');
+  // Nello stesso istante: Salva, poi l'utente passa a un altro campo.
+  const subito = await page.getByRole('button', { name: 'Salva', exact: true }).evaluate((b: HTMLElement, id) => {
+    b.click();
+    const attivo = document.activeElement?.id;
+    document.getElementById(id!)!.focus();
+    return attivo;
+  }, idRagione);
+  expect(subito).toBe('fiscale-partita_iva');
+  await page.waitForTimeout(200);
+  await expect(ragione).toBeFocused();
+});
+
 test('dati aziendali: dati fiscali riservati validati e salvati a parte, piano e accreditamento di sola lettura', async ({ page }) => {
   const errori = raccogliErrori(page);
   await apriAreaAgenzia(page);
