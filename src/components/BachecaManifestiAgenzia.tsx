@@ -6,6 +6,7 @@ import { IconaScansione } from './icone';
 import { useToast } from '../lib';
 import { contaPerStato, filtraManifesti, statoRiga, type OrdineElenco, type StatoElenco } from '../lib/cruscottoAgenzia';
 import { dataInLettere } from '../lib/dataFunerale';
+import { manifestiCambiati } from '../lib/manifesti';
 import { STATO_MANIFESTO, TitoloPagina } from './gestionale/ui';
 import { useConferma } from './gestionale/Conferma';
 import { KitFamiglia } from './KitFamiglia';
@@ -243,6 +244,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
       return;
     }
     aggiorna(m.id, { pubblicato: false });
+    manifestiCambiati();
     toast(`Manifesto di ${m.nome_defunto} ritirato: ora è una bozza.`);
   };
 

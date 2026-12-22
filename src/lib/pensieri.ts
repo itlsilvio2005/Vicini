@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Manifesto, Pensiero } from '../data';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { creaAggiornamento } from './aggiornamento';
 
 // Pensieri pubblici = SOLO quelli approvati dalla famiglia, dall'agenzia o
 // dall'amministratore (funzione pensieri_pubblici nel database).
@@ -8,13 +9,12 @@ import { isSupabaseConfigured, supabase } from './supabase';
 type PerManifesto = Record<string, Pensiero[]>;
 
 let store: PerManifesto = {};
-let caricato = false;
 const ascoltatori = new Set<() => void>();
 
-export async function ricaricaPensieri() {
-  if (!isSupabaseConfigured()) return;
+async function caricaPensieri(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return true;
   const { data, error } = await supabase.rpc('pensieri_pubblici');
-  if (error || !Array.isArray(data)) return;
+  if (error || !Array.isArray(data)) return false;
   const nuovo: PerManifesto = {};
   for (const r of data as { manifesto_id: string; nome: string; relazione: string | null; testo: string; creato_il: string }[]) {
     (nuovo[r.manifesto_id] ??= []).push({
@@ -26,7 +26,11 @@ export async function ricaricaPensieri() {
   }
   store = nuovo;
   ascoltatori.forEach((f) => f());
+  return true;
 }
+
+// Ogni card lo chiede: dopo un errore si aspetta un po' prima di riprovare.
+const aggiornamento = creaAggiornamento(caricaPensieri, { pausaErroreMs: 30_000 });
 
 /** Pensieri approvati del manifesto, più quelli dei manifesti di esempio. */
 export function usePensieriDi(m: Manifesto | undefined): Pensiero[] {
@@ -38,10 +42,7 @@ export function usePensieriDi(m: Manifesto | undefined): Pensiero[] {
     () => store,
   );
   useEffect(() => {
-    if (!caricato) {
-      caricato = true;
-      void ricaricaPensieri();
-    }
+    aggiornamento.seServe();
   }, []);
   if (!m) return [];
   return [...(snapshot[m.id] ?? []), ...m.pensieri];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   Loader2,
@@ -97,7 +97,10 @@ export function AdminDashboard() {
   const [agenziaPerManifesto, setAgenziaPerManifesto] = useState<string>('');
   const [agenziaGestioneManifesti, setAgenziaGestioneManifesti] = useState<string | null>(null);
 
+  // Solo l'ultima richiesta conta: una risposta lenta non copre il periodo scelto dopo.
+  const richiesta = useRef(0);
   const carica = useCallback(async () => {
+    const questa = ++richiesta.current;
     setCaricamento(true);
     setErrore('');
     const [a, r, s, av] = await Promise.all([
@@ -106,6 +109,7 @@ export function AdminDashboard() {
       supabase.rpc('admin_statistiche_sito', { p_giorni: periodo }),
       supabase.rpc('admin_iscritti_avvisi'),
     ]);
+    if (questa !== richiesta.current) return;
 
     if (a.error || r.error) {
       setErrore('Non riesco a caricare i dati agenzie. Controlla di aver eseguito lo script SQL su Supabase.');

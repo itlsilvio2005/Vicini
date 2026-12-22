@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, Eye, FileScan, Loader2, RotateC
 import { isSupabaseConfigured, supabase, type Manifesto } from '../../lib/supabase';
 import { useToast } from '../../lib';
 import { normalizzaLinkDiretta } from '../../lib/funerali';
+import { manifestiCambiati } from '../../lib/manifesti';
 import { comprimiImmagine } from '../../lib/immagini';
 import { CAMPI_OCR, analizzaTestoManifesto, type CampoOcr } from '../../lib/ocrManifesto';
 import {
@@ -95,6 +96,8 @@ export function FormManifesto({
   const [operatori, setOperatori] = useState<Operatore[]>([]);
   const [agenzia, setAgenzia] = useState<AgenziaAnteprima | null>(null);
   const haRecapiti = useRef(false);
+  // Vero appena qualcosa è stato scritto nel database: chiudendo, l'elenco dietro va ricaricato.
+  const scritto = useRef(false);
 
   const modificato = JSON.stringify(d) !== JSON.stringify(base.current);
 
@@ -390,6 +393,9 @@ export function FormManifesto({
       setIdSalvato(salvata.id);
     }
 
+    scritto.current = true;
+    if (pubblicato) manifestiCambiati();
+
     // Operatori assegnati: tabella riservata, mai nella riga pubblica.
     const riservati = riservatiDaDati(d);
     const haDati = riservati.operatori.length > 0;
@@ -435,9 +441,11 @@ export function FormManifesto({
     if (s) setDaPubblicare(s);
   };
 
+  // «Pubblica» salva prima di chiedere conferma: chi poi chiude deve ritrovare la bozza nell'elenco.
+  const esci = () => (scritto.current ? onSalvato() : onAnnullato());
   const chiudi = () => {
     if (modificato) setConfermaChiusura(true);
-    else onAnnullato();
+    else esci();
   };
 
   /* ---------- schermata ---------- */
@@ -684,7 +692,7 @@ export function FormManifesto({
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button type="button" onClick={() => setConfermaChiusura(false)} className="px-3 py-2 text-sm font-bold text-gray-600 hover:text-gray-900">Continua a modificare</button>
-              <button type="button" onClick={onAnnullato} className="rounded-lg bg-night-800 px-4 py-2 text-sm font-bold text-paper hover:bg-night-700">Chiudi</button>
+              <button type="button" onClick={esci} className="rounded-lg bg-night-800 px-4 py-2 text-sm font-bold text-paper hover:bg-night-700">Chiudi</button>
             </div>
           </div>
         </div>

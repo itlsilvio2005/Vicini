@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconaCandela, IconaScansione } from '../icone';
 import {
@@ -64,7 +64,10 @@ export function HomeAgenzia({
   const [passiAperti, setPassiAperti] = useState(false);
   const [cordogliPerManifesto, setCordogliPerManifesto] = useState<Record<string, number>>({});
 
+  // Solo l'ultima richiesta conta: cambiando periodo in fretta una risposta lenta non copre quella nuova.
+  const richiesta = useRef(0);
   const carica = useCallback(async () => {
+    const questa = ++richiesta.current;
     setNumeri(null);
     setConfronti({});
     setErrore(null);
@@ -78,6 +81,7 @@ export function HomeAgenzia({
       supabase.rpc('agenzia_andamento', { p_giorni: periodo * 2 }),
       conta(inizioPeriodo(periodo * 2)),
     ]);
+    if (questa !== richiesta.current) return;
     const riga = Array.isArray(andamento.data) ? andamento.data[0] : andamento.data;
     if (andamento.error || pubblicati.error) {
       setErrore('Non riesco a caricare i numeri. Riprova tra poco.');

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Ban, Building2, Check, CircleCheck, Clock, ExternalLink, HeartHandshake, Loader2, RefreshCw, RotateCcw,
   ScrollText, Search, ShieldAlert, Trash2, X, Inbox, UserPlus,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../lib';
+import { manifestiCambiati } from '../../lib/manifesti';
 import { Kpi, STATO_MANIFESTO, TitoloPagina, dataOra, statoManifesto } from '../gestionale/ui';
 import { MODULI, STATO_RICHIESTA, URGENZA, leggiModuli, type ChiaveModulo, type Moduli, type Richiesta } from '../agenzia/ServiziAgenzia';
 import { ErroriSito } from '../AdminDashboard';
@@ -364,14 +365,19 @@ export function ModerazioneAdmin() {
     });
   }, []);
 
+  // Solo l'ultima richiesta conta: cambiando filtro in fretta una risposta lenta non copre quella nuova.
+  const richiesta = useRef(0);
   const carica = useCallback(async () => {
+    const questa = ++richiesta.current;
     if (vista === 'manifesti') {
       setManifesti(null);
       const { data, error } = await supabase.rpc('admin_manifesti', { p_agenzia: agenzia || null, p_cerca: cerca.trim() || null, p_limite: 200 });
+      if (questa !== richiesta.current) return;
       setManifesti(error ? [] : ((data ?? []) as ManifestoAdmin[]));
     } else {
       setCordogli(null);
       const { data, error } = await supabase.rpc('admin_cordogli', { p_agenzia: agenzia || null, p_solo_in_attesa: soloAttesa, p_limite: 300 });
+      if (questa !== richiesta.current) return;
       setCordogli(error ? [] : ((data ?? []) as CordoglioAdmin[]));
     }
   }, [vista, agenzia, cerca, soloAttesa]);
@@ -397,6 +403,7 @@ export function ModerazioneAdmin() {
       return;
     }
     toast('Fatto. L’intervento è nel registro.');
+    manifestiCambiati();
     void carica();
   };
 

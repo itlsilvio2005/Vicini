@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { ArrowRight, CalendarClock, Loader2, MapPin, Navigation, Video } from "lucide-react";
 import { COMUNI, urlPubblico, type Manifesto } from "./data";
 import { PageMast } from "./lib";
-import { useManifesti } from "./lib/manifesti";
+import { ricaricaManifesti, useManifesti } from "./lib/manifesti";
 import { aggiungiGiorni, dataInLettere, oggiRoma } from "./lib/dataFunerale";
 import { funeraliDelGiorno } from "./lib/funerali";
 import { AvvisiComune } from "./components/AvvisiComune";
@@ -99,9 +99,16 @@ export function Oggi() {
         )}
 
         {stato === "errore" && (
-          <p role="alert" className="rounded-lg border border-dashed border-line bg-card p-10 text-center text-sm text-ink-faint">
+          <div role="alert" className="rounded-lg border border-dashed border-line bg-card p-10 text-center text-sm text-ink-faint">
             Non riusciamo a caricare i funerali in questo momento. Riprova tra poco.
-          </p>
+            <button
+              type="button"
+              onClick={() => void ricaricaManifesti()}
+              className="mx-auto mt-4 flex min-h-[44px] items-center rounded-md border border-line bg-paper px-5 font-semibold text-ink transition hover:border-bronze-500"
+            >
+              Riprova
+            </button>
+          </div>
         )}
 
         {stato === "ok" && visibili.length === 0 && (

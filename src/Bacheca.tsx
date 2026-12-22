@@ -42,7 +42,7 @@ import { Badge, Field, inputCls, Modal, ModalHeader, Monogram, QrVisual, Reveal,
 import { GRUPPO_PENSIERI_ABILITATO } from "./lib/flags";
 import { IconaLapide } from "./components/icone";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
-import { caricaManifesto, eUuid, infoAgenzia, useManifesti } from "./lib/manifesti";
+import { caricaManifesto, eUuid, infoAgenzia, ricaricaManifesti, useManifesti } from "./lib/manifesti";
 import { haCameraArdente, haCommiato } from "./lib/tappeManifesto";
 import { hrefTelefono } from "./lib/profiloAgenzia";
 import { cerimoniaSvolta } from "./lib/dataFunerale";
@@ -695,9 +695,16 @@ export function Bacheca() {
         )}
 
         {stato === "errore" && (
-          <p role="alert" className="rounded-lg border border-dashed border-line bg-card p-10 text-center text-sm text-ink-faint">
+          <div role="alert" className="rounded-lg border border-dashed border-line bg-card p-10 text-center text-sm text-ink-faint">
             Non riusciamo a caricare i manifesti in questo momento. Riprova tra poco oppure chiama la reperibilità.
-          </p>
+            <button
+              type="button"
+              onClick={() => void ricaricaManifesti()}
+              className="mx-auto mt-4 flex min-h-[44px] items-center rounded-md border border-line bg-paper px-5 font-semibold text-ink transition hover:border-bronze-500"
+            >
+              Riprova
+            </button>
+          </div>
         )}
 
         {stato === "ok" && !cercaAttiva && visibili.length === 0 && (
@@ -896,12 +903,13 @@ export function ManifestoDettaglio() {
   const navigate = useNavigate();
   // Anche i manifesti già usciti dalla bacheca (funerale passato) si aprono dal link.
   const { tutti, stato } = useManifesti();
-  // Se non è nell'elenco dei pubblicati si chiede quel solo manifesto: può essere archiviato
-  // (leggibile per 12 mesi dal funerale) oppure non più disponibile.
+  // Se non è (ancora) nell'elenco si chiede subito quel solo manifesto, senza aspettare tutti gli altri:
+  // chi apre un link ricevuto vede la pagina prima. Può anche essere archiviato (leggibile per 12 mesi
+  // dal funerale) oppure non più disponibile.
   const [singolo, setSingolo] = useState<{ id: string; m: Manifesto | null | "errore" } | null>(null);
 
   const dallElenco = tutti.find((x) => x.id === id);
-  const daCercare = !dallElenco && stato !== "caricamento" && eUuid(id);
+  const daCercare = !dallElenco && eUuid(id);
   useEffect(() => {
     if (!daCercare || !id || singolo?.id === id) return;
     let annullato = false;
@@ -914,7 +922,8 @@ export function ManifestoDettaglio() {
   }, [daCercare, id, singolo?.id]);
 
   const trovato = singolo && singolo.id === id && singolo.m && singolo.m !== "errore" ? singolo.m : undefined;
-  const m = dallElenco ?? trovato;
+  // Il singolo ha la precedenza: quando poi arriva l'elenco la pagina non cambia sotto gli occhi.
+  const m = trovato ?? dallElenco;
 
   // Conteggio anonimo delle aperture (Blocco 11). "?da=qr" / "?da=avviso" dicono da dove si arriva
   // e si tolgono dall'indirizzo, così chi copia il link dalla barra non gonfia i numeri del QR.
@@ -928,7 +937,9 @@ export function ManifestoDettaglio() {
   }, [idVisibile]);
 
   // Finché l'elenco o il singolo manifesto si stanno caricando non si manda via il visitatore.
-  if (!m && (stato === "caricamento" || (daCercare && singolo?.id !== id))) {
+  const singoloInArrivo = daCercare && singolo?.id !== id;
+  const elencoInArrivo = stato === "caricamento" && (!eUuid(id) || singolo?.m === "errore");
+  if (!m && (singoloInArrivo || elencoInArrivo)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-24 text-center text-sm text-ink-faint" role="status">
         <Loader2 className="mx-auto mb-3 animate-spin" size={22} />

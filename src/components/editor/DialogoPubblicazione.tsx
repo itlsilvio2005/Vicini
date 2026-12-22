@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { supabase, type Manifesto } from '../../lib/supabase';
 import { segnalaPubblicazione } from '../../lib/avvisi';
+import { manifestiCambiati } from '../../lib/manifesti';
 import { aggiungiGiorni, cerimoniaSvolta, oggiRoma } from '../../lib/dataFunerale';
 import { campiMancanti } from '../../lib/ocrManifesto';
 
@@ -49,6 +50,7 @@ export function DialogoPubblicazione({
     }
     // Avvisi a chi segue il comune (Blocco 10): non blocca e non mostra errori all'agenzia.
     segnalaPubblicazione();
+    manifestiCambiati();
     onPubblicato(data as Manifesto);
   };
 

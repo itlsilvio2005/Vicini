@@ -3,6 +3,7 @@ import { AGENZIE, MANIFESTI, type Manifesto } from '../data';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { segnalaErrore } from './errori';
 import { inBacheca, oggiRoma } from './dataFunerale';
+import { alRitorno, creaAggiornamento } from './aggiornamento';
 
 // ============================================================================
 // Fonte unica dei manifesti.
@@ -23,7 +24,6 @@ const USA_DEMO = import.meta.env.DEV && !isSupabaseConfigured();
 let corrente: Stato = USA_DEMO
   ? { manifesti: MANIFESTI, stato: 'ok' }
   : { manifesti: [], stato: 'caricamento' };
-let avviato = false;
 const ascoltatori = new Set<() => void>();
 
 function imposta(nuovo: Stato) {
@@ -132,12 +132,14 @@ const COLONNE_PUBBLICHE = [
   'camera_ardente_maps_url', 'mostra_epigrafe', 'cordogli_nascosti', 'omaggi_nascosti',
 ].join(',');
 
-export async function ricaricaManifesti(): Promise<void> {
-  if (USA_DEMO) return;
+async function caricaElenco(): Promise<boolean> {
+  if (USA_DEMO) return true;
   if (!isSupabaseConfigured()) {
     imposta({ manifesti: [], stato: 'errore' });
-    return;
+    return false;
   }
+  // Nuovo tentativo dopo un errore: si vede il caricamento, non il vecchio avviso.
+  if (corrente.stato === 'errore') imposta({ manifesti: [], stato: 'caricamento' });
   const { data, error } = await conRiprova(() =>
     supabase
       .from('manifesti')
@@ -152,10 +154,17 @@ export async function ricaricaManifesti(): Promise<void> {
     segnalaErrore('bacheca', error?.message ?? 'risposta non valida', error?.code);
     // Si tiene l'ultimo elenco buono, se c'è: meglio dati un po' vecchi di una bacheca vuota.
     imposta({ manifesti: corrente.manifesti, stato: corrente.manifesti.length ? 'ok' : 'errore' });
-    return;
+    return false;
   }
   imposta({ manifesti: data.map(daRiga), stato: 'ok' });
+  return true;
 }
+
+const aggiornamento = creaAggiornamento(caricaElenco);
+/** Richiede subito l'elenco (pulsante «Riprova»). */
+export const ricaricaManifesti = aggiornamento.ricarica;
+/** Dopo aver pubblicato, modificato o ritirato un manifesto: la bacheca si aggiorna alla prossima apertura. */
+export const manifestiCambiati = aggiornamento.scaduti;
 
 /**
  * Errori passeggeri della sessione (es. «JWT issued at future», PGRST303, registrato il 10/12 su /bacheca:
@@ -216,10 +225,8 @@ export function useManifesti(): Stato & { tutti: Manifesto[] } {
     () => corrente,
   );
   useEffect(() => {
-    if (!avviato) {
-      avviato = true;
-      void ricaricaManifesti();
-    }
+    aggiornamento.seServe();
+    return alRitorno(aggiornamento.seServe);
   }, []);
   return useMemo(() => {
     const oggi = oggiRoma();
