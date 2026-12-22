@@ -4,6 +4,7 @@ import { IconaCandela, IconaFiore } from './icone';
 import { Modal, ModalHeader, useToast } from '../lib';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { CampoTrappola, bersaglioBot } from './CampoTrappola';
+import { creaAggiornamento } from '../lib/aggiornamento';
 
 // Omaggi virtuali gratuiti: fiore bianco, rosa, candela. Nessun dato personale
 // obbligatorio. Si passa solo dalle funzioni deponi_omaggio / omaggi_conteggi
@@ -22,21 +23,24 @@ type Conteggi = Record<string, number>; // manifesto_id -> totale
 
 // ---- conteggi condivisi da tutte le card (una sola chiamata) ----
 let conteggi: Conteggi = {};
-let caricato = false;
 const ascoltatori = new Set<() => void>();
 const emetti = () => ascoltatori.forEach((f) => f());
 
-async function caricaConteggi() {
-  if (!isSupabaseConfigured()) return;
+async function caricaConteggi(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return true;
   const { data, error } = await supabase.rpc('omaggi_conteggi');
-  if (error || !Array.isArray(data)) return; // funzione non ancora creata: nessun conteggio
+  if (error || !Array.isArray(data)) return false; // funzione non ancora creata: nessun conteggio
   const nuovo: Conteggi = {};
   for (const r of data as { manifesto_id: string; totale: number | string }[]) {
     nuovo[r.manifesto_id] = (nuovo[r.manifesto_id] ?? 0) + Number(r.totale);
   }
   conteggi = nuovo;
   emetti();
+  return true;
 }
+
+// Ogni card lo chiede: dopo un errore si aspetta un po' prima di riprovare.
+const aggiornamento = creaAggiornamento(caricaConteggi, { pausaErroreMs: 30_000 });
 
 function useConteggio(id: string) {
   const snapshot = useSyncExternalStore(
@@ -47,10 +51,7 @@ function useConteggio(id: string) {
     () => conteggi,
   );
   useEffect(() => {
-    if (!caricato) {
-      caricato = true;
-      void caricaConteggi();
-    }
+    aggiornamento.seServe();
   }, []);
   return snapshot[id] ?? 0;
 }
@@ -82,7 +83,7 @@ export function OmaggiVirtuali({ id, nome }: { id: string; nome: string }) {
         toast(messaggioErrore(error.message));
         return;
       }
-      void caricaConteggi();
+      void aggiornamento.ricarica();
     } else {
       conteggi = { ...conteggi, [id]: (conteggi[id] ?? 0) + 1 };
       emetti();

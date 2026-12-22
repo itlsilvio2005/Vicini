@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import { alRitorno } from '../lib/aggiornamento';
 import { Bell, X, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -47,29 +48,16 @@ export function useNotificheNucleo() {
 
     caricaNotifiche();
 
-    // Ascolta in tempo reale le notifiche generate dal Trigger SQL di Supabase per questo utente
-    const subscription = supabase
-      .channel(`notifiche-user-${utente.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifiche_nucleo',
-          filter: `user_id=eq.${utente.id}`,
-        },
-        (payload) => {
-          const nuova = payload.new as Notifica;
-          setNotifiche((prev) => [nuova, ...prev.filter((n) => n.id !== nuova.id)]);
-          setNonLette((prev) => prev + 1);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(subscription);
-    };
-  }, [utente]);
+    // Si ricontrolla tornando sulla scheda, al massimo una volta al minuto. Il canale in tempo reale è stato
+    // tolto: nel database le notifiche non vengono trasmesse, quindi teneva aperta una connessione per niente.
+    let ultimo = Date.now();
+    return alRitorno(() => {
+      if (Date.now() - ultimo < 60_000) return;
+      ultimo = Date.now();
+      void caricaNotifiche();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [utente?.id]);
 
   const marcaComeLetta = async (notificaId: string) => {
     const { error } = await supabase

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Eye, FileText, Flower2, Loader2, MessageCircle, RefreshCw, TrendingUp, Trophy } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Kpi, TitoloPagina } from '../gestionale/ui';
@@ -117,10 +117,14 @@ export function ReportAgenzia() {
   const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState(false);
 
+  // Solo l'ultima richiesta conta: una risposta lenta non copre il periodo scelto dopo.
+  const richiesta = useRef(0);
   const carica = useCallback(async () => {
+    const questa = ++richiesta.current;
     setCaricamento(true);
     setErrore(false);
     const { data, error } = await supabase.rpc('agenzia_report', { p_giorni: giorni });
+    if (questa !== richiesta.current) return;
     const r = error ? null : leggiReport(data);
     if (!r) setErrore(true);
     setDati(r);
