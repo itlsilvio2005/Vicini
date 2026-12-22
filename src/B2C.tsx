@@ -44,7 +44,7 @@ import { Badge, Field, inputCls, Modal, ModalHeader, PageMast, Reveal, Switch, u
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { useAuth } from "./lib/auth";
 import { EliminaAccount } from "./components/EliminaAccount";
-import { PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, nomeAgenzia as nomeDaElenco } from "./lib/volonta";
+import { PREFISSI_RITO, PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, leggiPreferenzeRito, nomeAgenzia as nomeDaElenco } from "./lib/volonta";
 
 const nomeAgenzia = (id: string) => nomeDaElenco(id, AGENZIE);
 
@@ -150,6 +150,33 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
   const [riepilogo, setRiepilogo] = useState<VolontaSalvata | null>(null);
   const [salvata, setSalvata] = useState<VolontaSalvata | null>(null);
 
+  /** Riporta nel modulo le volontà salvate, comprese le scelte tenute nei dettagli del rito. */
+  const mostraNelModulo = (v: VolontaSalvata) => {
+    setSalvata(v);
+    setAgenzia(v.agenzia);
+    setRito(v.rito);
+    setDestinazione(v.destinazione);
+    if (v.trasporto) {
+      setTrasportoOn(true);
+      setTComune(v.trasporto.comune);
+      setTCitta(v.trasporto.citta);
+    }
+    if (v.rimpatrio) {
+      setRimpatrioOn(true);
+      setPaese(v.rimpatrio.paese);
+    }
+    const p = leggiPreferenzeRito(v.ritoDettagli);
+    setChiesa(p.chiesa);
+    setSala(p.sala);
+    setMoschea(p.moschea);
+    setGhusl(p.ghusl);
+    setVeglia(p.veglia);
+    setAbbigliamento(p.abbigliamento);
+    setMusica(p.musica);
+    setAllestimento(p.allestimento);
+    if (v.note) setNote(v.note);
+  };
+
   useEffect(() => {
     const caricaVolonta = async () => {
       if (isSupabaseConfigured() && utente) {
@@ -173,20 +200,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             note: data.note || undefined,
             salvataIl: new Date(data.updated_at).toLocaleDateString("it-IT"),
           };
-          setSalvata(v);
-          setAgenzia(v.agenzia);
-          setRito(v.rito);
-          setDestinazione(v.destinazione);
-          if (v.trasporto) {
-            setTrasportoOn(true);
-            setTComune(v.trasporto.comune);
-            setTCitta(v.trasporto.citta);
-          }
-          if (v.rimpatrio) {
-            setRimpatrioOn(true);
-            setPaese(v.rimpatrio.paese);
-          }
-          if (v.note) setNote(v.note);
+          mostraNelModulo(v);
         }
       } else {
         try {
@@ -196,20 +210,7 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
             const { nome: _n, email: _e, ...v } = JSON.parse(raw) as VolontaSalvata & { nome?: string; email?: string };
             void _n;
             void _e;
-            setSalvata(v);
-            setAgenzia(v.agenzia);
-            setRito(v.rito);
-            setDestinazione(v.destinazione);
-            if (v.trasporto) {
-              setTrasportoOn(true);
-              setTComune(v.trasporto.comune);
-              setTCitta(v.trasporto.citta);
-            }
-            if (v.rimpatrio) {
-              setRimpatrioOn(true);
-              setPaese(v.rimpatrio.paese);
-            }
-            if (v.note) setNote(v.note);
+            mostraNelModulo(v);
           }
         } catch {
           // ignora
@@ -218,7 +219,9 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
     };
 
     caricaVolonta();
-  }, [utente]);
+    // Solo al cambio di account: non deve mai riscrivere il modulo mentre lo si compila.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [utente?.id]);
 
   useEffect(() => {
     if (prefill) {
@@ -252,17 +255,23 @@ function Volonta({ prefill }: { prefill: { id: string; ts: number } | null }) {
 
     const dettagli: string[] = [];
     if (musulmano) {
-      dettagli.push(`Luogo di preghiera: ${moschea}`);
+      dettagli.push(PREFISSI_RITO.moschea + moschea);
       dettagli.push("Sepoltura: Reparto Islamico — Cimitero di San Cataldo");
-      dettagli.push(`Ghusl (lavaggio rituale): ${ghusl ? "richiesto" : "non richiesto"}`);
+      dettagli.push(PREFISSI_RITO.ghusl + (ghusl ? "richiesto" : "non richiesto"));
     }
     if (ortodosso) {
       dettagli.push("Celebrazione: Chiesa Ortodossa di San Demetrio — Via Stanislao Cannizzaro, 90");
-      dettagli.push(`Veglia funebre (parastas): ${veglia ? "richiesta" : "non richiesta"}`);
+      dettagli.push(PREFISSI_RITO.veglia + (veglia ? "richiesta" : "non richiesta"));
       dettagli.push("Cremazione non consentita dal rito");
     }
-    if (rito === "Cattolico" && chiesa) dettagli.push(`Chiesa: ${chiesa}`);
-    if (rito === "Civile" && sala) dettagli.push(`Sala: ${sala}`);
+    if (rito === "Cattolico" && chiesa) dettagli.push(PREFISSI_RITO.chiesa + chiesa);
+    if (rito === "Civile" && sala) dettagli.push(PREFISSI_RITO.sala + sala);
+    // Con il rimpatrio queste scelte non compaiono nel modulo, quindi non si salvano.
+    if (!rimpatrioOn) {
+      if (abbigliamento) dettagli.push(PREFISSI_RITO.abbigliamento + abbigliamento);
+      if (musica) dettagli.push(PREFISSI_RITO.musica + musica);
+      if (allestimento) dettagli.push(PREFISSI_RITO.allestimento + allestimento);
+    }
 
     const v: VolontaSalvata = {
       agenzia,

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase, isSupabaseConfigured, ProfiloUtente, Ruolo } from './supabase';
 
 // ============================================================================
@@ -40,6 +40,10 @@ function messaggioAuth(msg: string): string {
 }
 
 const MSG_NON_CONFIGURATO = 'Servizio non disponibile al momento. Riprova più tardi.';
+const MSG_PROFILO = 'Accesso riuscito, ma non riusciamo a caricare il tuo profilo. Riprova tra poco.';
+
+const stessoUtente = (a: UtenteAutenticato | null, b: UtenteAutenticato) =>
+  !!a && a.id === b.id && a.email === b.email && a.ruolo === b.ruolo && a.nome_completo === b.nome_completo;
 
 // ============================================================================
 // PROVIDER
@@ -49,6 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [utente, setUtente] = useState<UtenteAutenticato | null>(null);
   const [caricamento, setCaricamento] = useState(true);
   const supabaseAttivo = isSupabaseConfigured();
+  // Utente della sessione attuale: le risposte arrivate dopo un'uscita o un cambio di account si scartano.
+  const idSessione = useRef<string | null>(null);
+  // Lettura del profilo in corso: chi la chiede nello stesso momento aspetta la stessa risposta.
+  const letturaInCorso = useRef<{ id: string; esito: Promise<boolean> } | null>(null);
 
   useEffect(() => {
     if (!supabaseAttivo) {
@@ -70,20 +78,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Supabase attivo: controlla sessione
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        caricaProfilo(session.user.id);
-      } else {
-        setCaricamento(false);
-      }
-    });
-
-    // Listener per cambiamenti di autenticazione
+    // Il listener riceve subito la sessione già presente (evento INITIAL_SESSION), poi ogni cambiamento:
+    // ingresso, uscita, rinnovo e anche il ritorno sulla scheda del browser.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        caricaProfilo(session.user.id);
+        const id = session.user.id;
+        if (idSessione.current && idSessione.current !== id) {
+          setUtente(null);
+          setCaricamento(true);
+        }
+        void caricaProfilo(id);
       } else {
+        idSessione.current = null;
         setUtente(null);
         setCaricamento(false);
       }
@@ -92,7 +98,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [supabaseAttivo]);
 
-  async function caricaProfilo(userId: string) {
+  /** Carica il profilo; true se l'utente è pronto. Più richieste insieme per lo stesso utente fanno una sola chiamata. */
+  function caricaProfilo(userId: string): Promise<boolean> {
+    idSessione.current = userId;
+    if (letturaInCorso.current?.id === userId) return letturaInCorso.current.esito;
+    const esito = leggiProfilo(userId).finally(() => {
+      if (letturaInCorso.current?.esito === esito) letturaInCorso.current = null;
+    });
+    letturaInCorso.current = { id: userId, esito };
+    return esito;
+  }
+
+  async function leggiProfilo(userId: string): Promise<boolean> {
     try {
       const { data: profilo, error } = await supabase
         .from('profilo_utenti')
@@ -100,22 +117,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('id', userId)
         .single();
 
+      if (idSessione.current !== userId) return false;
       if (error || !profilo) {
         console.error('Errore caricamento profilo:', error);
-        setCaricamento(false);
-        return;
+        return false;
       }
 
-      setUtente({
+      const nuovo: UtenteAutenticato = {
         id: profilo.id,
         email: profilo.email,
         ruolo: profilo.ruolo,
         nome_completo: profilo.nome_completo,
-      });
+      };
+      // Stesso oggetto se non è cambiato nulla: tornando sulla scheda le pagine non ricaricano
+      // i dati sopra a quello che la persona sta scrivendo.
+      setUtente((prima) => (stessoUtente(prima, nuovo) ? prima : nuovo));
+      return true;
     } catch (err) {
       console.error('Errore caricamento profilo:', err);
+      return false;
     } finally {
-      setCaricamento(false);
+      if (idSessione.current === userId) setCaricamento(false);
     }
   }
 
@@ -156,9 +178,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Produzione senza Supabase configurato: rifiuta, non concedere mai accesso
     if (!supabaseAttivo) return { error: MSG_NON_CONFIGURATO };
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: messaggioAuth(error.message) };
-    return {};
+    // Si aspetta il profilo: senza, l'area riservata non vede ancora l'utente e rimanda al login.
+    return (await caricaProfilo(data.user.id)) ? {} : { error: MSG_PROFILO };
   }
 
   async function signup(

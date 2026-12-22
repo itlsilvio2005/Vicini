@@ -2,7 +2,7 @@
 // Si avvia con: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, nomeAgenzia } from '../src/lib/volonta.ts';
+import { PREFISSI_RITO, PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, leggiPreferenzeRito, nomeAgenzia } from '../src/lib/volonta.ts';
 
 const ELENCO = [
   { id: 'pecorari', nome: 'Onoranze Funebri Pecorari' },
@@ -32,4 +32,21 @@ test('rilettura: uuid di un\'agenzia non in elenco non diventa la prima agenzia 
 
 test('nome leggibile', () => {
   assert.equal(nomeAgenzia('pecorari', ELENCO), 'Onoranze Funebri Pecorari');
+});
+
+test('preferenze: quello che si salva nei dettagli si rilegge uguale', () => {
+  const righe = [
+    PREFISSI_RITO.moschea + 'Moschea Takwah', PREFISSI_RITO.ghusl + 'richiesto', PREFISSI_RITO.veglia + 'non richiesta',
+    PREFISSI_RITO.musica + 'Organista', PREFISSI_RITO.abbigliamento + 'Abito formale scuro', PREFISSI_RITO.allestimento + 'Fiori bianchi',
+  ];
+  assert.deepEqual(leggiPreferenzeRito(righe), {
+    chiesa: '', sala: '', moschea: 'Moschea Takwah', ghusl: true, veglia: false,
+    abbigliamento: 'Abito formale scuro', musica: 'Organista', allestimento: 'Fiori bianchi',
+  });
+});
+
+test('preferenze: senza dettagli (o con righe vecchie) resta tutto vuoto', () => {
+  const vuote = { chiesa: '', sala: '', moschea: '', ghusl: false, veglia: false, abbigliamento: '', musica: '', allestimento: '' };
+  assert.deepEqual(leggiPreferenzeRito(undefined), vuote);
+  assert.deepEqual(leggiPreferenzeRito(['Ghusl (lavaggio rituale): non richiesto', 'Altro']), vuote);
 });

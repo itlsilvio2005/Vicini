@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { lazyPagina } from "./lib/lazyPagina";
 import {
   BrowserRouter,
@@ -111,7 +111,7 @@ function Shell() {
     precaricaPagineMenu();
   }, []);
 
-  /* Ogni rotta aggiorna titolo, posizione di scroll e registra la visita anonima */
+  /* Ogni rotta aggiorna titolo e posizione di scroll */
   useEffect(() => {
     setMenuAperto(false);
     const segmento = location.pathname.split("/")[1] || "bacheca";
@@ -122,13 +122,17 @@ function Shell() {
     } catch {
       /* anteprime sandbox: ignora */
     }
-    try {
-      window.scrollTo({ top: 0 });
-    } catch {
-      window.scrollTo(0, 0);
-    }
+    // Con un'àncora (es. /privacy#cookie) è la pagina a portarsi sulla sezione giusta.
+    if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
-    // Tracciamento anonimo GDPR-safe per il pannello Admin (esclude le navigazioni dell'admin stesso)
+  /* Visita anonima GDPR-safe per il pannello Admin: una per pagina aperta, quando si sa se chi naviga è l'admin (escluso) */
+  const ultimaVisita = useRef("");
+  useEffect(() => {
+    if (authInCorso || ultimaVisita.current === location.pathname) return;
+    ultimaVisita.current = location.pathname;
+    const segmento = location.pathname.split("/")[1] || "bacheca";
     if (isSupabaseConfigured() && utente?.ruolo !== "admin" && segmento !== "admin" && segmento !== "anteprima-manifesto") {
       if (segmento === "manifesto") {
         supabase.rpc("registra_interazione", { p_evento: "apertura_manifesto" }).then(() => {});
@@ -136,7 +140,7 @@ function Shell() {
         supabase.rpc("registra_interazione", { p_evento: `visita_${segmento}` }).then(() => {});
       }
     }
-  }, [location.pathname, utente?.ruolo]);
+  }, [location.pathname, authInCorso, utente?.ruolo]);
 
   const scegliAgenzia = useCallback(
     (id: string) => {

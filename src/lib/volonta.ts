@@ -29,3 +29,45 @@ export function leggiAgenziaVolonta(
 
 /** Nome leggibile dell'agenzia scelta; mai un'agenzia "a caso" se l'id non è nell'elenco. */
 export const nomeAgenzia = (id: string, elenco: VoceElenco[]): string => elenco.find((a) => a.id === id)?.nome ?? "non indicata";
+
+/** Scelte del modulo che nel database stanno, una per riga, in volonta.dettagli_rito. */
+export interface PreferenzeRito {
+  chiesa: string;
+  sala: string;
+  moschea: string;
+  ghusl: boolean;
+  veglia: boolean;
+  abbigliamento: string;
+  musica: string;
+  allestimento: string;
+}
+
+/** Inizio di ogni riga: lo usano sia chi scrive sia chi rilegge, così le due parti non si scollano. */
+export const PREFISSI_RITO: Record<keyof PreferenzeRito, string> = {
+  chiesa: "Chiesa: ",
+  sala: "Sala: ",
+  moschea: "Luogo di preghiera: ",
+  ghusl: "Ghusl (lavaggio rituale): ",
+  veglia: "Veglia funebre (parastas): ",
+  abbigliamento: "Abbigliamento: ",
+  musica: "Musica: ",
+  allestimento: "Allestimenti: ",
+};
+
+/** Dalle righe salvate alle scelte del modulo; quello che manca resta vuoto. */
+export function leggiPreferenzeRito(dettagli: string[] = []): PreferenzeRito {
+  const valore = (campo: keyof PreferenzeRito) => {
+    const riga = dettagli.find((d) => d.startsWith(PREFISSI_RITO[campo]));
+    return riga ? riga.slice(PREFISSI_RITO[campo].length).trim() : "";
+  };
+  return {
+    chiesa: valore("chiesa"),
+    sala: valore("sala"),
+    moschea: valore("moschea"),
+    ghusl: valore("ghusl") === "richiesto",
+    veglia: valore("veglia") === "richiesta",
+    abbigliamento: valore("abbigliamento"),
+    musica: valore("musica"),
+    allestimento: valore("allestimento"),
+  };
+}
