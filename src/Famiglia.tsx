@@ -23,13 +23,18 @@ export function Famiglia() {
   const [salvando, setSalvando] = useState(false);
   const [erroreTesto, setErroreTesto] = useState('');
 
-  const carica = useCallback(async () => {
+  const caricaPensieri = useCallback(async () => {
     const { data, error } = await supabase.rpc('famiglia_pensieri', { p_token: token ?? '' });
-    if (error) {
+    if (error) return false;
+    setItems((data ?? []) as PensieroDaModerare[]);
+    return true;
+  }, [token]);
+
+  const carica = useCallback(async () => {
+    if (!(await caricaPensieri())) {
       setErrore(true);
       return;
     }
-    setItems((data ?? []) as PensieroDaModerare[]);
     // Dati del manifesto per ringraziamento e libro (Blocco 12): se mancano la moderazione funziona lo stesso.
     const r = await supabase.rpc('famiglia_manifesto', { p_token: token ?? '' });
     const riga = Array.isArray(r.data) ? (r.data[0] as DatiLibro | undefined) : undefined;
@@ -37,7 +42,7 @@ export function Famiglia() {
       setDati(riga);
       setTesto(riga.ringraziamento ?? '');
     }
-  }, [token]);
+  }, [token, caricaPensieri]);
 
   const salvaRingraziamento = async (nuovo: string) => {
     setErroreTesto('');
@@ -78,7 +83,8 @@ export function Famiglia() {
       return;
     }
     toast(azione === 'approva' ? 'Pensiero pubblicato sul manifesto.' : 'Pensiero eliminato.');
-    void carica();
+    // Solo i pensieri: il ringraziamento che la famiglia sta scrivendo non si tocca.
+    void caricaPensieri();
   };
 
   const nome = dati?.nome_defunto ?? items?.[0]?.nome_defunto;

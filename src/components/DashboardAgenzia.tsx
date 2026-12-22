@@ -55,6 +55,7 @@ export function DashboardAgenzia() {
   const [ruoloAg, setRuoloAg] = useState<RuoloImpresa>('titolare');
   const [estraneo, setEstraneo] = useState(false);
   const [caricamento, setCaricamento] = useState(true);
+  const [erroreCarico, setErroreCarico] = useState(false);
 
   const caricaAgenzia = useCallback(async () => {
     // Blocco 8: user_id non è leggibile dal client, la propria agenzia arriva da mia_agenzia().
@@ -62,7 +63,15 @@ export function DashboardAgenzia() {
       supabase.rpc('mia_agenzia').maybeSingle(),
       supabase.rpc('mia_configurazione_agenzia'),
     ]);
-    if (a.error) console.error('Errore caricamento agenzia:', a.error);
+    // Rete o server in errore non vuol dire "nessuna agenzia": si tiene quello che c'è già a schermo.
+    // PGRST202 = funzione di configurazione assente nel database: si va avanti senza moduli.
+    const errore = a.error ?? (c.error && c.error.code !== 'PGRST202' ? c.error : null);
+    setErroreCarico(!!errore);
+    if (errore) {
+      console.error('Errore caricamento agenzia:', errore);
+      setCaricamento(false);
+      return;
+    }
     setAgenzia((a.data as Agenzia | null) ?? null);
     // Blocco 14: stato (attiva/sospesa) e moduli. Se la funzione manca, si resta su "attiva" senza moduli.
     const conf =
@@ -116,6 +125,33 @@ export function DashboardAgenzia() {
           <button onClick={() => void handleLogout()} className="mt-6 rounded-md border border-line px-5 py-2.5 text-[14px] font-semibold text-ink">
             Esci
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (erroreCarico && !agenzia) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
+          <h1 className="font-display text-2xl font-semibold text-ink">Area agenzia non raggiungibile</h1>
+          <p className="mt-2 text-[14px] text-ink-soft">
+            Non riusciamo a caricare i dati della tua agenzia. Controlla la connessione e riprova: non è andato perso nulla.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              onClick={() => {
+                setCaricamento(true);
+                void caricaAgenzia();
+              }}
+              className="rounded-md bg-night-800 px-5 py-2.5 text-[14px] font-semibold text-paper"
+            >
+              Riprova
+            </button>
+            <button onClick={() => void handleLogout()} className="rounded-md border border-line px-5 py-2.5 text-[14px] font-semibold text-ink">
+              Esci
+            </button>
+          </div>
         </div>
       </div>
     );
