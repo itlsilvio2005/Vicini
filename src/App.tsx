@@ -30,11 +30,11 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { HelmetProvider } from "react-helmet-async";
 import { Bacheca, ManifestoDettaglio } from "./Bacheca";
-import { Privacy } from "./Privacy";
-import { Termini } from "./Termini";
-import { Famiglia } from "./Famiglia";
 import { NonTrovata } from "./NonTrovata";
 const AnteprimaManifesto = lazyPagina(() => import("./AnteprimaManifesto"), (m) => m.AnteprimaManifesto);
+const Privacy = lazyPagina(() => import("./Privacy"), (m) => m.Privacy);
+const Termini = lazyPagina(() => import("./Termini"), (m) => m.Termini);
+const Famiglia = lazyPagina(() => import("./Famiglia"), (m) => m.Famiglia);
 const Dpa = lazyPagina(() => import("./Dpa"), (m) => m.Dpa);
 const Accreditamento = lazyPagina(() => import("./Accreditamento"), (m) => m.Accreditamento);
 // Pagine del menu principale: piccole (2-12 KB compressi). Si scaricano in anticipo quando il browser
@@ -171,7 +171,9 @@ function Shell() {
   // Area agenzia e area super-admin hanno il loro guscio (barra laterale): niente intestazione e piè di pagina del sito.
   const areaGestionale = sezioneCorrente === "/dashboard-agenzia" || sezioneCorrente === "/admin" || sezioneCorrente === "/anteprima-manifesto";
 
+  // Se una pagina va in errore resta visibile il resto del sito e basta cambiare pagina per proseguire.
   const rotte = (
+    <ErrorBoundary pagina={location.pathname}>
       <Routes>
         <Route path="/" element={<Navigate to="/bacheca" replace />} />
         <Route
@@ -231,6 +233,7 @@ function Shell() {
         <Route path="/admin/:sezione" element={<AreaAdmin />} />
         <Route path="*" element={<NonTrovata />} />
       </Routes>
+    </ErrorBoundary>
   );
 
   if (areaGestionale) {

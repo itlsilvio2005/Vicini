@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import { MappaNonDisponibile, creaMappa } from './mappaBase';
 
 /**
  * Mappa con un solo segnaposto per la sede dell'agenzia.
@@ -25,17 +25,20 @@ export default function MappaSede({
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const spostaRef = useRef(onSposta);
   spostaRef.current = onSposta;
+  const [nonDisponibile, setNonDisponibile] = useState(false);
 
   useEffect(() => {
     if (!boxRef.current || mapRef.current) return;
-    maplibregl.setWorkerUrl('/assets/maplibre-gl-worker.mjs');
-    const map = new maplibregl.Map({
+    const map = creaMappa({
       container: boxRef.current,
-      style: 'https://tiles.openfreemap.org/styles/positron',
       center: [lng, lat],
       zoom: 15,
       attributionControl: { compact: true },
     });
+    if (!map) {
+      setNonDisponibile(true);
+      return;
+    }
     map.scrollZoom.disable();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     const marker = new maplibregl.Marker({ color: '#9a7434', draggable: !!spostaRef.current })
@@ -64,6 +67,8 @@ export default function MappaSede({
       mapRef.current?.easeTo({ center: [lng, lat] });
     }
   }, [lat, lng]);
+
+  if (nonDisponibile) return <MappaNonDisponibile altezza={altezza} />;
 
   return (
     <div

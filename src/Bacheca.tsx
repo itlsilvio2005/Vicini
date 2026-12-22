@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { memo, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { lazyPagina } from "./lib/lazyPagina";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -495,14 +495,30 @@ export function Bacheca() {
   const caricamento = stato === "caricamento";
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const q = params.get("q") ?? "";
+  // Quello che si scrive compare subito nel campo; elenco e indirizzo (?q=, da condividere) seguono
+  // appena il browser è libero, così la scrittura resta fluida anche con molti manifesti.
+  const qIndirizzo = params.get("q") ?? "";
+  const [testo, impostaQ] = useState(qIndirizzo);
+  const q = useDeferredValue(testo);
   const cercaAttiva = paroleRicerca(q).length > 0;
-  const impostaQ = (v: string) => {
-    const nuovi = new URLSearchParams(params);
-    if (v) nuovi.set("q", v);
-    else nuovi.delete("q");
-    setParams(nuovi, { replace: true, preventScrollReset: true });
-  };
+  const ultimoIndirizzo = useRef(qIndirizzo);
+  useEffect(() => {
+    // Indirizzo cambiato da fuori (tasto indietro, link): il campo lo segue.
+    if (qIndirizzo !== ultimoIndirizzo.current) {
+      ultimoIndirizzo.current = qIndirizzo;
+      impostaQ(qIndirizzo);
+      return;
+    }
+    if (testo === qIndirizzo) return;
+    const t = window.setTimeout(() => {
+      const nuovi = new URLSearchParams(params);
+      if (testo) nuovi.set("q", testo);
+      else nuovi.delete("q");
+      ultimoIndirizzo.current = testo;
+      setParams(nuovi, { replace: true, preventScrollReset: true });
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [testo, qIndirizzo, params, setParams]);
 
   const comuneAttivo = useMemo(() => {
     if (!comune) return null;
@@ -547,7 +563,7 @@ export function Bacheca() {
         <meta property="og:description" content={descrizionePagina} />
         <meta property="og:url" content={urlPagina} />
       </Helmet>
-      <BachecaBand manifesti={manifesti} q={q} onQ={impostaQ} />
+      <BachecaBand manifesti={manifesti} q={testo} onQ={impostaQ} />
 
       <div id="necrologi" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6">
         <div className="mb-8 flex items-center gap-3">
@@ -723,7 +739,8 @@ export function Bacheca() {
 
 /* ---------------- Card manifesto (compatta + accordion) ---------------- */
 
-function ManifestoCard({
+// memo: scrivendo nella ricerca si ridisegnano solo le card che entrano o escono, non tutte a ogni lettera.
+const ManifestoCard = memo(function ManifestoCard({
   m,
   delay,
 }: {
@@ -733,6 +750,9 @@ function ManifestoCard({
   const navigate = useNavigate();
   const [qrOpen, setQrOpen] = useState(false);
   const [cordoglioOpen, setCordoglioOpen] = useState(false);
+  // QR e modulo del cordoglio si creano alla prima apertura e poi restano (il testo scritto non si perde).
+  const [qrCreato, setQrCreato] = useState(false);
+  const [cordoglioCreato, setCordoglioCreato] = useState(false);
   const pensieriM = usePensieriDi(m);
   const agenzia = infoAgenzia(m);
   const svolta = cerimoniaSvolta(m.funeraleData);
@@ -756,7 +776,10 @@ function ManifestoCard({
                 {m.nome}
               </Link>
               <p className="mt-0.5 text-[13.5px] font-medium text-ink">
-                di anni {m.anni} · {m.nascita ? `${m.nascita} — ${m.morte}` : `† ${m.morte}`}
+                {[
+                  m.anni ? `di anni ${m.anni}` : null,
+                  m.nascita && m.morte ? `${m.nascita} — ${m.morte}` : m.morte ? `† ${m.morte}` : m.nascita || null,
+                ].filter(Boolean).join(" · ")}
               </p>
               <p className="mt-1 text-[13px] text-ink-soft">
                 {[m.comune, m.rito ? `Rito ${m.rito.toLowerCase()}` : null].filter(Boolean).join(" · ")}
@@ -813,7 +836,10 @@ function ManifestoCard({
           <div className="mt-2 flex items-center gap-2">
             {!m.cordogliNascosti ? (
             <button
-              onClick={() => setCordoglioOpen(true)}
+              onClick={() => {
+                setCordoglioCreato(true);
+                setCordoglioOpen(true);
+              }}
               className="flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-center leading-tight border border-night-700 bg-night-800 px-3 text-[12px] font-semibold text-paper transition hover:border-bronze-500 hover:text-bronze-300 active:scale-[0.98]"
             >
               <Heart size={13} /> Lascia un Pensiero
@@ -836,7 +862,10 @@ function ManifestoCard({
               className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-ink-soft transition hover:border-bronze-500 hover:text-bronze-600 active:scale-95"
             />
             <button
-              onClick={() => setQrOpen((v) => !v)}
+              onClick={() => {
+                setQrCreato(true);
+                setQrOpen((v) => !v);
+              }}
               aria-expanded={qrOpen}
               aria-label="Mostra QR code del manifesto"
               title="QR Code Manifesto"
@@ -856,7 +885,7 @@ function ManifestoCard({
             }`}
           >
             <div className="overflow-hidden">
-              <div className="flex items-center gap-4 rounded-lg border border-dashed border-bronze-500/60 bg-card p-3.5">
+              {qrCreato && <div className="flex items-center gap-4 rounded-lg border border-dashed border-bronze-500/60 bg-card p-3.5">
                 <QrVisual url={`${urlManifesto(m)}?da=qr`} />
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-bronze-700">QR Code Manifesto</p>
@@ -868,7 +897,7 @@ function ManifestoCard({
                   size={16}
                   className={`ml-auto shrink-0 text-ink-faint transition-transform duration-300 ${qrOpen ? "rotate-180" : ""}`}
                 />
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -891,10 +920,10 @@ function ManifestoCard({
         </p>
       </div>
 
-      <CordoglioModal manifesto={m} open={cordoglioOpen} onClose={() => setCordoglioOpen(false)} />
+      {cordoglioCreato && <CordoglioModal manifesto={m} open={cordoglioOpen} onClose={() => setCordoglioOpen(false)} />}
     </Reveal>
   );
-}
+});
 
 /* ---------------- Pagina completa manifesto (rotta SEO) ---------------- */
 

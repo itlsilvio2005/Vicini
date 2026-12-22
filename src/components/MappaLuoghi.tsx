@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { LocateFixed, Maximize2 } from "lucide-react";
 import type { Luogo } from "../data";
 import { CENTRO_MODENA, GEO, type GeoPoint } from "../geo";
 import { CAT_STYLES, htmlSegnaposto } from "../luoghiStile";
+import { MappaNonDisponibile, creaMappa } from "./mappaBase";
 
 // File separato e caricato solo dopo "Mostra la mappa": MapLibre pesa circa 1 MB (300 KB compressi)
 // e non deve rallentare l'apertura di /mappa, che mostra subito filtri ed elenco.
@@ -41,21 +41,28 @@ export default function MappaVettoriale({
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onSelezionaRef = useRef(onSeleziona);
   onSelezionaRef.current = onSeleziona;
+  const [nonDisponibile, setNonDisponibile] = useState(false);
+  // Inquadratura in attesa: mentre si scrive nella ricerca la mappa si muove una volta sola, alla fine.
+  const inquadraRef = useRef<number | undefined>(undefined);
 
   /* inizializzazione una sola volta */
   useEffect(() => {
     if (!boxRef.current || mapRef.current) return;
 
-    maplibregl.setWorkerUrl("/assets/maplibre-gl-worker.mjs");
-    const map = new maplibregl.Map({
+    const map = creaMappa({
       container: boxRef.current,
-      style: "https://tiles.openfreemap.org/styles/positron",
       center: [CENTRO_MODENA[1], CENTRO_MODENA[0]], // MapLibre usa [lng, lat]
       zoom: 12,
       attributionControl: { compact: true },
       // Rotella con Ctrl/⌘ su computer e due dita su telefono: la pagina continua a scorrere normalmente.
       cooperativeGestures: true,
     });
+
+    // Senza mappa restano l'elenco, la ricerca e le schede dei luoghi.
+    if (!map) {
+      setNonDisponibile(true);
+      return;
+    }
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     etichettaRef.current = new maplibregl.Popup({
@@ -78,9 +85,12 @@ export default function MappaVettoriale({
 
     mapRef.current = map;
     onPronta();
+    const segnaposto = markersRef.current;
     return () => {
+      window.clearTimeout(inquadraRef.current);
       map.remove();
       mapRef.current = null;
+      segnaposto.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -102,8 +112,16 @@ export default function MappaVettoriale({
     const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach(({ mk }) => mk.remove());
-    markersRef.current.clear();
+    // Si toccano solo i segnaposto che entrano o escono dal filtro: gli altri restano dove sono.
+    const presenti = markersRef.current;
+    const daMostrare = new Set(luoghi.filter((l) => GEO[l.id]).map((l) => l.id));
+    let cambiati = false;
+    presenti.forEach(({ mk }, id) => {
+      if (daMostrare.has(id)) return;
+      mk.remove();
+      presenti.delete(id);
+      cambiati = true;
+    });
 
     const bounds = new maplibregl.LngLatBounds();
     let count = 0;
@@ -113,6 +131,8 @@ export default function MappaVettoriale({
       if (!pos) return;
       count++;
       bounds.extend([pos.lng, pos.lat]);
+      if (presenti.has(l.id)) return;
+      cambiati = true;
 
       const el = document.createElement("button");
       el.type = "button";
@@ -134,16 +154,22 @@ export default function MappaVettoriale({
       // I punti più a sud stanno davanti: le gocce si coprono come su una mappa vera.
       el.dataset.z = String(Math.round((45 - pos.lat) * 10000));
       mk.getElement().style.zIndex = el.dataset.z;
-      markersRef.current.set(l.id, { mk, el });
+      presenti.set(l.id, { mk, el });
     });
 
     boundsRef.current = count > 0 ? bounds : null;
-    if (count === 1) {
-      const pos = GEO[luoghi.find((l) => GEO[l.id])!.id];
-      map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 700 });
-    } else if (count > 1) {
-      map.fitBounds(bounds, { padding: PADDING, maxZoom: 15, duration: 700 });
-    }
+    // Stessi luoghi in un altro ordine (es. per distanza): la visuale non si muove.
+    if (!cambiati) return;
+    window.clearTimeout(inquadraRef.current);
+    if (count === 0) return;
+    inquadraRef.current = window.setTimeout(() => {
+      if (count === 1) {
+        const pos = GEO[luoghi.find((l) => GEO[l.id])!.id];
+        map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 700 });
+      } else {
+        map.fitBounds(bounds, { padding: PADDING, maxZoom: 15, duration: 700 });
+      }
+    }, 300);
   }, [luoghi, mostraEtichetta]);
 
   /* volo sul luogo scelto, lasciando spazio alla scheda in basso */
@@ -151,6 +177,7 @@ export default function MappaVettoriale({
     if (!scelto || !mapRef.current) return;
     const pos = GEO[scelto.id];
     if (pos) {
+      window.clearTimeout(inquadraRef.current);
       mapRef.current.flyTo({
         center: [pos.lng, pos.lat],
         zoom: Math.max(mapRef.current.getZoom(), 15),
@@ -192,6 +219,15 @@ export default function MappaVettoriale({
     const b = boundsRef.current;
     if (map && b) map.fitBounds(b, { padding: PADDING, maxZoom: 15, duration: 700 });
   };
+
+  if (nonDisponibile) {
+    return (
+      <MappaNonDisponibile
+        className="h-[220px]"
+        nota="L'elenco dei luoghi funziona lo stesso: tocca un nome per l'indirizzo e le indicazioni stradali."
+      />
+    );
+  }
 
   return (
     <div className="relative z-10 isolate overflow-hidden rounded-xl border border-line shadow-sm">

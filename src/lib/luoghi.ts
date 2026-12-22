@@ -1,6 +1,6 @@
 import type { CatLuogo, Luogo } from '../data';
 import type { GeoPoint } from '../geo';
-import { nomeCorrisponde } from './ricercaNome.ts';
+import { nomeCorrisponde, paroleRicerca } from './ricercaNome.ts';
 
 /** Distanza in linea d'aria tra due punti, in metri (formula dell'emisenoverso). */
 export function distanzaM(a: GeoPoint, b: GeoPoint): number {
@@ -19,11 +19,11 @@ export function formattaDistanza(m: number): string {
   return `${Math.round(m / 1000)} km`;
 }
 
-/** Filtro per categoria e per testo (nome o indirizzo, senza accenti, parole a inizio parola). */
+/** Filtro per categoria e per testo (nome o indirizzo, senza accenti, parole a inizio parola). Con una sola lettera non si filtra ancora. */
 export function filtraLuoghi(luoghi: Luogo[], cat: CatLuogo | 'tutte', testo: string): Luogo[] {
-  const q = testo.trim();
+  const cerca = paroleRicerca(testo).length > 0;
   return luoghi.filter(
-    (l) => (cat === 'tutte' || l.categoria === cat) && (!q || nomeCorrisponde(`${l.nome} ${l.indirizzo}`, q)),
+    (l) => (cat === 'tutte' || l.categoria === cat) && (!cerca || nomeCorrisponde(`${l.nome} ${l.indirizzo}`, testo)),
   );
 }
 

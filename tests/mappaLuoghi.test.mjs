@@ -97,3 +97,10 @@ test('link diretti ?luogo=: forma lunga e breve', () => {
   assert.equal(luogoDaParametro(L, null), null);
   assert.equal(idBreve(L[1]), 'sancataldo');
 });
+
+test('ricerca: la prima lettera non svuota la mappa', () => {
+  const luoghi = [{ id: 'l-a', nome: 'Duomo', indirizzo: 'Corso Duomo', categoria: 'chiese' }];
+  assert.equal(filtraLuoghi(luoghi, 'tutte', 'x').length, 1);
+  assert.equal(filtraLuoghi(luoghi, 'tutte', 'xy').length, 0);
+  assert.equal(filtraLuoghi(luoghi, 'tutte', 'du').length, 1);
+});
