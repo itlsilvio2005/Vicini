@@ -229,6 +229,7 @@ export function Privacy() {
             <li><B>Vercel:</B> pubblicazione del sito (funzioni a Francoforte, rete di distribuzione globale).</li>
             <li><B>OpenFreeMap</B> e <B>Nominatim/OpenStreetMap:</B> mappe (solo dopo il tuo clic) e coordinate delle sedi delle agenzie.</li>
             <li><B>Google</B> e <B>Anthropic:</B> solo per l’assistente e le correzioni con intelligenza artificiale, con il tuo consenso o su richiesta dell’agenzia.</li>
+            <li><B>Google Calendar</B> (telefoni Android): solo se tocchi «Aggiungi al calendario»; riceve nome, orario e luogo della cerimonia.</li>
             <li><B>Servizi di notifica del browser</B> (Google, Apple, Mozilla, Microsoft): solo se attivi gli avvisi; il messaggio passa cifrato.</li>
             <li><B>Resend:</B> solo per l’email di avviso prima della cancellazione di un account inattivo.</li>
           </ul>
