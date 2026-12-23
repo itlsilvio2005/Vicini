@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarClock,
+  CalendarPlus,
   Loader2,
   ShieldCheck,
   Share2,
@@ -48,6 +49,7 @@ import { hrefTelefono } from "./lib/profiloAgenzia";
 import { cerimoniaSvolta } from "./lib/dataFunerale";
 import { nomeServizioDiretta } from "./lib/funerali";
 import { linkMaps } from "./lib/editorManifesto";
+import { linkCalendario } from "./lib/calendario";
 import { CampoTrappola, bersaglioBot } from "./components/CampoTrappola";
 import { OmaggiVirtuali } from "./components/OmaggiVirtuali";
 import { AvvisoTestuale, EpigrafeOriginale } from "./components/TestoManifesto";
@@ -1025,6 +1027,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
   const svolta = !archiviato && cerimoniaSvolta(m.funeraleData);
   const agenzia = infoAgenzia(m);
   const IconRito = m.rito === "Musulmano" ? MoonStar : Church;
+  const calendario = anteprima ? null : linkCalendario(m, urlManifesto(m), navigator.userAgent);
 
   return (
     <div>
@@ -1208,6 +1211,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
                 label: m.rito === "Musulmano" ? "Preghiera / Cerimonia" : "Funerale / Cerimonia",
                 rows: [`${m.funerale.giorno} · ore ${m.funerale.ora}`, m.funerale.luogo, m.funerale.indirizzo],
                 nota: m.funerale.dettagli,
+                calendario,
                 maps: m.mapsFunerale,
                 cerca: [m.funerale.luogo, m.funerale.indirizzo, m.funerale.indirizzo ? undefined : m.comune],
               },
@@ -1403,6 +1407,7 @@ function InfoBlock({
   rows,
   orari,
   nota,
+  calendario,
   maps,
   cerca,
   primo = false,
@@ -1413,6 +1418,8 @@ function InfoBlock({
   rows: (string | undefined)[];
   orari?: string;
   nota?: string;
+  /** Link «Aggiungi al calendario» (solo la cerimonia, se deve ancora svolgersi). */
+  calendario?: string | null;
   /** Link https a Google Maps (facoltativo). */
   maps?: string;
   /** Luogo e indirizzo: senza link incollato dall'agenzia si cerca questo su Google Maps. */
@@ -1450,6 +1457,15 @@ function InfoBlock({
         {testo && <p className="mt-0.5 text-[14px] leading-snug text-ink">{testo}</p>}
         {orari && <p className="mt-0.5 text-[14px] text-ink-soft">Orario: {orari}</p>}
         {nota && <p className="mt-1 text-[12.5px] italic leading-snug text-ink-faint">{nota}</p>}
+        {calendario && (
+          <a
+            href={calendario}
+            {...(calendario.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}
+            className="-mb-2 mt-1 inline-flex min-h-[40px] items-center gap-1.5 text-[14px] text-bronze-700 hover:underline"
+          >
+            <CalendarPlus size={15} aria-hidden /> Aggiungi al calendario
+          </a>
+        )}
       </div>
     </div>
   );
