@@ -10,6 +10,8 @@ import { CAT_STYLES, IconaCategoria, ORDINE_CATEGORIE } from "./luoghiStile";
 import { distanzaM, filtraLuoghi, formattaDistanza, idBreve, luogoDaParametro, ordinaPerDistanza } from "./lib/luoghi";
 
 import { Badge, Modal, ModalHeader, PageMast, Reveal } from "./lib";
+import { CambioIcona } from "./components/CambioIcona";
+import { useSfumaBordi } from "./lib/sfumaBordi";
 
 // MapLibre (circa 300 KB compressi) si scarica solo quando la mappa viene davvero aperta.
 const MappaVettoriale = lazyPagina(() => import("./components/MappaLuoghi"), (m) => m.default);
@@ -19,6 +21,7 @@ const CATEGORIE_VALIDE = new Set(CATEGORIE_LUOGHI.map((c) => c.id));
 /* ---------------- Pagina /mappa ---------------- */
 
 export function Luoghi() {
+  const sfumaCategorie = useSfumaBordi();
   const [params, setParams] = useSearchParams();
   const catParam = params.get("cat") as CatLuogo | "tutte" | null;
   const cat: CatLuogo | "tutte" = catParam && CATEGORIE_VALIDE.has(catParam) ? catParam : "tutte";
@@ -142,7 +145,8 @@ export function Luoghi() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Filtri per categoria: una riga scorrevole su telefono */}
         <div
-          className="nice-scroll -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          ref={sfumaCategorie}
+          className="sfuma-bordi nice-scroll -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           role="group"
           aria-label="Categorie di luoghi"
         >
@@ -465,7 +469,7 @@ function SchedaSullaMappa({
           title={copiato ? "Link copiato" : "Copia il link"}
           className="grid h-10 w-10 place-items-center rounded-md border border-line bg-paper text-ink-soft transition hover:border-bronze-500 hover:text-ink"
         >
-          {copiato ? <Check size={15} className="text-[#2e8159]" /> : <Link2 size={15} />}
+          <CambioIcona cambiata={copiato} prima={<Link2 size={15} />} dopo={<Check size={15} className="text-[#2e8159]" />} />
         </button>
       </div>
     </section>

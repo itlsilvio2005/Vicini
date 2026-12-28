@@ -112,7 +112,7 @@ export function GruppoChatPensieri({ manifestoId, manifestoNome }: Props) {
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-night-800 to-night-900 text-white p-6">
+      <div className="bg-linear-to-r/oklch from-night-800 to-night-900 text-white p-6">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <MessageCircle className="w-6 h-6" />

@@ -19,6 +19,7 @@ import { SchedaCerimonia } from './SchedaCerimonia';
 import { SchedaImmagini } from './SchedaImmagini';
 import { SchedaOpzioni, SchedaOperatori, type Operatore } from './SchedaOpzioniOperatori';
 import type { PropsScheda } from './campi';
+import { useSfumaBordi } from '../../lib/sfumaBordi';
 
 export interface OpzioneAgenzia {
   id: string;
@@ -66,6 +67,7 @@ export function FormManifesto({
   const base = useRef<DatiEditor>(iniziali);
   const [d, setD] = useState<DatiEditor>(iniziali);
   // Rosso sui campi obbligatori solo per un manifesto esistente o dopo aver provato a pubblicare: un modulo nuovo non parte tutto rosso.
+  const sfumaSchede = useSfumaBordi();
   const [mostraObbligatori, setMostraObbligatori] = useState(!!manifesto?.id);
   const [infoAperta, setInfoAperta] = useState(false);
   const [scheda, setScheda] = useState<IdScheda>('dati');
@@ -568,28 +570,30 @@ export function FormManifesto({
         )}
 
         {/* Schede */}
-        <div role="tablist" aria-label="Sezioni del manifesto" className="flex flex-none gap-1 overflow-x-auto border-b border-gray-200 bg-white px-3 pt-2 sm:px-5">
-          {SCHEDE.map((s) => {
-            const attiva = scheda === s.id;
-            const n = mancantiPerScheda(s.id);
-            return (
-              <button
-                key={s.id}
-                role="tab"
-                id={`scheda-${s.id}`}
-                aria-selected={attiva}
-                aria-controls="pannello-scheda"
-                type="button"
-                onClick={() => setScheda(s.id)}
-                className={`relative whitespace-nowrap rounded-t-lg border-x border-t px-4 py-2 text-sm font-semibold ${
-                  attiva ? 'border-gray-200 bg-white text-night-900 shadow-[0_2px_0_0_white]' : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
-              >
-                {s.etichetta}
-                {n > 0 && <span className={`ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold ${mostraObbligatori ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`} title={`${n} campi obbligatori da compilare`}>{n}</span>}
-              </button>
-            );
-          })}
+        <div className="flex-none border-b border-gray-200 bg-white">
+          <div ref={sfumaSchede} role="tablist" aria-label="Sezioni del manifesto" className="sfuma-bordi flex gap-1 overflow-x-auto px-3 pt-2 sm:px-5">
+            {SCHEDE.map((s) => {
+              const attiva = scheda === s.id;
+              const n = mancantiPerScheda(s.id);
+              return (
+                <button
+                  key={s.id}
+                  role="tab"
+                  id={`scheda-${s.id}`}
+                  aria-selected={attiva}
+                  aria-controls="pannello-scheda"
+                  type="button"
+                  onClick={() => setScheda(s.id)}
+                  className={`relative whitespace-nowrap rounded-t-lg border-x border-t px-4 py-2 text-sm font-semibold ${
+                    attiva ? 'border-gray-200 bg-white text-night-900 shadow-[0_2px_0_0_white]' : 'border-transparent text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  {s.etichetta}
+                  {n > 0 && <span className={`ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold ${mostraObbligatori ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`} title={`${n} campi obbligatori da compilare`}>{n}</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-white p-4 sm:p-6" role="tabpanel" id="pannello-scheda" aria-labelledby={`scheda-${scheda}`}>

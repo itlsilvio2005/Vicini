@@ -97,7 +97,7 @@ export function RicercaRapida({
 
   let gruppoPrecedente = '';
   return createPortal(
-    <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Ricerca rapida">
+    <div className="fixed inset-0 z-[95] flex items-start justify-center p-3 pt-[10dvh]" role="dialog" aria-modal="true" aria-label="Ricerca rapida">
       <div className="absolute inset-0 bg-night-950/60 backdrop-blur-[2px]" onClick={onChiudi} />
       <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-card shadow-2xl">
         <div className="flex items-center gap-2 border-b border-line-soft px-4">
@@ -114,7 +114,7 @@ export function RicercaRapida({
           {dati === null && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink-faint" />}
           <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[10px] font-semibold text-ink-faint sm:block">Esc</kbd>
         </div>
-        <ul ref={listaRef} className="nice-scroll max-h-[55vh] overflow-y-auto py-2" role="listbox">
+        <ul ref={listaRef} className="nice-scroll max-h-[55dvh] overflow-y-auto py-2" role="listbox">
           {risultati.length === 0 && (
             <li className="px-4 py-6 text-center text-[13px] text-ink-faint">Nessun risultato per «{testo}».</li>
           )}

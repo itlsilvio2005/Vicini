@@ -59,6 +59,7 @@ import { usePensieriDi, useUltimoPensiero } from "./lib/pensieri";
 import { filtroDatabase, nomeCorrisponde, paroleRicerca } from "./lib/ricercaNome";
 import { archiviatoLeggibile } from "./lib/profiloAgenzia";
 import { inBacheca, oggiRoma } from "./lib/dataFunerale";
+import { LogoImpresa } from "./components/LogoImpresa";
 
 // Gruppo Pensieri: caricato solo se il flag è attivo (spento per il pilota).
 const GruppoChatPensieri = GRUPPO_PENSIERI_ABILITATO
@@ -454,7 +455,7 @@ function CampoRicercaNome({ valore, onCambia }: { valore: string; onCambia: (v: 
       <label htmlFor="cerca-nome" className="sr-only">
         Cerca per nome
       </label>
-      <div className="flex items-stretch gap-1.5 rounded-lg bg-card p-1.5 shadow-lg shadow-night-950/30">
+      <div className="flex items-stretch gap-1.5 rounded-xl bg-card p-1.5 shadow-lg shadow-night-950/30">
         <div className="relative flex-1">
           <input
             id="cerca-nome"
@@ -768,7 +769,7 @@ const ManifestoCard = memo(function ManifestoCard({
   return (
     <Reveal as="article" delay={delay} className="flex">
       <div onClick={apri} className="card-lift group flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-line bg-card">
-        <div className="h-[3px] w-full bg-gradient-to-r from-bronze-600 via-bronze-400 to-bronze-600" />
+        <div className="h-[3px] w-full bg-linear-to-r/oklch from-bronze-600 via-bronze-400 to-bronze-600" />
 
         <div className="flex-1 px-5 pb-4 pt-5 sm:px-6">
           <div className="flex items-start gap-4">
@@ -1314,7 +1315,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
             {eUuid(m.agenzia) ? (
               <Link to={`/agenzia/${m.agenzia}`} className="group mt-1 flex items-center gap-3">
                 {agenzia.logo && (
-                  <img src={agenzia.logo} alt="" className="h-12 w-12 shrink-0 rounded-md border border-line bg-white object-contain p-0.5" />
+                  <LogoImpresa src={agenzia.logo} alt="" className="h-12 w-12 rounded-md border border-line p-0.5" />
                 )}
                 <span className="font-display text-[20px] font-semibold text-ink group-hover:text-bronze-700 group-hover:underline">
                   {agenzia.nome}
@@ -1352,7 +1353,7 @@ export function VistaManifesto({ m, anteprima = false }: { m: Manifesto; antepri
             <div className="hidden rounded-lg border border-line-soft bg-white p-5 lg:block">
               <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">QR Code Manifesto</p>
               <div className="mt-3 flex items-center gap-4">
-                <span className="rounded border border-line-soft p-1"><QrVisual url={`${urlManifesto(m)}?da=qr`} size={60} /></span>
+                <span className="rounded-lg border border-line-soft p-1"><QrVisual url={`${urlManifesto(m)}?da=qr`} size={60} /></span>
                 <p className="text-[14px] leading-snug text-ink-soft">Inquadra per visualizzare<br />dal cellulare</p>
               </div>
             </div>

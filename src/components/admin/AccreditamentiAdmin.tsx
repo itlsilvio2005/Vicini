@@ -301,7 +301,7 @@ export function AccreditamentiAdmin({ onNaviga, onCambio }: { onNaviga: (s: stri
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
+        <div className="flex flex-wrap gap-1 angoli-annidati border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
           {FILTRI.map((f) => (
             <button
               key={f.id}

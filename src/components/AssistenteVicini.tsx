@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Send, X } from 'lucide-react';
 import { DOMANDE_RAPIDE, rispondi, Risposta, usaIntelligenzaArtificiale } from '../lib/assistente';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { useSfumaBordi } from '../lib/sfumaBordi';
 
 interface Messaggio {
   da: 'utente' | 'bot';
@@ -20,6 +21,7 @@ const BENVENUTO: Messaggio = {
 };
 
 export function AssistenteVicini() {
+  const sfumaDomande = useSfumaBordi();
   const [aperto, setAperto] = useState(false);
   // Aperto anche dal menu del sito e dal piè di pagina (sul telefono il pulsante flottante non c'è).
   useEffect(() => {
@@ -142,7 +144,7 @@ export function AssistenteVicini() {
           role="dialog"
           aria-label="Assistente di Vicini"
           style={mobile && vista ? { height: vista.h, top: vista.top } : undefined}
-          className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:top-auto sm:h-auto sm:max-h-[80vh] sm:w-[24rem] sm:rounded-2xl sm:border sm:border-line"
+          className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:top-auto sm:h-auto sm:max-h-[80dvh] sm:w-[24rem] sm:rounded-2xl sm:border sm:border-line"
         >
           <div className="flex shrink-0 items-center justify-between bg-night-800 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-paper sm:pt-3">
             <div>
@@ -203,16 +205,18 @@ export function AssistenteVicini() {
           )}
 
           {!compatto && suggerite.length > 0 && (
-            <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-line-soft px-3 py-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-              {suggerite.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => invia(q)}
-                  className="min-h-[36px] shrink-0 whitespace-nowrap rounded-full border border-line bg-paper px-3.5 py-1.5 text-[13px] text-ink-soft hover:border-bronze-500 hover:text-bronze-700 sm:whitespace-normal sm:text-xs"
-                >
-                  {q}
-                </button>
-              ))}
+            <div className="shrink-0 border-t border-line-soft">
+              <div ref={sfumaDomande} className="sfuma-bordi flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+                {suggerite.map((q) => (
+                  <button
+                    key={q}
+                    onClick={() => invia(q)}
+                    className="min-h-[36px] shrink-0 whitespace-nowrap rounded-full border border-line bg-paper px-3.5 py-1.5 text-[13px] text-ink-soft hover:border-bronze-500 hover:text-bronze-700 sm:whitespace-normal sm:text-xs"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

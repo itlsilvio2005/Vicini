@@ -14,6 +14,7 @@ import {
 } from "./lib/profiloAgenzia";
 import { oggiRoma } from "./lib/dataFunerale";
 import { Monogram } from "./lib";
+import { LogoImpresa } from "./components/LogoImpresa";
 
 interface SedePubblica {
   nome: string;
@@ -186,11 +187,7 @@ export function AgenziaPubblica() {
         <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             {a.logo_url ? (
-              <img
-                src={a.logo_url}
-                alt={`Logo di ${a.nome}`}
-                className="h-24 w-24 shrink-0 rounded-xl border border-bronze-500/40 bg-white object-contain p-1.5"
-              />
+              <LogoImpresa src={a.logo_url} alt={`Logo di ${a.nome}`} className="h-24 w-24 rounded-xl border border-bronze-500/40 p-1.5" />
             ) : (
               <Monogram initials={iniziali(a.nome)} size={92} />
             )}
