@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AlertTriangle, ChevronDown, Copy, Download, FileImage, Printer, Send } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Copy, Download, FileImage, Printer, Send } from 'lucide-react';
 import { urlPubblico } from '../data';
+import { CambioIcona } from './CambioIcona';
 
 interface Props {
   manifestoId: string;
@@ -172,7 +173,7 @@ ${svgQr()}
             <p className="break-all font-mono text-xs text-gray-500">{url}</p>
             <div className="flex flex-wrap gap-2">
               <button onClick={copia} className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:border-bronze-500">
-                <Copy className="h-4 w-4" /> {copiato ? 'Copiato' : 'Copia link'}
+                <CambioIcona cambiata={copiato} prima={<Copy className="h-4 w-4" />} dopo={<Check className="h-4 w-4 text-green-700" />} /> {copiato ? 'Copiato' : 'Copia link'}
               </button>
               <button onClick={whatsapp} className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:border-bronze-500">
                 <Send className="h-4 w-4" /> Invia alla famiglia

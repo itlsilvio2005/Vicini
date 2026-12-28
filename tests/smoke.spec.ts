@@ -1005,10 +1005,10 @@ test('report con pochi dati: stato vuoto pulito, senza grafico rotto', async ({ 
 
 test('anniversari: elenco dei prossimi 30 giorni e bozza precompilata, non pubblicata', async ({ page }) => {
   const errori = raccogliErrori(page);
-  const anno = Number(isoTraGiorni(0).slice(0, 4));
   const tra = (g: number, anniFa: number) => {
-    const [, m, d] = isoTraGiorni(g).split('-');
-    return `${anno - anniFa}-${m}-${d}`;
+    // L'anno è quello della data, non di oggi: a fine dicembre «tra 5 giorni» è già l'anno dopo.
+    const [a, m, d] = isoTraGiorni(g).split('-');
+    return `${Number(a) - anniFa}-${m}-${d}`;
   };
   const scritture: string[] = [];
   await apriAreaAgenzia(page, {

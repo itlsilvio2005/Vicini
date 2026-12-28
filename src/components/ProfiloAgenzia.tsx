@@ -22,6 +22,8 @@ import {
   payloadProfilo, percorsoDaUrl, percorsoImmagine, profiloModificato, validaProfilo,
   type DatiProfilo, type ErroriProfilo,
 } from '../lib/profiloAgenzia';
+import { useSfumaBordi } from '../lib/sfumaBordi';
+import { LogoImpresa } from './LogoImpresa';
 
 const MappaSede = lazyPagina(() => import('./MappaSede'), (m) => m.default);
 
@@ -73,6 +75,7 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
   const [dati, setDati] = useState<DatiProfilo>(() => daAgenzia(agenzia));
   const [immagini, setImmagini] = useState({ logo_url: agenzia.logo_url, foto_sede_url: agenzia.foto_sede_url });
   const [toccati, setToccati] = useState<Set<keyof DatiProfilo>>(new Set());
+  const sfumaSchede = useSfumaBordi();
   const [tentato, setTentato] = useState(false);
   const [salvataggio, setSalvataggio] = useState(false);
   const [esito, setEsito] = useState<Esito>(null);
@@ -228,8 +231,8 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
     <div className="mx-auto max-w-3xl pb-28">
       {/* Banner di intestazione: sola lettura */}
       <header className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-card p-4 sm:p-5" data-testid="banner-azienda">
-        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-white">
-          {immagini.logo_url ? <img src={immagini.logo_url} alt="Logo dell'impresa" className="h-full w-full object-contain p-1" /> : <Building2 className="h-7 w-7 text-gray-300" aria-hidden="true" />}
+        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-paper">
+          {immagini.logo_url ? <LogoImpresa src={immagini.logo_url} alt="Logo dell'impresa" className="h-full w-full p-1" /> : <Building2 className="h-7 w-7 text-gray-300" aria-hidden="true" />}
         </div>
         <div className="min-w-[11rem] flex-1">
           <h2 className="truncate font-display text-2xl font-semibold text-ink">{nomeBanner || 'Impresa'}</h2>
@@ -252,20 +255,22 @@ export function ProfiloAgenzia({ agenzia, onAggiornato, onModificheNonSalvate, p
 
       <Completezza percentuale={completezza.percentuale} frase={fraseCompletezza(completezza)} />
 
-      <div role="tablist" aria-label="Sezioni dei dati aziendali" className="mb-5 flex gap-1 overflow-x-auto rounded-lg border border-line bg-card p-1">
-        {SCHEDE.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            id={`scheda-${t.id}`}
-            aria-selected={scheda === t.id}
-            aria-controls={`pannello-${t.id}`}
-            onClick={() => setScheda(t.id)}
-            className={`min-h-[44px] flex-1 whitespace-nowrap rounded-md px-4 text-[13.5px] font-semibold transition-colors ${scheda === t.id ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'}`}
-          >
-            {t.etichetta}
-          </button>
-        ))}
+      <div className="mb-5 overflow-hidden rounded-xl border border-line bg-card">
+        <div ref={sfumaSchede} role="tablist" aria-label="Sezioni dei dati aziendali" className="sfuma-bordi angoli-annidati flex gap-1 overflow-x-auto p-1">
+          {SCHEDE.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              id={`scheda-${t.id}`}
+              aria-selected={scheda === t.id}
+              aria-controls={`pannello-${t.id}`}
+              onClick={() => setScheda(t.id)}
+              className={`min-h-[44px] flex-1 whitespace-nowrap rounded-md px-4 text-[13.5px] font-semibold transition-colors ${scheda === t.id ? 'bg-night-800 text-paper' : 'text-ink-soft hover:text-ink'}`}
+            >
+              {t.etichetta}
+            </button>
+          ))}
+        </div>
       </div>
 
       {!puoModificareProfilo && (

@@ -12,6 +12,7 @@ import { useConferma } from './gestionale/Conferma';
 import { KitFamiglia } from './KitFamiglia';
 import { DialogoPubblicazione } from './editor/DialogoPubblicazione';
 import { FormManifesto } from './editor/EditorManifesto';
+import { useSfumaBordi } from '../lib/sfumaBordi';
 
 // Il modulo del manifesto (Fase 2) vive in ./editor; si riesporta da qui perché
 // pannello admin e dashboard agenzia lo importano da questo file.
@@ -148,6 +149,7 @@ const leggiStato = (v: string | null): StatoElenco =>
  * o comune, ordinamento, azioni con conferma nella pagina. Lo stato scelto resta nell'indirizzo (?stato=bozza).
  */
 export function BachecaManifestiAgenzia({ agenziaId }: Props) {
+  const sfumaStati = useSfumaBordi();
   const toast = useToast();
   const [chiedi, finestraConferma] = useConferma();
   const [parametri, setParametri] = useSearchParams();
@@ -318,7 +320,7 @@ export function BachecaManifestiAgenzia({ agenziaId }: Props) {
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center">
-            <div className="nice-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div ref={sfumaStati} className="sfuma-bordi nice-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div role="tablist" aria-label="Stato dei manifesti" className="inline-flex gap-1 whitespace-nowrap rounded-full border border-line bg-white p-1">
               {SCHEDE_STATO.map((s) => (
                 <button

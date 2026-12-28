@@ -9,6 +9,7 @@ import { manifestiCambiati } from '../../lib/manifesti';
 import { Kpi, STATO_MANIFESTO, TitoloPagina, dataOra, statoManifesto } from '../gestionale/ui';
 import { MODULI, STATO_RICHIESTA, URGENZA, leggiModuli, type ChiaveModulo, type Moduli, type Richiesta } from '../agenzia/ServiziAgenzia';
 import { ErroriSito } from '../AdminDashboard';
+import { useSfumaBordi } from '../../lib/sfumaBordi';
 
 /** Chiede una nota interna obbligatoria. null = annullato. */
 function chiediNota(domanda: string): string | null {
@@ -229,7 +230,7 @@ export function AgenzieAdmin() {
   return (
     <div>
       <TitoloPagina titolo="Gestione agenzie" sottotitolo="Accreditamento, sospensioni e moduli abilitati. Ogni azione finisce nel registro." />
-      <div className="mb-4 flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
+      <div className="mb-4 flex flex-wrap gap-1 angoli-annidati border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
         {(['tutte', 'in_attesa', 'attiva', 'sospesa', 'rifiutata'] as const).map((f) => (
           <button
             key={f}
@@ -427,7 +428,7 @@ export function ModerazioneAdmin() {
     <div>
       <TitoloPagina titolo="Moderazione e controllo" sottotitolo="Interventi rapidi su manifesti e cordogli di tutte le agenzie (richieste legali, GDPR, rimozioni urgenti)." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-lg border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
+        <div className="flex gap-1 angoli-annidati border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
           {(['manifesti', 'cordogli'] as const).map((v) => (
             <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)} className={`min-h-[36px] rounded-md px-3 ${vista === v ? 'bg-night-800 text-paper' : 'text-ink-soft'}`}>
               {v === 'manifesti' ? 'Manifesti' : 'Cordogli'}
@@ -570,7 +571,7 @@ export function RichiesteAdmin() {
   return (
     <div>
       <TitoloPagina titolo="Richieste servizi e supporto" sottotitolo="Attivazioni di moduli e ticket di assistenza inviati dalle agenzie." />
-      <div className="mb-4 flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
+      <div className="mb-4 flex flex-wrap gap-1 angoli-annidati border border-line bg-card p-1 text-[12.5px] font-semibold" role="tablist">
         {(['aperte', 'nuova', 'in_lavorazione', 'chiusa', 'tutte'] as const).map((f) => (
           <button key={f} role="tab" aria-selected={filtro === f} onClick={() => setFiltro(f)} className={`min-h-[36px] rounded-md px-3 ${filtro === f ? 'bg-night-800 text-paper' : 'text-ink-soft'}`}>
             {f === 'aperte' ? 'Aperte' : f === 'tutte' ? 'Tutte' : STATO_RICHIESTA[f].testo}
@@ -643,6 +644,7 @@ interface VoceLog {
 }
 
 export function AuditAdmin() {
+  const sfumaRegistro = useSfumaBordi();
   const [voci, setVoci] = useState<VoceLog[] | null>(null);
   useEffect(() => {
     void supabase.rpc('admin_log_azioni', { p_limite: 300 }).then(({ data, error }) => setVoci(error ? [] : ((data ?? []) as VoceLog[])));
@@ -656,29 +658,31 @@ export function AuditAdmin() {
       ) : voci.length === 0 ? (
         <p className="mb-8 text-[13px] text-ink-faint">Nessuna azione registrata.</p>
       ) : (
-        <div className="mb-10 overflow-x-auto rounded-xl border border-line bg-card">
-          <table className="w-full min-w-[640px] text-left text-[12.5px]">
-            <thead className="border-b border-line text-[11px] uppercase tracking-wider text-ink-faint">
-              <tr>
-                <th className="px-3 py-2">Quando</th>
-                <th className="px-3 py-2">Chi</th>
-                <th className="px-3 py-2">Azione</th>
-                <th className="px-3 py-2">Oggetto</th>
-                <th className="px-3 py-2">Nota</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-              {voci.map((v) => (
-                <tr key={v.id} data-testid="voce-log">
-                  <td className="whitespace-nowrap px-3 py-2 text-ink-faint">{dataOra(v.creato_il)}</td>
-                  <td className="px-3 py-2">{v.admin_email ?? '—'}</td>
-                  <td className="px-3 py-2 font-semibold text-ink">{v.azione.replace(/_/g, ' ')}</td>
-                  <td className="px-3 py-2 text-ink-soft">{v.descrizione ?? v.oggetto_id}</td>
-                  <td className="px-3 py-2 text-ink-soft">{v.nota ?? ''}</td>
+        <div className="mb-10 overflow-hidden rounded-xl border border-line bg-card">
+          <div ref={sfumaRegistro} className="sfuma-bordi overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[12.5px]">
+              <thead className="border-b border-line text-[11px] uppercase tracking-wider text-ink-faint">
+                <tr>
+                  <th className="px-3 py-2">Quando</th>
+                  <th className="px-3 py-2">Chi</th>
+                  <th className="px-3 py-2">Azione</th>
+                  <th className="px-3 py-2">Oggetto</th>
+                  <th className="px-3 py-2">Nota</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {voci.map((v) => (
+                  <tr key={v.id} data-testid="voce-log">
+                    <td className="whitespace-nowrap px-3 py-2 text-ink-faint">{dataOra(v.creato_il)}</td>
+                    <td className="px-3 py-2">{v.admin_email ?? '—'}</td>
+                    <td className="px-3 py-2 font-semibold text-ink">{v.azione.replace(/_/g, ' ')}</td>
+                    <td className="px-3 py-2 text-ink-soft">{v.descrizione ?? v.oggetto_id}</td>
+                    <td className="px-3 py-2 text-ink-soft">{v.nota ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
       <ErroriSito apertoAllInizio />

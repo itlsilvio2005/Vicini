@@ -105,7 +105,7 @@ export function GeneratoreQr({
     <Modal open={aperto} onClose={onChiudi} labelledBy="titolo-qr">
       <ModalHeader id="titolo-qr" title="Generatore QR code" sub="Creato nel tuo browser: nessun dato viene inviato." onClose={onChiudi} />
       <div className="space-y-4 px-6 py-5">
-        <div className="flex gap-1 rounded-lg border border-line bg-paper p-1" role="tablist">
+        <div className="flex gap-1 angoli-annidati border border-line bg-paper p-1" role="tablist">
           {schede.map((s) => (
             <button
               key={s.id}

@@ -239,7 +239,7 @@ function Shell() {
   if (areaGestionale) {
     return (
       <Suspense
-        fallback={<div className="flex min-h-screen items-center justify-center text-sm text-ink-faint" role="status">Caricamento…</div>}
+        fallback={<div className="flex min-h-dvh items-center justify-center text-sm text-ink-faint" role="status">Caricamento…</div>}
       >
         {rotte}
       </Suspense>
@@ -247,7 +247,7 @@ function Shell() {
   }
 
   return (
-    <div className="paper-ambient flex min-h-screen flex-col">
+    <div className="paper-ambient flex min-h-dvh flex-col">
       {/* ---------- Header sticky: una riga su desktop, logo + Accedi + menu su telefono ---------- */}
       <header className="sticky top-0 z-50 border-b border-night-700/80 bg-night-900">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
@@ -314,10 +314,10 @@ function Shell() {
       {menuAperto && (
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu del sito">
           <button className="absolute inset-0 bg-night-950/60" aria-label="Chiudi il menu" onClick={() => setMenuAperto(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-night-900 text-paper shadow-2xl">
+          <div className="absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-night-800 text-paper shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-night-700 px-4">
               <span className="font-display text-xl font-semibold">Menu</span>
-              <button onClick={() => setMenuAperto(false)} aria-label="Chiudi il menu" className="grid h-11 w-11 place-items-center rounded-md hover:bg-night-800">
+              <button onClick={() => setMenuAperto(false)} aria-label="Chiudi il menu" className="grid h-11 w-11 place-items-center rounded-md hover:bg-white/5">
                 <X size={22} />
               </button>
             </div>
@@ -330,7 +330,7 @@ function Shell() {
                     onClick={() => navigate(t.to)}
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-[48px] w-full items-center gap-3 rounded-md px-3 text-left text-[15px] font-semibold transition ${
-                      active ? "bg-night-800 text-bronze-300" : "text-paper/90 hover:bg-night-800"
+                      active ? "bg-night-700 text-bronze-300" : "text-paper/90 hover:bg-white/5"
                     }`}
                   >
                     <span className={active ? "text-bronze-400" : "text-mist"}>{t.icon}</span>
@@ -343,7 +343,7 @@ function Shell() {
                   setMenuAperto(false);
                   window.dispatchEvent(new Event("vicini:apri-assistente"));
                 }}
-                className="mt-2 flex min-h-[48px] w-full items-center gap-3 rounded-md border-t border-night-700 px-3 pt-1 text-left text-[15px] font-semibold text-paper/90 hover:bg-night-800"
+                className="mt-2 flex min-h-[48px] w-full items-center gap-3 rounded-md border-t border-night-700 px-3 pt-1 text-left text-[15px] font-semibold text-paper/90 hover:bg-white/5"
               >
                 <MessageCircle size={18} className="text-mist" /> Hai una domanda?
               </button>
@@ -502,7 +502,7 @@ export default function App() {
   return (
     <HelmetProvider>
       <ErrorBoundary>
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-stone-500 text-sm">Caricamento...</div>}>
+        <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-stone-500 text-sm">Caricamento...</div>}>
           <AuthProvider>
             <ToastProvider>
               {/* useTransitions={false}: il cambio pagina è immediato. Con le transizioni (predefinite in

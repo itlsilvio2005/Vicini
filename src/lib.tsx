@@ -254,7 +254,7 @@ export function Monogram({ initials: ini, size = 76 }: { initials: string; size?
 /** QR code scansionabile che punta a `url` (usa qrcode.react). */
 export function QrVisual({ url, size = 116 }: { url: string; size?: number }) {
   return (
-    <span className="inline-block rounded-sm bg-[#fbf8f0] p-1.5" role="img" aria-label="QR code del manifesto">
+    <span className="inline-block rounded-[3px] bg-[#fbf8f0] p-1.5" role="img" aria-label="QR code del manifesto">
       <QRCodeSVG value={url} size={size} level="M" bgColor="#fbf8f0" fgColor="#1c2b45" marginSize={0} />
     </span>
   );
@@ -424,7 +424,7 @@ export class ErrorBoundary extends React.Component<
     }
     if (this.state.error) {
       return (
-        <div className="grid min-h-screen place-items-center bg-night-950 p-6 text-paper">
+        <div className="grid min-h-dvh place-items-center bg-night-950 p-6 text-paper">
           <div className="w-full max-w-md rounded-xl border border-bronze-500/50 bg-night-900 p-8 text-center">
             <p className="font-display text-3xl font-semibold">Vicini</p>
             <p className="mt-3 text-sm leading-relaxed text-mist">

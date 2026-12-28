@@ -21,7 +21,7 @@ function leggi(): Manifesto | null {
 export function AnteprimaManifesto() {
   const m = leggi();
   return (
-    <div className="paper-ambient min-h-screen">
+    <div className="paper-ambient min-h-dvh">
       <Helmet>
         <title>Anteprima manifesto · Vicini</title>
         <meta name="robots" content="noindex" />

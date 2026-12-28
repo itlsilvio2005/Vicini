@@ -4,58 +4,72 @@
   --font-display: "Playfair Display", "Georgia", serif;
   --font-body: "Inter", "Segoe UI", "Helvetica Neue", sans-serif;
 
-  --color-night-950: #070d18;
-  --color-night-900: #0b1424;
-  --color-night-800: #101d33;
-  --color-night-700: #172a4a;
-  --color-night-600: #21375f;
-  --color-night-500: #2c4674;
+  /* Colori in OKLCH: L è la luminosità come la vede l'occhio, quindi i gradini di una famiglia
+     si confrontano a numeri. Sono gli stessi colori di prima, solo scritti in un altro modo. */
+  --color-night-950: oklch(0.1589 0.0256 261.1);
+  --color-night-900: oklch(0.1918 0.0354 261.3);
+  --color-night-800: oklch(0.2315 0.0466 260.4);
+  --color-night-700: oklch(0.2870 0.0640 260.2);
+  --color-night-600: oklch(0.3403 0.0760 261.5);
+  --color-night-500: oklch(0.3970 0.0845 261.1);
 
-  --color-ink: #1c2b45;
-  --color-ink-soft: #4a5871;
-  --color-ink-faint: #5b667c;
+  --color-ink: oklch(0.2894 0.0521 260.9);
+  --color-ink-soft: oklch(0.4586 0.0446 261.9);
+  --color-ink-faint: oklch(0.5093 0.0376 264.2);
 
-  --color-paper: #f5f1e7;
-  --color-paper-deep: #ece5d4;
-  --color-card: #fbf8f0;
-  --color-line: #d9d0ba;
-  --color-line-soft: #e8e2d1;
+  --color-paper: oklch(0.9585 0.0139 88.7);
+  --color-paper-deep: oklch(0.9228 0.0239 88.2);
+  --color-card: oklch(0.9792 0.0110 89.7);
+  --color-line: oklch(0.8590 0.0313 88.4);
+  --color-line-soft: oklch(0.9129 0.0236 90.8);
 
-  --color-mist: #94a2b8;
-  --color-mist-dark: #7f8da3;
+  --color-mist: oklch(0.7085 0.0359 259.4);
+  --color-mist-dark: oklch(0.6398 0.0369 259.4);
 
-  --color-bronze-200: #ecdcba;
-  --color-bronze-300: #ddc38d;
-  --color-bronze-400: #c7a262;
-  --color-bronze-500: #b08a45;
-  --color-bronze-600: #8a682a; /* era #94702f: 4,0:1 sulla carta, ora 4,55:1 */
-  --color-bronze-700: #795a24;
+  --color-bronze-200: oklch(0.8987 0.0482 85.8);
+  --color-bronze-300: oklch(0.8265 0.0763 85.1);
+  --color-bronze-400: oklch(0.7319 0.0931 80.2);
+  --color-bronze-500: oklch(0.6554 0.0986 80.5);
+  --color-bronze-600: oklch(0.5394 0.0899 79.7); /* era #94702f: 4,0:1 sulla carta, ora 4,55:1 */
+  --color-bronze-700: oklch(0.4888 0.0814 78.6);
 
-  --color-warmnote: #8a6a35;
+  --color-warmnote: oklch(0.5449 0.0814 78.3);
 
   /* Grigi di Tailwind riportati sulla palette Vicini: prima il gestionale usava grigi freddi
      (gray/stone/zinc) accanto alla carta calda e all'inchiostro blu notte. Ora i toni chiari
      sono quelli della carta e i toni scuri quelli dell'inchiostro, in tutte le pagine. */
-  --color-gray-50: #fbf8f0;
-  --color-gray-100: #f5f1e7;
-  --color-gray-200: #e8e2d1;
-  --color-gray-300: #d9d0ba;
-  --color-gray-400: #8b97ab;
-  --color-gray-500: #5b667c;
-  --color-gray-600: #4a5871;
-  --color-gray-700: #34425c;
-  --color-gray-800: #26344f;
-  --color-gray-900: #1c2b45;
-  --color-gray-950: #0b1424;
-  --color-stone-50: #fbf8f0;
-  --color-stone-100: #f5f1e7;
-  --color-stone-200: #e8e2d1;
-  --color-stone-300: #d9d0ba;
-  --color-stone-500: #5b667c;
-  --color-stone-700: #34425c;
-  --color-stone-900: #1c2b45;
-  --color-zinc-200: #e8e2d1;
-  --color-zinc-700: #34425c;
+  --color-gray-50: oklch(0.9792 0.0110 89.7);
+  --color-gray-100: oklch(0.9585 0.0139 88.7);
+  --color-gray-200: oklch(0.9129 0.0236 90.8);
+  --color-gray-300: oklch(0.8590 0.0313 88.4);
+  --color-gray-400: oklch(0.6735 0.0327 260.7);
+  --color-gray-500: oklch(0.5093 0.0376 264.2);
+  --color-gray-600: oklch(0.4586 0.0446 261.9);
+  --color-gray-700: oklch(0.3785 0.0484 262.4);
+  --color-gray-800: oklch(0.3259 0.0518 262.9);
+  --color-gray-900: oklch(0.2894 0.0521 260.9);
+  --color-gray-950: oklch(0.1918 0.0354 261.3);
+  --color-stone-50: oklch(0.9792 0.0110 89.7);
+  --color-stone-100: oklch(0.9585 0.0139 88.7);
+  --color-stone-200: oklch(0.9129 0.0236 90.8);
+  --color-stone-300: oklch(0.8590 0.0313 88.4);
+  --color-stone-500: oklch(0.5093 0.0376 264.2);
+  --color-stone-700: oklch(0.3785 0.0484 262.4);
+  --color-stone-900: oklch(0.2894 0.0521 260.9);
+  --color-zinc-200: oklch(0.9129 0.0236 90.8);
+  --color-zinc-700: oklch(0.3785 0.0484 262.4);
+
+  /* Bordi semitrasparenti: si fondono con lo sfondo su cui stanno, invece di avere un colore pieno
+     che va bene solo sulla carta. Sulla carta e sul blu notte il risultato è quello di prima.
+     Valgono solo per i bordi: bg-line, text-line e bg-night-700 restano pieni. */
+  --border-color-line: oklch(0.628 0.077 88 / 0.35);
+  --border-color-line-soft: oklch(0.628 0.077 88 / 0.2);
+  --border-color-gray-200: var(--border-color-line-soft);
+  --border-color-gray-300: var(--border-color-line);
+  --border-color-stone-200: var(--border-color-line-soft);
+  --border-color-stone-300: var(--border-color-line);
+  --border-color-night-700: oklch(0.65 0.16 261 / 0.2);
+  --border-color-night-600: oklch(0.65 0.16 261 / 0.32);
 
   /* Ombre tinte di blu notte invece che di nero puro: sulla carta calda il nero diventa
      grigio sporco, il blu notte resta nella palette. */
@@ -127,6 +141,17 @@ body {
    Una regola CSS vince sull'attributo stroke-width dei singoli componenti. */
 svg.lucide {
   stroke-width: 1.75;
+}
+/* Accanto a un testo in grassetto il tratto segue il peso del carattere. */
+.font-semibold > svg.lucide,
+.font-semibold > span > svg.lucide,
+.font-semibold > .cambio-icona svg.lucide {
+  stroke-width: 2;
+}
+.font-bold > svg.lucide,
+.font-bold > span > svg.lucide,
+.font-bold > .cambio-icona svg.lucide {
+  stroke-width: 2.25;
 }
 
 ::selection {
@@ -241,6 +266,49 @@ svg.lucide {
 .ticker-mask {
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+}
+
+/* Righe che scorrono in orizzontale: sfuma solo il lato dove c'è altro (vedi lib/sfumaBordi.ts). */
+@property --sfuma-sx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --sfuma-dx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.sfuma-bordi {
+  /* Un pulsante raggiunto da tastiera si ferma fuori dalla zona sfumata. */
+  scroll-padding-inline: 36px;
+  transition: --sfuma-sx var(--dur-small) ease, --sfuma-dx var(--dur-small) ease;
+}
+.sfuma-bordi[data-sfuma] {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--sfuma-sx), #000 calc(100% - var(--sfuma-dx)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--sfuma-sx), #000 calc(100% - var(--sfuma-dx)), transparent 100%);
+}
+.sfuma-bordi[data-sfuma~="sx"] { --sfuma-sx: 32px; }
+.sfuma-bordi[data-sfuma~="dx"] { --sfuma-dx: 32px; }
+
+/* ---- Angoli annidati: raggio interno = raggio esterno meno lo spazio tra i due ----
+   --spazio è il padding più il bordo di 1px (p-1 = 4 + 1). Si cambiano con [--raggio:9px] [--spazio:3px]. */
+.angoli-annidati {
+  border-radius: var(--raggio, 12px);
+}
+.angoli-annidati > * {
+  border-radius: calc(var(--raggio, 12px) - var(--spazio, 5px));
+}
+
+/* ---- Cambio di icona (copia → copiato): dissolvenza con un po' di sfocatura ---- */
+.cambio-icona {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+.cambio-icona > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--dur-small) var(--ease-out),
+    filter var(--dur-small) var(--ease-out),
+    transform var(--dur-small) var(--ease-out);
+}
+.cambio-icona > [data-visibile="false"] {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.8);
 }
 
 @keyframes riseIn {

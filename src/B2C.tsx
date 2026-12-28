@@ -44,6 +44,7 @@ import { Badge, Field, inputCls, Modal, ModalHeader, PageMast, Reveal, Switch, u
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { useAuth } from "./lib/auth";
 import { EliminaAccount } from "./components/EliminaAccount";
+import { CambioIcona } from "./components/CambioIcona";
 import { PREFISSI_RITO, PREFISSO_AGENZIA, UUID_RE, leggiAgenziaVolonta, leggiPreferenzeRito, nomeAgenzia as nomeDaElenco } from "./lib/volonta";
 
 const nomeAgenzia = (id: string) => nomeDaElenco(id, AGENZIE);
@@ -964,9 +965,9 @@ function Nucleo() {
               <button
                 type="button"
                 onClick={copiaCodice}
-                className="flex items-center gap-1.5 rounded-md border border-night-600 bg-night-900 px-3 py-1.5 text-xs font-semibold text-paper transition hover:border-bronze-400"
+                className="flex items-center gap-1.5 rounded-md border border-night-600 bg-night-700 px-3 py-1.5 text-xs font-semibold text-paper transition hover:border-bronze-400"
               >
-                {copiato ? <Check size={13} className="text-green-400" /> : <Copy size={13} className="text-bronze-300" />}
+                <CambioIcona cambiata={copiato} prima={<Copy size={13} className="text-bronze-300" />} dopo={<Check size={13} className="text-green-400" />} />
                 {copiato ? "Copiato" : "Copia"}
               </button>
               <button
@@ -1081,7 +1082,7 @@ function Nucleo() {
             </p>
 
             {conAccesso && (
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded-lg border border-line bg-paper p-1">
+            <div className="mb-4 grid grid-cols-2 gap-2 angoli-annidati border border-line bg-paper p-1">
               <button
                 type="button"
                 onClick={() => {

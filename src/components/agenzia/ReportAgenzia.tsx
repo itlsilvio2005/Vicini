@@ -148,7 +148,7 @@ export function ReportAgenzia() {
           </button>
         }
       />
-      <div role="tablist" aria-label="Periodo" className="mb-5 inline-flex rounded-lg border border-line bg-card p-1">
+      <div role="tablist" aria-label="Periodo" className="mb-5 inline-flex angoli-annidati border border-line bg-card p-1">
         {PERIODI_REPORT.map((p) => (
           <button
             key={p.giorni}

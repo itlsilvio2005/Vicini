@@ -3,6 +3,8 @@ import { Bell, ChevronDown, ExternalLink, Keyboard, LogOut, Menu, PanelLeftClose
 import { LOGO_CHIARO, LOGO_SCURO, ViciniLogoPeople } from '../icone';
 import { RicercaRapida, type RisultatoRicerca } from './RicercaRapida';
 import { Badge } from './ui';
+import { CambioIcona } from '../CambioIcona';
+import { LogoImpresa } from '../LogoImpresa';
 
 export interface VoceMenu {
   id: string;
@@ -210,7 +212,7 @@ export function ShellGestionale({
           title={stretta ? ((v.badge ?? 0) > 0 ? `${v.etichetta}: ${v.badge} da gestire` : v.etichetta) : undefined}
           className={`relative flex min-h-[40px] w-full items-center gap-3 rounded-md px-3 text-[13.5px] font-medium transition-colors ${
             stretta ? 'justify-center' : ''
-          } ${sel ? 'bg-night-700 text-paper' : 'text-mist hover:bg-night-800 hover:text-paper'}`}
+          } ${sel ? 'bg-night-700 text-paper' : 'text-mist hover:bg-white/5 hover:text-paper'}`}
         >
           {sel && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-bronze-400" aria-hidden="true" />}
           <span className={`shrink-0 ${sel ? 'text-bronze-300' : ''}`}>{v.icona}</span>
@@ -250,9 +252,9 @@ export function ShellGestionale({
           )}
         </div>
 
-        <div className={`flex items-center gap-3 border-b border-night-800 px-4 py-3 ${stretta ? 'justify-center' : ''}`} title={marchio.nome}>
+        <div className={`flex items-center gap-3 border-b border-night-700 px-4 py-3 ${stretta ? 'justify-center' : ''}`} title={marchio.nome}>
           {marchio.logoUrl ? (
-            <img src={marchio.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-paper object-contain p-0.5" />
+            <LogoImpresa src={marchio.logoUrl} alt="" className="h-9 w-9 rounded-md p-0.5" />
           ) : (
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-night-700 font-display text-lg font-semibold text-bronze-300">
               {marchio.nome.trim().charAt(0).toUpperCase() || 'V'}
@@ -270,7 +272,7 @@ export function ShellGestionale({
           {gruppiAttivi.map((g) => (
             <div key={g.titolo} className="mb-3">
               {stretta ? (
-                <div className="mx-3 mb-2 border-t border-night-800" aria-hidden="true" />
+                <div className="mx-3 mb-2 border-t border-night-700" aria-hidden="true" />
               ) : (
                 <p className="px-3 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-mist-dark">{g.titolo}</p>
               )}
@@ -278,7 +280,7 @@ export function ShellGestionale({
             </div>
           ))}
           {daAttivare.length > 0 && (
-            <div className="mb-3 border-t border-night-800 pt-3">
+            <div className="mb-3 border-t border-night-700 pt-3">
               {!stretta && (
                 <button
                   onClick={cambiaServizi}
@@ -296,7 +298,7 @@ export function ShellGestionale({
 
         <a
           href="/bacheca"
-          className={`flex items-center gap-2 border-t border-night-800 px-5 py-3 text-[12px] text-mist hover:text-paper ${stretta ? 'justify-center' : ''}`}
+          className={`flex items-center gap-2 border-t border-night-700 px-5 py-3 text-[12px] text-mist hover:text-paper ${stretta ? 'justify-center' : ''}`}
           title="Vai al sito pubblico"
         >
           <ExternalLink size={14} /> {!stretta && 'Sito pubblico'}
@@ -306,10 +308,10 @@ export function ShellGestionale({
   };
 
   return (
-    <div className="flex min-h-screen bg-paper">
+    <div className="flex min-h-dvh bg-paper">
       {/* Barra laterale desktop */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 border-r border-night-800 bg-night-900 transition-[width] duration-200 lg:block ${
+        className={`sticky top-0 hidden h-dvh shrink-0 border-r border-night-700 bg-night-900 transition-[width] duration-200 lg:block ${
           compatta ? 'w-[76px]' : 'w-64'
         }`}
       >
@@ -320,7 +322,7 @@ export function ShellGestionale({
       {cassetto && (
         <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-night-950/60" onClick={() => setCassetto(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[82%] max-w-[300px] bg-night-900 shadow-2xl">{barra(true)}</aside>
+          <aside className="absolute inset-y-0 left-0 w-[82%] max-w-[300px] bg-night-800 shadow-2xl">{barra(true)}</aside>
         </div>
       )}
 
@@ -339,7 +341,7 @@ export function ShellGestionale({
             aria-label={compatta ? 'Espandi barra laterale' : 'Riduci barra laterale'}
             className="hidden h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper-deep lg:grid"
           >
-            {compatta ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            <CambioIcona cambiata={compatta} prima={<PanelLeftClose size={19} />} dopo={<PanelLeftOpen size={19} />} />
           </button>
 
           <span className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
@@ -486,7 +488,7 @@ function AiutoScorciatoie({ scorciatoie, onChiudi }: { scorciatoie: Scorciatoia[
             <X size={18} />
           </button>
         </div>
-        <ul className="nice-scroll max-h-[60vh] divide-y divide-line-soft overflow-y-auto">
+        <ul className="nice-scroll max-h-[60dvh] divide-y divide-line-soft overflow-y-auto">
           {righe.map((r) => (
             <li key={r.tasti} className="flex items-center justify-between gap-3 py-2 text-[13.5px] text-ink">
               <span>{r.descrizione}</span>

@@ -87,7 +87,7 @@ export function Imprese({ onScegli }: { onScegli: (id: string) => void }) {
                 {imprese.map((a, i) => (
                   <Reveal key={`${a.id}-${g.id}`} delay={i * 60} className="flex">
                     <article className="card-lift group flex w-full flex-col rounded-xl border border-line bg-card overflow-hidden">
-                      <div className="h-[3px] w-full bg-gradient-to-r from-night-600 via-bronze-500 to-night-600" />
+                      <div className="h-[3px] w-full bg-linear-to-r/oklch from-bronze-600 via-bronze-400 to-bronze-600" />
                       <div className="flex flex-1 flex-col p-6">
                         <div className="flex items-start justify-between gap-3">
                           <h4 className="font-display text-[22px] font-semibold leading-tight text-ink">{a.nome}</h4>

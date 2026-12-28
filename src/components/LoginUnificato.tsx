@@ -91,7 +91,7 @@ export function LoginUnificato() {
   };
 
   return (
-    <div className="min-h-screen bg-paper flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-paper flex items-center justify-center p-4">
       <Helmet>
         <title>Accedi | Vicini</title>
         <meta name="robots" content="noindex" />

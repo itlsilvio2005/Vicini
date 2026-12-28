@@ -120,7 +120,7 @@ export function Famiglia() {
             <p className="mt-2 text-[13px] text-ink-soft">
               {inAttesa > 0 ? `${inAttesa} ${inAttesa === 1 ? 'pensiero in attesa' : 'pensieri in attesa'} di approvazione.` : 'Nessun pensiero in attesa.'}
             </p>
-            <div className="my-4 flex gap-1 self-start rounded-md border border-line bg-card p-1 text-[12.5px] font-semibold sm:w-fit">
+            <div className="my-4 flex gap-1 self-start angoli-annidati border border-line bg-card p-1 text-[12.5px] font-semibold sm:w-fit">
               {(['attesa', 'tutti'] as const).map((v) => (
                 <button
                   key={v}

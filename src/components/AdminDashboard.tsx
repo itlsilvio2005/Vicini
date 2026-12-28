@@ -181,7 +181,7 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      <div role="tablist" className="mb-6 inline-flex rounded-xl border border-line bg-card p-1 shadow-sm">
+      <div role="tablist" className="mb-6 inline-flex angoli-annidati border border-line bg-card p-1 shadow-sm">
         {PERIODI.map((p) => (
           <button
             key={p.giorni}

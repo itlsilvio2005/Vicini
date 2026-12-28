@@ -108,7 +108,7 @@ export function DashboardAgenzia() {
 
   if (caricamento) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-bronze-500" />
       </div>
     );
@@ -116,7 +116,7 @@ export function DashboardAgenzia() {
 
   if (stato === 'sospesa') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
+      <div className="flex min-h-dvh items-center justify-center bg-paper p-4">
         <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
           <h1 className="font-display text-2xl font-semibold text-ink">Account sospeso</h1>
           <p className="mt-2 text-[14px] text-ink-soft">
@@ -132,7 +132,7 @@ export function DashboardAgenzia() {
 
   if (erroreCarico && !agenzia) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper p-4">
+      <div className="flex min-h-dvh items-center justify-center bg-paper p-4">
         <div className="w-full max-w-md rounded-2xl border border-line bg-card p-8 text-center" role="alert">
           <h1 className="font-display text-2xl font-semibold text-ink">Area agenzia non raggiungibile</h1>
           <p className="mt-2 text-[14px] text-ink-soft">
@@ -483,7 +483,7 @@ function PrimoProfiloAgenzia({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-gray-50 p-4">
       <form onSubmit={salva} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-8 shadow-xl">
         <h2 className="text-2xl font-bold text-gray-900">Completa il profilo dell'agenzia</h2>
         <p className="text-sm text-gray-600">
